@@ -62,6 +62,16 @@
 
 > The in-app roadmap is the source of truth for the 24 numbered weekly entries. The final two weeks are reserved for capstone implementation and deployment.
 
+## How to pace each week
+
+There is no daily schedule and no streak requirement. Aim for roughly **3–5 hours total when life allows**, spread across two or three flexible sessions:
+- **Session 1 (45–60 min):** learn the concept using the selected video/docs and write a few notes.
+- **Session 2 (60–90 min):** implement the main part of the weekly assignment.
+- **Session 3 (60–90 min):** finish, test, debug and document what you built.
+- **Optional (15–20 min):** review what worked and choose the next small step.
+
+These are suggestions, not calendar commitments. Combine sessions, split them into shorter blocks, or take a week longer when work is busy. Continue where you left off; do not try to catch up by cramming.
+
 ## Definition of done
 
 - Working code or a concrete artifact for every week.
