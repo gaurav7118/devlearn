@@ -193,3 +193,25 @@ pre { overflow-x: auto; }
   .topbar .crumb{font-size:11px}
   .top-actions .week-pill{display:none}
 }
+
+
+/* Cloud account and sync status */
+.top-actions{gap:10px}
+.sync-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid #34415b;border-radius:999px;font-size:10px;font-weight:700;color:#aeb8cc;background:#121a2b;white-space:nowrap}
+.sync-pill.synced{color:#86dfb2;border-color:#285b49}
+.sync-pill.syncing{color:#c3b4ff;border-color:#51447b}
+.sync-pill.offline{color:#f0c57c;border-color:#70562f}
+.sync-pill.error{color:#ff9b9b;border-color:#713f4a}
+.sync-pill.local{color:#aeb8cc}
+.auth-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 11px;border:1px solid #6654a6;border-radius:9px;background:#211b3a;color:#d6ceff;font-size:11px;font-weight:700;white-space:nowrap}
+.auth-action:hover{background:#302650}
+.sync-detail{padding:11px 12px;border-radius:9px;background:#151e30;border:1px solid #303c54;color:#c0c9da;font-size:12px;line-height:1.5;margin:12px 0}
+.sync-detail.synced{border-color:#285b49;color:#9ce4bd}
+.sync-detail.error{border-color:#713f4a;color:#ffb0b0}
+.sync-detail.offline{border-color:#70562f;color:#f0c57c}
+@media(max-width:700px){
+  .top-actions{gap:6px}
+  .sync-pill{padding:6px 8px;font-size:9px}
+  .auth-action{padding:7px 8px;font-size:10px}
+  .auth-action span{display:none}
+}
