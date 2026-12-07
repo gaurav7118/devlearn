@@ -12,7 +12,7 @@ import type { GoalPlan, Note, Project, ProgressSnapshot, Week } from "../types";
 const EMPTY_REVIEW = { wins: "", blockers: "", next: "" };
 const loadGoalPlan = (): GoalPlan => {
   const saved = loadValue<GoalPlan>("devlearn-goal-plan", defaultGoalPlan());
-  return createGoalPlan(saved.startDate || "", saved.started === true);
+  return saved.started === true ? createGoalPlan(saved.startDate || "", true) : defaultGoalPlan();
 };
 
 export function useLearningProgress() {
@@ -29,8 +29,8 @@ export function useLearningProgress() {
   const progressSnapshot = useMemo<ProgressSnapshot>(() => ({ weeks, notes, projects, goal, goalPlan, review, dsaDone }), [weeks, notes, projects, goal, goalPlan, review, dsaDone]);
   const applyProgress = (data: ProgressSnapshot) => {
     setWeeks(data.weeks); setNotes(data.notes); setProjects(data.projects); setGoal(data.goal);
-    setGoalPlan(createGoalPlan(data.goalPlan?.startDate || "", data.goalPlan?.started === true)); setReview(data.review); setDsaDone(data.dsaDone);
-    persistProgress({ ...data, goalPlan: createGoalPlan(data.goalPlan?.startDate || "", data.goalPlan?.started === true) });
+    setGoalPlan(data.goalPlan?.started === true ? createGoalPlan(data.goalPlan.startDate || "", true) : defaultGoalPlan()); setReview(data.review); setDsaDone(data.dsaDone);
+    persistProgress({ ...data, goalPlan: data.goalPlan?.started === true ? createGoalPlan(data.goalPlan.startDate || "", true) : defaultGoalPlan() });
   };
 
   useEffect(() => {
