@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
@@ -9,7 +9,7 @@ import PageIntro from "./components/PageIntro";
 import type { Week, Note, Project, GoalPlan, ProgressSnapshot } from "./types";
 import { starterNotes, starterProjects } from "./data/seedData";
 import { todayKey, defaultGoalPlan, formatDate } from "./lib/date";
-import { loadValue, loadWeeks, loadProjects, readLocalProgress, mergeProgress, persistProgress } from "./lib/progressStorage";
+import { loadValue, loadWeeks, loadProjects, persistProgress } from "./lib/progressStorage";
 import { useDailyQuote } from "./hooks/useDailyQuote";
 import { useCloudProgressSync } from "./hooks/useCloudProgressSync";
 import { ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, ChevronLeft, CircleHelp, Cloud, Code2, Download, ExternalLink, FileText, FolderKanban, Github, GraduationCap, Home, LayoutDashboard, Lightbulb, LogOut, Menu, Plus, Search, Settings, Target, Trash2, X } from "lucide-react";
