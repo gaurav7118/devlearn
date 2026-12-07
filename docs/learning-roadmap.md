@@ -53,15 +53,14 @@
 
 ### Phase 6 — Evaluation, operations and capstone (Weeks 19–24)
 
-19. **AI evaluation and quality engineering.** Golden datasets, retrieval relevance, groundedness, regression thresholds, latency/cost and adversarial tests. *Prerequisite: Weeks 9, 12–13 and 18.*
-20. **Model selection, inference and optimization.** Compare hosted and local/open models on the same dataset; quantify quality, latency, throughput, cost and operational complexity. *Prerequisite: Weeks 7–9 and 19.*
-21. **Docker, CI/CD and automated testing.** Containerize services and add lint, typecheck, unit, integration, E2E and build gates. *Prerequisite: backend and security foundations.*
-22. **Observability, reliability and capacity planning.** Logs, metrics, traces, correlation IDs, SLOs, load testing, capacity and cost estimation. *Prerequisite: Weeks 6, 14, 19 and 21.*
-23. **Capstone architecture and production design.** Define requirements, SLOs, schema, API contracts, architecture, ADRs and authentication for an Enterprise AI Knowledge Assistant. *Prerequisite: review Weeks 1–22 and address gaps.*
-24. **Capstone build, integration and hardening.** Implement permission-aware RAG, ingestion, approved tools, human approval, evaluations, audit logs and monitoring. *Prerequisite: Week 23 architecture and earlier working components.*
-25. **Deploy, demonstrate and senior-level review.** Deploy, benchmark, document trade-offs, publish diagrams/ADRs and present a technical walkthrough. *This is the final delivery week.*
+19. **AI evaluation, model selection and quality engineering.** Build golden datasets, measure retrieval relevance and groundedness, compare hosted/local models for quality, latency, throughput and cost, and add regression/adversarial tests. *Prerequisite: Weeks 7–9, 12–13 and 18.*
+20. **Docker, CI/CD and automated testing.** Containerize services and add lint, typecheck, unit, integration, E2E and build gates. *Prerequisite: backend and security foundations.*
+21. **Observability, reliability and capacity planning.** Logs, metrics, traces, correlation IDs, SLOs, load testing, capacity and cost estimation. *Prerequisite: Weeks 6, 14, 19 and 20.*
+22. **Capstone architecture and production design.** Define requirements, SLOs, schema, API contracts, architecture, ADRs and authentication for an Enterprise AI Knowledge Assistant. *Prerequisite: review Weeks 1–21 and address gaps.*
+23. **Capstone build, integration and hardening.** Implement permission-aware RAG, ingestion, approved tools, human approval, evaluations, audit logs and monitoring. *Prerequisite: Week 22 architecture and earlier working components.*
+24. **Deploy, demonstrate and senior-level review.** Deploy, benchmark, document trade-offs, publish diagrams/ADRs and present a technical walkthrough. *This is the final delivery week.*
 
-> The in-app roadmap is the source of truth for the 24 numbered weekly entries. The phase grouping above ends with Weeks 23–24; the final delivery work is included in Week 24's acceptance tasks in the app.
+> The in-app roadmap is the source of truth for the 24 numbered weekly entries. The final two weeks are reserved for capstone implementation and deployment.
 
 ## Definition of done
 
