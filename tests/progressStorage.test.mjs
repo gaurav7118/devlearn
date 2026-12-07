@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { loadValue, loadWeeks, loadProjects, readLocalProgress, persistProgress, mergeProgress, STORAGE_KEYS } =
+  require("../node_modules/.cache/devlearn-tests/lib/progressStorage.js");
+const { unifiedWeeks } = require("../node_modules/.cache/devlearn-tests/data/unifiedCurriculum.js");
+
+function memoryStorage(seed = {}) {
+  const values = new Map(Object.entries(seed));
+  globalThis.localStorage = {
+    getItem: (key) => values.has(key) ? values.get(key) : null,
+    setItem: (key, value) => values.set(key, String(value)),
+    removeItem: (key) => values.delete(key),
+  };
+  return values;
+}
+
+test("loadValue returns fallback for missing or malformed JSON", () => {
+  memoryStorage({ broken: "{" });
+  assert.deepEqual(loadValue("missing", { ok: true }), { ok: true });
+  assert.deepEqual(loadValue("broken", []), []);
+});
+
+test("loadWeeks restores completion by task id without losing new curriculum tasks", () => {
+  const seed = [{ week: 1, title: "One", focus: "", tasks: [{ id: "a", title: "A", done: false }, { id: "b", title: "B", done: false }] }];
+  memoryStorage({ weeks: JSON.stringify([{ week: 1, tasks: [{ id: "a", done: true }] }]) });
+  assert.deepEqual(loadWeeks("weeks", seed)[0].tasks.map((task) => task.done), [true, false]);
+});
+
+test("loadProjects preserves starter statuses and custom projects", () => {
+  memoryStorage({ [STORAGE_KEYS.projects]: JSON.stringify([{ id: "starter-api", status: "Completed" }, { id: "custom", name: "Mine", status: "Planned" }]) });
+  const projects = loadProjects();
+  assert.equal(projects.find((project) => project.id === "starter-api")?.status, "Completed");
+  assert.equal(projects.some((project) => project.id === "custom"), true);
+});
+
+test("persistProgress writes all local progress keys and readLocalProgress restores them", () => {
+  const values = memoryStorage();
+  const snapshot = {
+    weeks: unifiedWeeks, notes: [], projects: [], goal: "5 hours",
+    goalPlan: { startDate: "2027-01-04", targetDate: "2027-06-21" },
+    review: { wins: "done", blockers: "", next: "continue" }, dsaDone: ["two-sum"],
+  };
+  persistProgress(snapshot);
+  assert.equal(JSON.parse(values.get(STORAGE_KEYS.goalPlan)).startDate, "2027-01-04");
+  assert.equal(readLocalProgress().goal, "5 hours");
+  assert.deepEqual(readLocalProgress().dsaDone, ["two-sum"]);
+});
+
+test("mergeProgress combines completed tasks, notes, projects and DSA items without duplicates", () => {
+  memoryStorage();
+  const base = { weeks: unifiedWeeks, notes: [], projects: [], goal: "4 hours", goalPlan: { startDate: "2027-01-04", targetDate: "2027-06-21" }, review: { wins: "", blockers: "", next: "" }, dsaDone: [] };
+  const local = { ...base, weeks: base.weeks.map((week, index) => index === 0 ? { ...week, tasks: week.tasks.map((task, i) => ({ ...task, done: i === 0 })) } : week), notes: [{ id: "n1", title: "Local" }], projects: [{ id: "p1", name: "Local" }], dsaDone: ["a"] };
+  const cloud = { ...base, weeks: base.weeks.map((week, index) => index === 0 ? { ...week, tasks: week.tasks.map((task, i) => ({ ...task, done: i === 1 })) } : week), notes: [{ id: "n2", title: "Cloud" }], projects: [{ id: "p2", name: "Cloud" }], dsaDone: ["a", "b"] };
+  const merged = mergeProgress(local, cloud);
+  assert.deepEqual(merged.weeks[0].tasks.slice(0, 2).map((task) => task.done), [true, true]);
+  assert.deepEqual(merged.notes.map((note) => note.id).sort(), ["n1", "n2"]);
+  assert.deepEqual(merged.projects.map((project) => project.id).sort(), ["p1", "p2"]);
+  assert.deepEqual(merged.dsaDone.sort(), ["a", "b"]);
+  assert.equal(merged.goalPlan.startDate, "2027-01-04");
+});
