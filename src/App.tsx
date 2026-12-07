@@ -17,7 +17,7 @@ const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"roadmap"
 export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
-  const routePage = location.pathname.replace(/^\\/+|\\/+$/g, "");
+  const routePage = location.pathname.split("/").filter(Boolean).join("/");
   const validPages = new Set(["", "overview", "roadmap", "knowledge", "projects", "resources", "interview", "review", "settings"]);
   const page = routePage || "overview";
   const setPage = (next: string) => navigate(next === "overview" ? "/" : `/${next}`);
