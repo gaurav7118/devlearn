@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import PageIntro from "../components/PageIntro";
 import { projectGuides } from "../data/projectGuides";
 import { flagshipArchitecture } from "../data/unifiedCurriculum";
@@ -6,7 +7,7 @@ import { Code2, Plus, Trash2 } from "lucide-react";
 
 interface ProjectsPageProps {
   projects: Project[];
-  setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
+  setProjects: Dispatch<SetStateAction<Project[]>>;
   setProjectStatus: (id: string, status: string) => void;
   onAddProject: () => void;
 }
