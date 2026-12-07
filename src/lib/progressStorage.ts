@@ -23,29 +23,31 @@ export function loadValue<T>(key: string, fallback: T): T {
   }
 }
 
+export function safeSetValue(key: string, value: unknown): boolean {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    // Private browsing, disabled storage and quota limits must not crash the app.
+    return false;
+  }
+}
+
 export function loadWeeks(key = "devlearn-weeks", seed: Week[] = unifiedWeeks): Week[] {
   const saved = loadValue<Week[] | null>(key, null);
   if (!saved) return seed;
-
   return seed.map((week) => {
     const previousWeek = saved.find((item) => item.week === week.week);
     const completedTasks = new Map((previousWeek?.tasks ?? []).map((task) => [task.id, task.done]));
-    return {
-      ...week,
-      tasks: week.tasks.map((task) => ({ ...task, done: completedTasks.get(task.id) ?? false })),
-    };
+    return { ...week, tasks: week.tasks.map((task) => ({ ...task, done: completedTasks.get(task.id) ?? false })) };
   });
 }
 
 export function loadProjects(): Project[] {
   const saved = loadValue<Project[]>(STORAGE_KEYS.projects, []);
   if (saved.length === 0) return starterProjects;
-
   const savedById = new Map(saved.map((project) => [project.id, project]));
-  const seeded = starterProjects.map((project) => ({
-    ...project,
-    status: savedById.get(project.id)?.status ?? project.status,
-  }));
+  const seeded = starterProjects.map((project) => ({ ...project, status: savedById.get(project.id)?.status ?? project.status }));
   const custom = saved.filter((project) => !starterProjects.some((seed) => seed.id === project.id));
   return [...seeded, ...custom];
 }
@@ -72,14 +74,9 @@ export function mergeProgress(local: ProgressSnapshot, cloud: ProgressSnapshot):
   const weeks = unifiedWeeks.map((week) => {
     const localWeek = local.weeks.find((item) => item.week === week.week);
     const cloudWeek = cloud.weeks.find((item) => item.week === week.week);
-    const completedIds = new Set(
-      [...(localWeek?.tasks ?? []), ...(cloudWeek?.tasks ?? [])]
-        .filter((task) => task.done)
-        .map((task) => task.id),
-    );
+    const completedIds = new Set([...(localWeek?.tasks ?? []), ...(cloudWeek?.tasks ?? [])].filter((task) => task.done).map((task) => task.id));
     return { ...week, tasks: week.tasks.map((task) => ({ ...task, done: completedIds.has(task.id) })) };
   });
-
   return {
     weeks,
     notes: mergeById(local.notes, cloud.notes),
@@ -95,16 +92,12 @@ export function mergeProgress(local: ProgressSnapshot, cloud: ProgressSnapshot):
   };
 }
 
-export function persistProgress(progress: ProgressSnapshot): void {
+export function persistProgress(progress: ProgressSnapshot): boolean {
   const entries: Array<[string, unknown]> = [
-    [STORAGE_KEYS.weeks, progress.weeks],
-    ["devlearn-weeks", progress.weeks],
-    [STORAGE_KEYS.notes, progress.notes],
-    [STORAGE_KEYS.projects, progress.projects],
-    [STORAGE_KEYS.goal, progress.goal],
-    [STORAGE_KEYS.goalPlan, progress.goalPlan ?? defaultGoalPlan()],
-    [STORAGE_KEYS.review, progress.review],
-    [STORAGE_KEYS.dsaDone, progress.dsaDone],
+    [STORAGE_KEYS.weeks, progress.weeks], ["devlearn-weeks", progress.weeks],
+    [STORAGE_KEYS.notes, progress.notes], [STORAGE_KEYS.projects, progress.projects],
+    [STORAGE_KEYS.goal, progress.goal], [STORAGE_KEYS.goalPlan, progress.goalPlan ?? defaultGoalPlan()],
+    [STORAGE_KEYS.review, progress.review], [STORAGE_KEYS.dsaDone, progress.dsaDone],
   ];
-  entries.forEach(([key, value]) => localStorage.setItem(key, JSON.stringify(value)));
+  return entries.reduce((success, [key, value]) => safeSetValue(key, value) && success, true);
 }
