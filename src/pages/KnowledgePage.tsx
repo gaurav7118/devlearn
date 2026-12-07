@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import PageIntro from "../components/PageIntro";
 import type { Note } from "../types";
 import { Plus, Search, Trash2 } from "lucide-react";
@@ -7,7 +8,7 @@ interface KnowledgePageProps {
   filteredNotes: Note[];
   search: string;
   setSearch: (value: string) => void;
-  setNotes: React.Dispatch<React.SetStateAction<Note[]>>;
+  setNotes: Dispatch<SetStateAction<Note[]>>;
   onAddNote: () => void;
 }
 
