@@ -42,7 +42,7 @@ const starterProjects: Project[] = [
   {id:"p2",name:"AI Product Feature",description:"A production-style AI feature integrated into a full-stack application.",status:"Planned",stack:"React · Node.js · TypeScript · Python"},
   {id:"p3",name:"GitHub Engineering Agent",description:"A bounded agent that reads repository context, proposes changes, runs checks and opens a human-reviewed pull request.",status:"Planned",stack:"TypeScript · Python · LangGraph · MCP · GitHub API"}
 ];
-const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"roadmap",label:"Roadmap",icon:GraduationCap},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban},{id:"resources",label:"Resources",icon:FileText},{id:"interview",label:"Interview prep",icon:BrainCircuit},{id:"review",label:"Weekly review",icon:CalendarDays}];
+const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"roadmap",label:"Roadmap",icon:GraduationCap},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban},{id:"resources",label:"Resources",icon:FileText},{id:"interview",label:"Interview prep",icon:BrainCircuit},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
 const load = <T,>(key:string, fallback:T):T => { try { const raw=localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; } };
 export default function App() {
   const [page,setPage]=useState("overview");
@@ -82,7 +82,7 @@ export default function App() {
     <aside className="sidebar"><div className="brand"><div className="brand-mark"><BrainCircuit size={21}/></div><div><strong>DevLearn</strong><small>YOUR LEARNING OS</small></div></div>
       <div className="profile"><div className="avatar">G</div><div><b>Gaurav</b><span>Senior AI Engineer track</span></div><ChevronDown size={15}/></div>
       <div className="nav-label">WORKSPACE</div><nav>{nav.map(n=><button key={n.id} className={page===n.id?"nav-item active":"nav-item"} onClick={()=>setPage(n.id)}><n.icon size={17}/><span>{n.label}</span>{n.id==="roadmap"&&<em>24w</em>}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="goal-card"><div className="goal-icon"><Target size={17}/></div><b>Weekly learning goal</b><strong>{goal}</strong><span>Small consistent steps add up.</span></div><button className="nav-item" onClick={()=>setPage("settings")}><Settings size={17}/>Settings</button><a className="github-link" href="https://github.com/gaurav7118/devlearn" target="_blank" rel="noreferrer"><Github size={16}/> GitHub repository <ExternalLink size={13}/></a></div>
+      <div className="sidebar-bottom"><div className="goal-card"><div className="goal-icon"><Target size={17}/></div><b>Weekly learning goal</b><strong>{goal}</strong><span>Small consistent steps add up.</span></div><a className="github-link" href="https://github.com/gaurav7118/devlearn" target="_blank" rel="noreferrer"><Github size={16}/> GitHub repository <ExternalLink size={13}/></a></div>
     </aside>
     <main className="main"><header className="topbar"><div className="crumb">Workspace <span>/</span> {pageTitle}</div><div className="top-actions"><div className="week-pill"><span className="live-dot"/> 6-month learning plan</div><button className="icon-btn" title="Export backup" onClick={exportData}><Download size={17}/></button><div className="avatar small">G</div></div></header>
       <div className="content">
