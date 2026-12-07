@@ -593,6 +593,21 @@ const loadWeeks = (key = "devlearn-weeks", seed: Week[] = initialWeeks): Week[] 
     return { ...week, tasks: week.tasks.map((task) => ({ ...task, done: completed.get(task.id) ?? false })) };
   });
 };
+const loadOriginalWeeks = (): Week[] => {
+  const saved = load<Week[] | null>("devlearn-weeks-ai", null);
+  if (saved) return originalWeeks.map((week) => {
+    const previous = saved.find((item) => item.week === week.week);
+    const completed = new Map((previous?.tasks ?? []).map((task) => [task.id, task.done]));
+    return { ...week, tasks: week.tasks.map((task) => ({ ...task, done: completed.get(task.id) ?? false })) };
+  });
+  // The previous release retained original AI-track completion by week/task position
+  // while the roadmap content was temporarily replaced. Recover those flags into this track.
+  const legacy = load<Week[] | null>("devlearn-weeks", null);
+  return originalWeeks.map((week) => {
+    const previous = legacy?.find((item) => item.week === week.week);
+    return { ...week, tasks: week.tasks.map((task, index) => ({ ...task, done: previous?.tasks?.[index]?.done ?? false })) };
+  });
+};
 const loadProjects = (): Project[] => {
   const saved = load<Project[]>("devlearn-projects", []);
   if (!saved.length) return starterProjects;
@@ -734,7 +749,7 @@ export default function App() {
   const filteredNotes=notes.filter(n=>(n.title+" "+n.body+" "+n.category).toLowerCase().includes(search.toLowerCase()));
   const weekProgress=(w:Week)=>Math.round(w.tasks.filter(t=>t.done).length/w.tasks.length*100);
   const toggleTask=(weekNo:number,taskId:string)=>setWeeks(prev=>prev.map(w=>w.week===weekNo?{...w,tasks:w.tasks.map(t=>t.id===taskId?{...t,done:!t.done}:t)}:w));
-  const switchRoadmap=(track:"senior"|"ai")=>{if(track===activeRoadmap)return;setActiveRoadmap(track);setWeeks(loadWeeks(track==="senior"?"devlearn-weeks-senior":"devlearn-weeks-ai",track==="senior"?initialWeeks:originalWeeks));setActiveWeek(1);};
+  const switchRoadmap=(track:"senior"|"ai")=>{if(track===activeRoadmap)return;setActiveRoadmap(track);setWeeks(track==="senior"?loadWeeks("devlearn-weeks-senior",initialWeeks):loadOriginalWeeks());setActiveWeek(1);};
   const exportData=()=>{const data={activeRoadmap,roadmaps:{senior:load("devlearn-weeks-senior",initialWeeks),ai:load("devlearn-weeks-ai",originalWeeks)},weeks,notes,projects,goal,review,dsaDone,exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearn-backup.json";a.click();URL.revokeObjectURL(url);};
   const notify=(msg:string)=>{setToast(msg);window.setTimeout(()=>setToast(""),2400);};
   const signInWithGoogle=async()=>{
