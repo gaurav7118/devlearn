@@ -5,10 +5,11 @@ import { unifiedWeeks, unifiedWeeklyDetails, unifiedResourceLibrary, unifiedInte
 import { projectGuides } from "./data/projectGuides";
 import DashboardPage from "./components/DashboardPage";
 import PageIntro from "./components/PageIntro";
-import type { Week, Note, Project, GoalPlan, DailyQuote, ProgressSnapshot } from "./types";
-import { starterNotes, starterProjects, fallbackQuotes } from "./data/seedData";
+import type { Week, Note, Project, GoalPlan, ProgressSnapshot } from "./types";
+import { starterNotes, starterProjects } from "./data/seedData";
 import { todayKey, defaultGoalPlan, formatDate } from "./lib/date";
 import { loadValue, loadWeeks, loadProjects, readLocalProgress, mergeProgress, persistProgress } from "./lib/progressStorage";
+import { useDailyQuote } from "./hooks/useDailyQuote";
 import { ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, ChevronLeft, CircleHelp, Cloud, Code2, Download, ExternalLink, FileText, FolderKanban, Github, GraduationCap, Home, LayoutDashboard, Lightbulb, LogOut, Menu, Plus, Search, Settings, Target, Trash2, X } from "lucide-react";
 
 const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"roadmap",label:"Roadmap",icon:GraduationCap},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban},{id:"resources",label:"Resources",icon:FileText},{id:"interview",label:"Interview prep",icon:BrainCircuit},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
@@ -25,7 +26,6 @@ export default function App() {
   const [projectName,setProjectName]=useState(""); const [projectDescription,setProjectDescription]=useState(""); const [projectStack,setProjectStack]=useState("");
   const [goal,setGoal]=useState(()=>loadValue("devlearn-goal","4 hours"));
   const [goalPlan,setGoalPlan]=useState<GoalPlan>(()=>loadValue("devlearn-goal-plan",defaultGoalPlan()));
-  const [dailyQuote,setDailyQuote]=useState<DailyQuote>(()=>loadValue("devlearn-daily-quote",null as DailyQuote|null) ?? {...fallbackQuotes[new Date().getDay()],date:todayKey()});
   const [review,setReview]=useState(()=>loadValue("devlearn-review",{wins:"",blockers:"",next:""}));
   const [toast,setToast]=useState("");
   const [dsaDone,setDsaDone]=useState<string[]>(()=>loadValue("devlearn-dsa-done",[]));
@@ -106,7 +106,6 @@ export default function App() {
   useEffect(()=>{localStorage.setItem("devlearn-projects",JSON.stringify(projects));},[projects]);
   useEffect(()=>{localStorage.setItem("devlearn-goal",JSON.stringify(goal));},[goal]);
   useEffect(()=>{localStorage.setItem("devlearn-goal-plan",JSON.stringify(goalPlan));},[goalPlan]);
-  useEffect(()=>{localStorage.setItem("devlearn-daily-quote",JSON.stringify(dailyQuote));},[dailyQuote]);
   useEffect(()=>{localStorage.setItem("devlearn-review",JSON.stringify(review));},[review]);
   useEffect(()=>{localStorage.setItem("devlearn-dsa-done",JSON.stringify(dsaDone));},[dsaDone]);
   useEffect(()=>{setProjects(prev=>{const ids=new Set(prev.map(p=>p.id));return [...prev,...starterProjects.filter(p=>!ids.has(p.id))];});},[]);
@@ -116,8 +115,7 @@ export default function App() {
   const weeksBehind=Math.max(0,Math.min(24,elapsedWeeks)-completedWeeks);
   const projectedDate=(()=>{const d=new Date(goalPlan.targetDate+"T12:00:00");d.setDate(d.getDate()+weeksBehind*7);return d.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});})();
   
-  const refreshQuote=async(force=false)=>{const today=todayKey();const cached=loadValue<DailyQuote|null>("devlearn-daily-quote",null);if(!force&&cached?.date===today){setDailyQuote(cached);return;}try{const response=await fetch("https://dummyjson.com/quotes/random");if(!response.ok)throw new Error("Quote service unavailable");const data=await response.json();const next={quote:String(data.quote),author:String(data.author||"Unknown"),date:today};setDailyQuote(next);localStorage.setItem("devlearn-daily-quote",JSON.stringify(next));}catch{const fallback={...fallbackQuotes[new Date().getDay()],date:today};setDailyQuote(fallback);localStorage.setItem("devlearn-daily-quote",JSON.stringify(fallback));}};
-  useEffect(()=>{refreshQuote();},[]);
+  const { dailyQuote, refreshQuote } = useDailyQuote();
   const current=weeks.find(w=>w.week===activeWeek)!;
   const filteredNotes=notes.filter(n=>(n.title+" "+n.body+" "+n.category).toLowerCase().includes(search.toLowerCase()));
   const weekProgress=(w:Week)=>Math.round(w.tasks.filter(t=>t.done).length/w.tasks.length*100);
