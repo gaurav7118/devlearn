@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "./lib/supabase";
 import { weeklyDetails, resourceLibrary, interviewQuestions, dsaProblems, flagshipArchitecture } from "./data/learningPlan";
-import { Activity, ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, CircleHelp, Code2, Download, ExternalLink, FileText, FolderKanban, Gauge, Github, GraduationCap, LayoutDashboard, Lightbulb, ListChecks, Plus, Search, Settings, Target, Trash2, Trophy, X } from "lucide-react";
+import { Activity, ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, CircleHelp, Cloud, Code2, Download, ExternalLink, FileText, FolderKanban, Gauge, Github, GraduationCap, LayoutDashboard, Lightbulb, ListChecks, LogOut, Plus, Search, Settings, Target, Trash2, Trophy, X } from "lucide-react";
 
 type Task = { id: string; title: string; done: boolean };
 type Week = { week: number; title: string; focus: string; tasks: Task[] };
@@ -44,6 +46,34 @@ const starterProjects: Project[] = [
 ];
 const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"roadmap",label:"Roadmap",icon:GraduationCap},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban},{id:"resources",label:"Resources",icon:FileText},{id:"interview",label:"Interview prep",icon:BrainCircuit},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
 const load = <T,>(key:string, fallback:T):T => { try { const raw=localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; } };
+type ProgressSnapshot = { weeks: Week[]; notes: Note[]; projects: Project[]; goal: string; review: {wins:string;blockers:string;next:string}; dsaDone: string[] };
+const readProgress = (): ProgressSnapshot => ({
+  weeks: load("devlearn-weeks", initialWeeks), notes: load("devlearn-notes", starterNotes),
+  projects: load("devlearn-projects", starterProjects), goal: load("devlearn-goal", "5 hours"),
+  review: load("devlearn-review", {wins:"",blockers:"",next:""}), dsaDone: load("devlearn-dsa-done", []),
+});
+const mergeProgress = (local: ProgressSnapshot, cloud: ProgressSnapshot): ProgressSnapshot => {
+  const weeksById = new Map<number, Week>();
+  [...cloud.weeks, ...local.weeks].forEach((week) => {
+    const existing = weeksById.get(week.week);
+    if (!existing) { weeksById.set(week.week, week); return; }
+    const tasks = new Map(existing.tasks.map((task) => [task.id, task]));
+    week.tasks.forEach((task) => { const old = tasks.get(task.id); tasks.set(task.id, old ? {...old,...task,done:old.done||task.done} : task); });
+    weeksById.set(week.week, {...existing,...week,tasks:[...tasks.values()]});
+  });
+  const mergeById = <T extends {id:string}>(a:T[], b:T[]) => {
+    const map = new Map<string,T>();
+    [...a,...b].forEach((item) => map.set(item.id,{...map.get(item.id),...item}));
+    return [...map.values()];
+  };
+  return {
+    weeks:[...weeksById.values()].sort((a,b)=>a.week-b.week),
+    notes:mergeById(cloud.notes,local.notes), projects:mergeById(cloud.projects,local.projects),
+    goal:local.goal||cloud.goal||"5 hours",
+    review:{wins:local.review.wins||cloud.review.wins||"",blockers:local.review.blockers||cloud.review.blockers||"",next:local.review.next||cloud.review.next||""},
+    dsaDone:[...new Set([...cloud.dsaDone,...local.dsaDone])],
+  };
+};
 export default function App() {
   const [page,setPage]=useState("overview");
   const [weeks,setWeeks]=useState<Week[]>(()=>load("devlearn-weeks",initialWeeks));
@@ -58,6 +88,82 @@ export default function App() {
   const [review,setReview]=useState(()=>load("devlearn-review",{wins:"",blockers:"",next:""}));
   const [toast,setToast]=useState("");
   const [dsaDone,setDsaDone]=useState<string[]>(()=>load("devlearn-dsa-done",[]));
+  const [session,setSession]=useState<Session|null>(null);
+  const [authLoading,setAuthLoading]=useState(true);
+  const [syncStatus,setSyncStatus]=useState<"local"|"syncing"|"synced"|"offline"|"error">("local");
+  const [syncMessage,setSyncMessage]=useState("");
+  const cloudReadyRef=useRef(false);
+  const syncBusyRef=useRef(false);
+  const syncTimerRef=useRef<number|undefined>(undefined);
+  const applyProgress=(data:ProgressSnapshot)=>{
+    setWeeks(data.weeks);setNotes(data.notes);setProjects(data.projects);setGoal(data.goal);setReview(data.review);setDsaDone(data.dsaDone);
+    localStorage.setItem("devlearn-weeks",JSON.stringify(data.weeks));
+    localStorage.setItem("devlearn-notes",JSON.stringify(data.notes));
+    localStorage.setItem("devlearn-projects",JSON.stringify(data.projects));
+    localStorage.setItem("devlearn-goal",JSON.stringify(data.goal));
+    localStorage.setItem("devlearn-review",JSON.stringify(data.review));
+    localStorage.setItem("devlearn-dsa-done",JSON.stringify(data.dsaDone));
+  };
+  useEffect(()=>{
+    let active=true;
+    supabase.auth.getSession().then(({data})=>{if(active){setSession(data.session);setAuthLoading(false);}});
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{setSession(next);setAuthLoading(false);});
+    return ()=>{active=false;subscription.unsubscribe();};
+  },[]);
+  useEffect(()=>{
+    const userId=session?.user.id;
+    if(!userId){cloudReadyRef.current=false;setSyncStatus("local");setSyncMessage("");return;}
+    let cancelled=false;cloudReadyRef.current=false;setSyncStatus("syncing");setSyncMessage("Loading cloud progress…");
+    (async()=>{
+      const local=readProgress();
+      const {data,error}=await supabase.from("user_progress").select("data").eq("user_id",userId).maybeSingle();
+      if(cancelled)return;
+      if(error){setSyncStatus("error");setSyncMessage(error.message);return;}
+      const remote=data?.data as ProgressSnapshot|undefined;
+      const merged=remote?mergeProgress(local,remote):local;
+      applyProgress(merged);
+      const {error:saveError}=await supabase.from("user_progress").upsert({user_id:userId,data:merged,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+      if(cancelled)return;
+      if(saveError){setSyncStatus("error");setSyncMessage(saveError.message);return;}
+      cloudReadyRef.current=true;setSyncStatus(navigator.onLine?"synced":"offline");
+      setSyncMessage(remote?"Cloud and this device were safely merged.":"This device's progress was backed up to your cloud account.");
+    })().catch((e)=>{if(!cancelled){setSyncStatus("error");setSyncMessage(e instanceof Error?e.message:"Cloud sync failed.");}});
+    return ()=>{cancelled=true;};
+  },[session?.user.id]);
+  useEffect(()=>{
+    const userId=session?.user.id;
+    if(!userId||!cloudReadyRef.current)return;
+    window.clearTimeout(syncTimerRef.current);
+    syncTimerRef.current=window.setTimeout(async()=>{
+      if(syncBusyRef.current)return;
+      syncBusyRef.current=true;setSyncStatus("syncing");
+      const snapshot:ProgressSnapshot={weeks,notes,projects,goal,review,dsaDone};
+      const {error}=await supabase.from("user_progress").upsert({user_id:userId,data:snapshot,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+      syncBusyRef.current=false;
+      if(error){setSyncStatus(navigator.onLine?"error":"offline");setSyncMessage(error.message);}
+      else{setSyncStatus(navigator.onLine?"synced":"offline");setSyncMessage("All changes saved to your account.");}
+    },900);
+    return ()=>window.clearTimeout(syncTimerRef.current);
+  },[weeks,notes,projects,goal,review,dsaDone,session?.user.id]);
+  useEffect(()=>{
+    const refresh=async()=>{
+      const userId=session?.user.id;
+      if(!userId||!cloudReadyRef.current||syncBusyRef.current||!navigator.onLine)return;
+      syncBusyRef.current=true;
+      const {data,error}=await supabase.from("user_progress").select("data").eq("user_id",userId).maybeSingle();
+      if(!error&&data?.data){
+        const merged=mergeProgress({weeks,notes,projects,goal,review,dsaDone},data.data as ProgressSnapshot);
+        applyProgress(merged);
+        await supabase.from("user_progress").upsert({user_id:userId,data:merged,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+      }
+      syncBusyRef.current=false;
+      if(error){setSyncStatus("error");setSyncMessage(error.message);}
+    };
+    window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",refresh);
+    const online=()=>{setSyncStatus("syncing");refresh();};const offline=()=>setSyncStatus("offline");
+    window.addEventListener("online",online);window.addEventListener("offline",offline);
+    return ()=>{window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh);window.removeEventListener("online",online);window.removeEventListener("offline",offline);};
+  },[session?.user.id,weeks,notes,projects,goal,review,dsaDone]);
   useEffect(()=>{localStorage.setItem("devlearn-weeks",JSON.stringify(weeks));},[weeks]);
   useEffect(()=>{localStorage.setItem("devlearn-notes",JSON.stringify(notes));},[notes]);
   useEffect(()=>{localStorage.setItem("devlearn-projects",JSON.stringify(projects));},[projects]);
@@ -72,6 +178,15 @@ export default function App() {
   const toggleTask=(weekNo:number,taskId:string)=>setWeeks(prev=>prev.map(w=>w.week===weekNo?{...w,tasks:w.tasks.map(t=>t.id===taskId?{...t,done:!t.done}:t)}:w));
   const exportData=()=>{const data={weeks,notes,projects,goal,review,dsaDone,exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearn-backup.json";a.click();URL.revokeObjectURL(url);};
   const notify=(msg:string)=>{setToast(msg);window.setTimeout(()=>setToast(""),2400);};
+  const signInWithGoogle=async()=>{
+    const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+import.meta.env.BASE_URL}});
+    if(error)notify("Google sign-in failed: "+error.message);
+  };
+  const signOut=async()=>{
+    const {error}=await supabase.auth.signOut();
+    if(error)notify("Sign-out failed: "+error.message);
+    else notify("Signed out. Your local copy is still available.");
+  };
   const addNote=()=>{if(!noteTitle.trim())return;setNotes(p=>[{id:crypto.randomUUID(),title:noteTitle.trim(),body:noteBody.trim(),category:noteCategory,date:new Date().toLocaleDateString()},...p]);setNoteTitle("");setNoteBody("");setModal(null);notify("Knowledge note saved");};
   const addProject=()=>{if(!projectName.trim())return;setProjects(p=>[...p,{id:crypto.randomUUID(),name:projectName.trim(),description:projectDescription.trim(),stack:projectStack.trim(),status:"Planned"}]);setProjectName("");setProjectDescription("");setProjectStack("");setModal(null);notify("Project added");};
   const setProjectStatus=(id:string,status:string)=>setProjects(p=>p.map(x=>x.id===id?{...x,status}:x));
@@ -84,7 +199,7 @@ export default function App() {
       <div className="nav-label">WORKSPACE</div><nav>{nav.map(n=><button key={n.id} className={page===n.id?"nav-item active":"nav-item"} onClick={()=>setPage(n.id)}><n.icon size={17}/><span>{n.label}</span>{n.id==="roadmap"&&<em>24w</em>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="goal-card"><div className="goal-icon"><Target size={17}/></div><b>Weekly learning goal</b><strong>{goal}</strong><span>Small consistent steps add up.</span></div><a className="github-link" href="https://github.com/gaurav7118/devlearn" target="_blank" rel="noreferrer"><Github size={16}/> GitHub repository <ExternalLink size={13}/></a></div>
     </aside>
-    <main className="main"><header className="topbar"><div className="crumb">Workspace <span>/</span> {pageTitle}</div><div className="top-actions"><div className="week-pill"><span className="live-dot"/> 6-month learning plan</div><button className="icon-btn" title="Export backup" onClick={exportData}><Download size={17}/></button><div className="avatar small">G</div></div></header>
+    <main className="main"><header className="topbar"><div className="crumb">Workspace <span>/</span> {pageTitle}</div><div className="top-actions"><div className="week-pill"><span className="live-dot"/> 6-month learning plan</div><span className={"sync-pill "+syncStatus} title={syncMessage}><Cloud size={14}/>{syncStatus==="local"?"Local only":syncStatus==="syncing"?"Syncing…":syncStatus==="synced"?"Synced":syncStatus==="offline"?"Offline":"Sync issue"}</span>{authLoading?null:session?<button className="auth-action" onClick={signOut} title={session.user.email||"Sign out"}><LogOut size={15}/><span>Sign out</span></button>:<button className="auth-action" onClick={signInWithGoogle}><Cloud size={15}/><span>Sign in to sync</span></button>}<button className="icon-btn" title="Export backup" onClick={exportData}><Download size={17}/></button><div className="avatar small">G</div></div></header>
       <div className="content">
       {page==="overview"&&<><div className="welcome-row"><div><div className="eyebrow">MONDAY MINDSET <span>✦</span></div><h1>Build your next level.</h1><p>Your path from senior full-stack engineer to AI engineering specialist.</p></div><div className="date-chip"><CalendarDays size={16}/> 24-week roadmap</div></div>
         <section className="hero-card"><div className="hero-copy"><div className="hero-tag"><span/> YOUR LEARNING JOURNEY</div><h2>Make AI your<br/><span>engineering edge.</span></h2><p>Turn 7 years of software experience into practical AI engineering depth — one focused week at a time.</p><button className="primary-btn" onClick={()=>setPage("roadmap")}>Continue learning <ArrowUpRight size={16}/></button></div><div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orb-core"><BrainCircuit size={42}/></div><div className="float-chip chip-a"><Code2 size={14}/> Code</div><div className="float-chip chip-b"><Activity size={14}/> Build</div><div className="float-chip chip-c"><Lightbulb size={14}/> Learn</div></div></section>
@@ -124,7 +239,7 @@ export default function App() {
           <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:14}}><a className="secondary-btn" href="https://neetcode.io/roadmap" target="_blank" rel="noreferrer">NeetCode roadmap <ExternalLink size={14}/></a><a className="secondary-btn" href="https://leetcode.com/" target="_blank" rel="noreferrer">LeetCode <ExternalLink size={14}/></a></div>
         </section></>}
       {page==="review"&&<><PageIntro eyebrow="REFLECT & IMPROVE" title="Weekly review" subtitle="A five-minute review turns activity into deliberate progress."/><div className="review-layout"><section className="panel review-form"><div className="review-field"><label>What did you accomplish this week?</label><textarea value={review.wins} onChange={e=>setReview({...review,wins:e.target.value})} placeholder="Topics learned, tasks completed, things shipped..."/></div><div className="review-field"><label>What blocked or slowed you down?</label><textarea value={review.blockers} onChange={e=>setReview({...review,blockers:e.target.value})} placeholder="Confusing concepts, time constraints, technical blockers..."/></div><div className="review-field"><label>What is your one priority for next week?</label><textarea value={review.next} onChange={e=>setReview({...review,next:e.target.value})} placeholder="Be specific and realistic..."/></div><button className="primary-btn" onClick={()=>notify("Weekly review saved automatically")}>Save weekly review <Check size={15}/></button></section><aside className="panel review-side"><div className="review-icon"><CalendarDays size={20}/></div><h3>Your weekly commitment</h3><p>Protect five hours for deliberate learning. Split it into manageable sessions.</p><div className="goal-setting"><label>Weekly time goal</label><select value={goal} onChange={e=>setGoal(e.target.value)}>{["3 hours","4 hours","5 hours","6 hours","7 hours","8 hours"].map(x=><option key={x}>{x}</option>)}</select></div><div className="time-split"><span>Suggested split</span><b>2h learn · 2h build · 1h review</b></div></aside></div></>}
-      {page==="settings"&&<><PageIntro eyebrow="PREFERENCES & DATA" title="Settings" subtitle="Your progress is stored locally in this browser. Export backups regularly."/><div className="settings-grid"><section className="panel settings-card"><div className="settings-symbol"><Target size={20}/></div><h3>Learning profile</h3><p>Senior Software Engineer → AI Engineering</p><div className="setting-row"><span>Experience</span><b>7 years</b></div><div className="setting-row"><span>Current stack</span><b>React · Node · TypeScript</b></div><div className="setting-row"><span>Python level</span><b>Basic</b></div><div className="setting-row"><span>Target</span><b>Product-based companies</b></div></section><section className="panel settings-card"><div className="settings-symbol"><Download size={20}/></div><h3>Data & backup</h3><p>Export all your progress, notes, projects and review as a JSON file.</p><button className="primary-btn" onClick={exportData}><Download size={16}/> Export backup</button><div className="setting-note">Data stays in this browser using localStorage. Clearing browser data may erase it. Keep a backup.</div></section></div></>}
+      {page==="settings"&&<><PageIntro eyebrow="PREFERENCES & DATA" title="Settings" subtitle="Manage your account, cloud sync and local backup."/><div className="settings-grid"><section className="panel settings-card"><div className="settings-symbol"><Target size={20}/></div><h3>Learning profile</h3><p>Senior Software Engineer → AI Engineering</p><div className="setting-row"><span>Experience</span><b>7 years</b></div><div className="setting-row"><span>Current stack</span><b>React · Node · TypeScript</b></div><div className="setting-row"><span>Python level</span><b>Basic</b></div><div className="setting-row"><span>Target</span><b>Product-based companies</b></div></section><section className="panel settings-card"><div className="settings-symbol"><Cloud size={20}/></div><h3>Cloud sync</h3><p>{session ? "Signed in as "+(session.user.email||"your Google account") : "Sign in with Google to sync progress across your laptop and iPhone."}</p>{session?<><div className={"sync-detail "+syncStatus}>{syncStatus==="synced"?"Your progress is backed up in the cloud.":syncStatus==="syncing"?"Sync in progress…":syncStatus==="offline"?"Offline — changes remain saved on this device.":syncStatus==="error"?"Sync needs attention.":"Using local storage."}</div><button className="secondary-btn" onClick={signOut}><LogOut size={15}/> Sign out</button></>:<button className="primary-btn" onClick={signInWithGoogle}><Cloud size={16}/> Sign in with Google</button>}<div className="setting-note">{syncMessage||"Your browser keeps a local copy. Cloud sync adds a private backup tied to your account."}</div></section><section className="panel settings-card"><div className="settings-symbol"><Download size={20}/></div><h3>Data & backup</h3><p>Export all your progress, notes, projects and review as a JSON file.</p><button className="primary-btn" onClick={exportData}><Download size={16}/> Export backup</button><div className="setting-note">Keep an occasional JSON backup as an extra safety net.</div></section></div></>}
       </div><footer className="footer"><span>DEVLEARN <i>·</i> BUILT FOR CONSISTENT GROWTH</span><span>React · TypeScript · Local-first</span></footer>
     </main>
     {toast&&<div className="toast"><Check size={16}/>{toast}</div>}
