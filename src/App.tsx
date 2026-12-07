@@ -616,9 +616,9 @@ const loadProjects = (): Project[] => {
   const custom = saved.filter((project) => !starterProjects.some((seed) => seed.id === project.id));
   return [...seeded, ...custom];
 };
-type ProgressSnapshot = { weeks: Week[]; notes: Note[]; projects: Project[]; goal: string; review: {wins:string;blockers:string;next:string}; dsaDone: string[] };
+type ProgressSnapshot = { weeks: Week[]; roadmaps?: { senior: Week[]; ai: Week[] }; notes: Note[]; projects: Project[]; goal: string; review: {wins:string;blockers:string;next:string}; dsaDone: string[] };
 const readProgress = (): ProgressSnapshot => ({
-  weeks: loadWeeks(), notes: load("devlearn-notes", starterNotes),
+  weeks: loadWeeks("devlearn-weeks-senior", initialWeeks), roadmaps: { senior: loadWeeks("devlearn-weeks-senior", initialWeeks), ai: loadOriginalWeeks() }, notes: load("devlearn-notes", starterNotes),
   projects: loadProjects(), goal: load("devlearn-goal", "4 hours"),
   review: load("devlearn-review", {wins:"",blockers:"",next:""}), dsaDone: load("devlearn-dsa-done", []),
 });
@@ -668,7 +668,7 @@ export default function App() {
   const syncBusyRef=useRef(false);
   const syncTimerRef=useRef<number|undefined>(undefined);
   const applyProgress=(data:ProgressSnapshot)=>{
-    setWeeks(data.weeks);setNotes(data.notes);setProjects(data.projects);setGoal(data.goal);setReview(data.review);setDsaDone(data.dsaDone);
+    const tracks=data.roadmaps??{senior:data.weeks,ai:originalWeeks}; setWeeks(tracks[activeRoadmap]); localStorage.setItem("devlearn-weeks-senior",JSON.stringify(tracks.senior)); localStorage.setItem("devlearn-weeks-ai",JSON.stringify(tracks.ai));setNotes(data.notes);setProjects(data.projects);setGoal(data.goal);setReview(data.review);setDsaDone(data.dsaDone);
     localStorage.setItem("devlearn-weeks",JSON.stringify(data.weeks));
     localStorage.setItem("devlearn-notes",JSON.stringify(data.notes));
     localStorage.setItem("devlearn-projects",JSON.stringify(data.projects));
@@ -709,7 +709,7 @@ export default function App() {
     syncTimerRef.current=window.setTimeout(async()=>{
       if(syncBusyRef.current)return;
       syncBusyRef.current=true;setSyncStatus("syncing");
-      const snapshot:ProgressSnapshot={weeks,notes,projects,goal,review,dsaDone};
+      const snapshot:ProgressSnapshot={weeks,roadmaps:{senior:load("devlearn-weeks-senior",initialWeeks),ai:load("devlearn-weeks-ai",originalWeeks)},notes,projects,goal,review,dsaDone};
       const {error}=await supabase.from("user_progress").upsert({user_id:userId,data:snapshot,updated_at:new Date().toISOString()},{onConflict:"user_id"});
       syncBusyRef.current=false;
       if(error){setSyncStatus(navigator.onLine?"error":"offline");setSyncMessage(error.message);}
