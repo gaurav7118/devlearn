@@ -32,6 +32,6 @@ jobs:
       - name: Run automated tests
         run: npm test
       - name: Check dependency vulnerabilities
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=moderate
       - name: Type-check and build
         run: npm run build
