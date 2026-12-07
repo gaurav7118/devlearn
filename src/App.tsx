@@ -9,6 +9,12 @@ type Task = { id: string; title: string; done: boolean };
 type Week = { week: number; title: string; focus: string; prerequisites?: string; tasks: Task[] };
 type Note = { id: string; title: string; category: string; body: string; date: string };
 type Project = { id: string; name: string; description: string; status: string; stack: string };
+type GoalPlan = { startDate: string; targetDate: string };
+type DailyQuote = { quote: string; author: string; date: string };
+const todayKey = () => new Date().toLocaleDateString("sv-SE");
+const addMonths = (date: string, months: number) => { const d = new Date(date+"T12:00:00"); d.setMonth(d.getMonth()+months); return d.toLocaleDateString("sv-SE"); };
+const defaultGoalPlan = (): GoalPlan => { const startDate=todayKey(); return {startDate,targetDate:addMonths(startDate,6)}; };
+const fallbackQuotes = [{quote:"Great things are done by a series of small things brought together.",author:"Vincent van Gogh"},{quote:"It always seems impossible until it’s done.",author:"Nelson Mandela"},{quote:"The secret of getting ahead is getting started.",author:"Mark Twain"},{quote:"Learning never exhausts the mind.",author:"Leonardo da Vinci"},{quote:"Success is the sum of small efforts, repeated day in and day out.",author:"Robert Collier"},{quote:"The expert in anything was once a beginner.",author:"Helen Hayes"},{quote:"Well done is better than well said.",author:"Benjamin Franklin"}];
 const initialWeeks: Week[] = unifiedWeeks;
 const starterNotes: Note[] = [
   {id:"n1",title:"RAG — the mental model",category:"AI Engineering",body:"Retrieval-Augmented Generation combines a retrieval step with generation. Retrieve relevant, permission-filtered context first; then ask the model to answer using that context. Track retrieval quality separately from answer quality.",date:"Starter note"},
@@ -71,10 +77,10 @@ const loadProjects = (): Project[] => {
   const custom = saved.filter((project) => !starterProjects.some((seed) => seed.id === project.id));
   return [...seeded, ...custom];
 };
-type ProgressSnapshot = { weeks: Week[]; notes: Note[]; projects: Project[]; goal: string; review: {wins:string;blockers:string;next:string}; dsaDone: string[] };
+type ProgressSnapshot = { weeks: Week[]; notes: Note[]; projects: Project[]; goal: string; goalPlan?: GoalPlan; review: {wins:string;blockers:string;next:string}; dsaDone: string[] };
 const readProgress = (): ProgressSnapshot => ({
   weeks: loadWeeks("devlearn-weeks-unified-v1", initialWeeks), notes: load("devlearn-notes", starterNotes),
-  projects: loadProjects(), goal: load("devlearn-goal", "4 hours"),
+  projects: loadProjects(), goal: load("devlearn-goal", "4 hours"), goalPlan: load("devlearn-goal-plan", defaultGoalPlan()),
   review: load("devlearn-review", {wins:"",blockers:"",next:""}), dsaDone: load("devlearn-dsa-done", []),
 });
 const mergeProgress = (local: ProgressSnapshot, cloud: ProgressSnapshot): ProgressSnapshot => {
@@ -89,7 +95,7 @@ const mergeProgress = (local: ProgressSnapshot, cloud: ProgressSnapshot): Progre
     [...a,...b].forEach((item) => map.set(item.id,{...map.get(item.id),...item}));
     return [...map.values()];
   };
-  return {weeks:mergedWeeks,notes:mergeById(cloud.notes,local.notes),projects:mergeById(cloud.projects,local.projects),goal:local.goal||cloud.goal||"4 hours",review:{wins:local.review.wins||cloud.review.wins||"",blockers:local.review.blockers||cloud.review.blockers||"",next:local.review.next||cloud.review.next||""},dsaDone:[...new Set([...cloud.dsaDone,...local.dsaDone])]};
+  return {weeks:mergedWeeks,notes:mergeById(cloud.notes,local.notes),projects:mergeById(cloud.projects,local.projects),goal:local.goal||cloud.goal||"4 hours",goalPlan:local.goalPlan||cloud.goalPlan||defaultGoalPlan(),review:{wins:local.review.wins||cloud.review.wins||"",blockers:local.review.blockers||cloud.review.blockers||"",next:local.review.next||cloud.review.next||""},dsaDone:[...new Set([...cloud.dsaDone,...local.dsaDone])]};
 };
 export default function App() {
   const [page,setPage]=useState("overview");
@@ -103,6 +109,8 @@ export default function App() {
   const [noteTitle,setNoteTitle]=useState(""); const [noteBody,setNoteBody]=useState(""); const [noteCategory,setNoteCategory]=useState("AI Engineering");
   const [projectName,setProjectName]=useState(""); const [projectDescription,setProjectDescription]=useState(""); const [projectStack,setProjectStack]=useState("");
   const [goal,setGoal]=useState(()=>load("devlearn-goal","4 hours"));
+  const [goalPlan,setGoalPlan]=useState<GoalPlan>(()=>load("devlearn-goal-plan",defaultGoalPlan()));
+  const [dailyQuote,setDailyQuote]=useState<DailyQuote>(()=>load("devlearn-daily-quote",null as DailyQuote|null) ?? {...fallbackQuotes[new Date().getDay()],date:todayKey()});
   const [review,setReview]=useState(()=>load("devlearn-review",{wins:"",blockers:"",next:""}));
   const [toast,setToast]=useState("");
   const [dsaDone,setDsaDone]=useState<string[]>(()=>load("devlearn-dsa-done",[]));
@@ -114,11 +122,12 @@ export default function App() {
   const syncBusyRef=useRef(false);
   const syncTimerRef=useRef<number|undefined>(undefined);
   const applyProgress=(data:ProgressSnapshot)=>{
-    setWeeks(data.weeks); localStorage.setItem("devlearn-weeks-unified-v1",JSON.stringify(data.weeks));setNotes(data.notes);setProjects(data.projects);setGoal(data.goal);setReview(data.review);setDsaDone(data.dsaDone);
+    setWeeks(data.weeks); localStorage.setItem("devlearn-weeks-unified-v1",JSON.stringify(data.weeks));setNotes(data.notes);setProjects(data.projects);setGoal(data.goal);setGoalPlan(data.goalPlan||defaultGoalPlan());setReview(data.review);setDsaDone(data.dsaDone);
     localStorage.setItem("devlearn-weeks",JSON.stringify(data.weeks));
     localStorage.setItem("devlearn-notes",JSON.stringify(data.notes));
     localStorage.setItem("devlearn-projects",JSON.stringify(data.projects));
     localStorage.setItem("devlearn-goal",JSON.stringify(data.goal));
+    localStorage.setItem("devlearn-goal-plan",JSON.stringify(data.goalPlan||defaultGoalPlan()));
     localStorage.setItem("devlearn-review",JSON.stringify(data.review));
     localStorage.setItem("devlearn-dsa-done",JSON.stringify(data.dsaDone));
   };
@@ -155,14 +164,14 @@ export default function App() {
     syncTimerRef.current=window.setTimeout(async()=>{
       if(syncBusyRef.current)return;
       syncBusyRef.current=true;setSyncStatus("syncing");
-      const snapshot:ProgressSnapshot={weeks,notes,projects,goal,review,dsaDone};
+      const snapshot:ProgressSnapshot={weeks,notes,projects,goal,goalPlan,review,dsaDone};
       const {error}=await supabase.from("user_progress").upsert({user_id:userId,data:snapshot,updated_at:new Date().toISOString()},{onConflict:"user_id"});
       syncBusyRef.current=false;
       if(error){setSyncStatus(navigator.onLine?"error":"offline");setSyncMessage(error.message);}
       else{setSyncStatus(navigator.onLine?"synced":"offline");setSyncMessage("All changes saved to your account.");}
     },900);
     return ()=>window.clearTimeout(syncTimerRef.current);
-  },[weeks,notes,projects,goal,review,dsaDone,session?.user.id]);
+  },[weeks,notes,projects,goal,goalPlan,review,dsaDone,session?.user.id]);
   useEffect(()=>{
     const refresh=async()=>{
       const userId=session?.user.id;
@@ -170,7 +179,7 @@ export default function App() {
       syncBusyRef.current=true;
       const {data,error}=await supabase.from("user_progress").select("data").eq("user_id",userId).maybeSingle();
       if(!error&&data?.data){
-        const merged=mergeProgress({weeks,notes,projects,goal,review,dsaDone},data.data as ProgressSnapshot);
+        const merged=mergeProgress({weeks,notes,projects,goal,goalPlan,review,dsaDone},data.data as ProgressSnapshot);
         applyProgress(merged);
         await supabase.from("user_progress").upsert({user_id:userId,data:merged,updated_at:new Date().toISOString()},{onConflict:"user_id"});
       }
@@ -181,21 +190,30 @@ export default function App() {
     const online=()=>{setSyncStatus("syncing");refresh();};const offline=()=>setSyncStatus("offline");
     window.addEventListener("online",online);window.addEventListener("offline",offline);
     return ()=>{window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh);window.removeEventListener("online",online);window.removeEventListener("offline",offline);};
-  },[session?.user.id,weeks,notes,projects,goal,review,dsaDone]);
+  },[session?.user.id,weeks,notes,projects,goal,goalPlan,review,dsaDone]);
   useEffect(()=>{localStorage.setItem("devlearn-weeks-unified-v1",JSON.stringify(weeks));},[weeks]);
   useEffect(()=>{localStorage.setItem("devlearn-notes",JSON.stringify(notes));},[notes]);
   useEffect(()=>{localStorage.setItem("devlearn-projects",JSON.stringify(projects));},[projects]);
   useEffect(()=>{localStorage.setItem("devlearn-goal",JSON.stringify(goal));},[goal]);
+  useEffect(()=>{localStorage.setItem("devlearn-goal-plan",JSON.stringify(goalPlan));},[goalPlan]);
+  useEffect(()=>{localStorage.setItem("devlearn-daily-quote",JSON.stringify(dailyQuote));},[dailyQuote]);
   useEffect(()=>{localStorage.setItem("devlearn-review",JSON.stringify(review));},[review]);
   useEffect(()=>{localStorage.setItem("devlearn-dsa-done",JSON.stringify(dsaDone));},[dsaDone]);
   useEffect(()=>{setProjects(prev=>{const ids=new Set(prev.map(p=>p.id));return [...prev,...starterProjects.filter(p=>!ids.has(p.id))];});},[]);
   const allTasks=weeks.flatMap(w=>w.tasks); const completed=allTasks.filter(t=>t.done).length; const progress=Math.round(completed/allTasks.length*100);
+  const completedWeeks=weeks.filter(w=>w.tasks.length>0&&w.tasks.every(t=>t.done)).length;
+  const elapsedWeeks=Math.max(0,Math.floor((new Date(todayKey()+"T12:00:00").getTime()-new Date(goalPlan.startDate+"T12:00:00").getTime())/(7*86400000)));
+  const weeksBehind=Math.max(0,Math.min(24,elapsedWeeks)-completedWeeks);
+  const projectedDate=(()=>{const d=new Date(goalPlan.targetDate+"T12:00:00");d.setDate(d.getDate()+weeksBehind*7);return d.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});})();
+  const formatDate=(value:string)=>new Date(value+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+  const refreshQuote=async(force=false)=>{const today=todayKey();const cached=load<DailyQuote|null>("devlearn-daily-quote",null);if(!force&&cached?.date===today){setDailyQuote(cached);return;}try{const response=await fetch("https://dummyjson.com/quotes/random");if(!response.ok)throw new Error("Quote service unavailable");const data=await response.json();const next={quote:String(data.quote),author:String(data.author||"Unknown"),date:today};setDailyQuote(next);localStorage.setItem("devlearn-daily-quote",JSON.stringify(next));}catch{const fallback={...fallbackQuotes[new Date().getDay()],date:today};setDailyQuote(fallback);localStorage.setItem("devlearn-daily-quote",JSON.stringify(fallback));}};
+  useEffect(()=>{refreshQuote();},[]);
   const current=weeks.find(w=>w.week===activeWeek)!;
   const filteredNotes=notes.filter(n=>(n.title+" "+n.body+" "+n.category).toLowerCase().includes(search.toLowerCase()));
   const weekProgress=(w:Week)=>Math.round(w.tasks.filter(t=>t.done).length/w.tasks.length*100);
   const toggleTask=(weekNo:number,taskId:string)=>setWeeks(prev=>prev.map(w=>w.week===weekNo?{...w,tasks:w.tasks.map(t=>t.id===taskId?{...t,done:!t.done}:t)}:w));
   const goToWeek=(week:number)=>setActiveWeek(Math.min(24,Math.max(1,week)));
-  const exportData=()=>{const data={curriculumVersion:1,weeks,notes,projects,goal,review,dsaDone,exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearn-backup.json";a.click();URL.revokeObjectURL(url);};
+  const exportData=()=>{const data={curriculumVersion:1,weeks,notes,projects,goal,goalPlan,review,dsaDone,exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearn-backup.json";a.click();URL.revokeObjectURL(url);};
   const notify=(msg:string)=>{setToast(msg);window.setTimeout(()=>setToast(""),2400);};
   const signInWithGoogle=async()=>{
     const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+import.meta.env.BASE_URL}});
@@ -224,8 +242,10 @@ export default function App() {
     <main className="main"><header className="topbar"><div className="crumb">{page!=="overview"&&<button className="back-to-home" onClick={()=>goToPage("overview")} aria-label="Back to overview"><ChevronLeft size={17}/><span>Back</span></button>}<span className="crumb-context">Workspace <i>/</i> {pageTitle}</span></div><div className="top-actions"><div className="week-pill"><span className="live-dot"/> Unified 24-week plan</div><span className={"sync-pill "+syncStatus} title={syncMessage}><Cloud size={14}/>{syncStatus==="local"?"Local only":syncStatus==="syncing"?"Syncing…":syncStatus==="synced"?"Synced":syncStatus==="offline"?"Offline":"Sync issue"}</span>{authLoading?null:session?<button className="auth-action" onClick={signOut} title={session.user.email||"Sign out"}><LogOut size={15}/><span>Sign out</span></button>:<button className="auth-action" onClick={signInWithGoogle}><Cloud size={15}/><span>Sign in to sync</span></button>}<button className="icon-btn" title="Export backup" onClick={exportData}><Download size={17}/></button><div className="avatar small">G</div></div></header>
       <div className="content">
       {page==="overview"&&<><div className="welcome-row"><div><div className="eyebrow">YOUR WORKSPACE</div><h1>Build your next level.</h1><p>A structured path from software engineering foundations to production-grade AI systems.</p></div><div className="date-chip"><CalendarDays size={16}/> 24-week learning path</div></div>
+        <section className="daily-quote panel"><div className="quote-mark">“</div><div className="quote-content"><span className="eyebrow">A THOUGHT FOR TODAY</span><blockquote>{dailyQuote.quote}</blockquote><small>— {dailyQuote.author}</small></div><button className="quote-refresh" onClick={()=>refreshQuote(true)} title="Get another quote" aria-label="Get another quote"><Activity size={16}/></button></section>
         <section className="hero-card"><div className="hero-copy"><div className="hero-tag"><span/> YOUR LEARNING JOURNEY</div><h2>Make AI your<br/><span>engineering edge.</span></h2><p>Build the foundations in the right order, then apply them to reliable AI-powered products — one focused week at a time.</p><button className="primary-btn" onClick={()=>setPage("roadmap")}>Start this week <ArrowUpRight size={16}/></button></div><div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orb-core"><BrainCircuit size={42}/></div><div className="float-chip chip-a"><Code2 size={14}/> Code</div><div className="float-chip chip-b"><Activity size={14}/> Build</div><div className="float-chip chip-c"><Lightbulb size={14}/> Learn</div></div></section>
         <div className="stats-grid"><Stat icon={<Gauge/>} label="Overall progress" value={progress+"%"} sub={completed+" of "+allTasks.length+" tasks done"} color="purple"/><Stat icon={<ListChecks/>} label="Tasks completed" value={String(completed)} sub="Across the unified 24-week curriculum" color="blue"/><Stat icon={<FolderKanban/>} label="Active projects" value={String(projects.filter(p=>p.status!=="Completed").length)} sub="Build proof of your skills" color="orange"/><Stat icon={<CalendarDays/>} label="Weekly target" value={goal} sub="Flexible — no daily streak" color="green"/></div>
+        <section className="panel goal-progress-panel"><div className="panel-head"><div><h3><Target size={17}/> Six-month goal tracker</h3><p>Progress at your pace. Missed weeks move the forecast, not your sense of achievement.</p></div><span className={"goal-status "+(weeksBehind===0?"on-track":weeksBehind<=2?"watch":"delayed")}>{weeksBehind===0?"On track":weeksBehind<=2?"A little behind":"Needs a reset"}</span></div><div className="goal-metrics"><div><small>Completed curriculum weeks</small><b>{completedWeeks} / 24</b></div><div><small>Weeks behind original pace</small><b>{weeksBehind}</b></div><div><small>Original target</small><b>{formatDate(goalPlan.targetDate)}</b></div><div><small>Projected finish</small><b>{projectedDate}</b></div></div><div className="progress-track"><span style={{width:(completedWeeks/24*100)+"%"}}/></div><p className="goal-helper">{weeksBehind===0?"Keep going at a sustainable pace. Your original six-month target is still within reach.":`Your forecast has moved by about ${weeksBehind} week${weeksBehind===1?"":"s"}. You can update your target date in Settings whenever life gets busy.`}</p></section>
         <div className="section-grid"><section className="panel roadmap-panel"><div className="panel-head"><div><h3>Your roadmap</h3><p>Six months · 24 focused weeks</p></div><button className="text-btn" onClick={()=>setPage("roadmap")}>View all <ArrowUpRight size={14}/></button></div><div className="overall-line"><div className="progress-track"><span style={{width:progress+"%"}}/></div><b>{progress}%</b></div><div className="phase-list">{curriculumPhases.map((phase)=>{const [start,end]=phase.weeks.split(/[–-]/).map(Number);const group=weeks.filter(w=>w.week>=start&&w.week<=end);const done=group.flatMap(w=>w.tasks).filter(t=>t.done).length;const total=group.flatMap(w=>w.tasks).length;return <button className="phase-row" key={phase.phase} onClick={()=>{setActiveWeek(start);setPage("roadmap")}}><div className="phase-number">{done===total?<Check size={15}/>:String(phase.phase).padStart(2,"0")}</div><div className="phase-info"><b>{phase.name}</b><span>Weeks {start}–{end}</span></div><div className="phase-meter"><div className="progress-track"><span style={{width:(total?done/total*100:0)+"%"}}/></div><small>{done}/{total}</small></div></button>})}</div></section>
         <section className="panel next-panel"><div className="panel-head"><div><h3>Up next</h3><p>Your next unfinished tasks</p></div><span className="tiny-icon"><ArrowUpRight size={15}/></span></div>{nextTasks.length?nextTasks.map(t=><button className="next-task" key={t.id} onClick={()=>{setActiveWeek(t.week);setPage("roadmap")}}><span className="empty-check"/><span><b>{t.title}</b><small>Week {t.week}</small></span><ArrowUpRight size={14}/></button>):<p className="muted">All roadmap tasks complete. Amazing work!</p>}<div className="focus-box"><Lightbulb size={17}/><div><b>Remember</b><span>Three to five focused hours every week beats a perfect plan you never start.</span></div></div></section></div>
       </>}
@@ -243,7 +263,7 @@ export default function App() {
           <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:14}}><a className="secondary-btn" href="https://neetcode.io/roadmap" target="_blank" rel="noreferrer">NeetCode roadmap <ExternalLink size={14}/></a><a className="secondary-btn" href="https://leetcode.com/" target="_blank" rel="noreferrer">LeetCode <ExternalLink size={14}/></a></div>
         </section></>}
       {page==="review"&&<><PageIntro eyebrow="REFLECT & IMPROVE" title="Weekly review" subtitle="A five-minute review helps you choose a realistic next step — no fixed study days required."/><div className="review-layout"><section className="panel review-form"><div className="review-field"><label>What did you accomplish this week?</label><textarea value={review.wins} onChange={e=>setReview({...review,wins:e.target.value})} placeholder="Topics learned, tasks completed, things shipped..."/></div><div className="review-field"><label>What blocked or slowed you down?</label><textarea value={review.blockers} onChange={e=>setReview({...review,blockers:e.target.value})} placeholder="Confusing concepts, time constraints, technical blockers..."/></div><div className="review-field"><label>What is your one priority for next week?</label><textarea value={review.next} onChange={e=>setReview({...review,next:e.target.value})} placeholder="Be specific and realistic..."/></div><button className="primary-btn" onClick={()=>notify("Weekly review saved automatically")}>Save weekly review <Check size={15}/></button></section><aside className="panel review-side"><div className="review-icon"><CalendarDays size={20}/></div><h3>Your weekly commitment</h3><p>Aim for 3–5 hours in a week when possible. You do not need to study every day; use two or three flexible sessions and adjust around work and life.</p><div className="goal-setting"><label>Weekly time goal</label><select value={goal} onChange={e=>setGoal(e.target.value)}>{["2 hours","3 hours","4 hours","5 hours","6 hours"].map(x=><option key={x}>{x}</option>)}</select></div><div className="time-split"><span>Flexible session idea (choose any days)</span><b>Session 1 · 45–60m learn the concept</b><b>Session 2 · 60–90m implement the core task</b><b>Session 3 · 60–90m test, improve and document</b><b>Optional · 15–20m weekly reflection</b></div></aside></div></>}
-      {page==="settings"&&<><PageIntro eyebrow="PREFERENCES & DATA" title="Settings" subtitle="Manage your account, cloud sync and local backup."/><div className="settings-grid"><section className="panel settings-card"><div className="settings-symbol"><Target size={20}/></div><h3>Learning profile</h3><p>Senior Software Engineer → AI Engineering</p><div className="setting-row"><span>Experience</span><b>7 years</b></div><div className="setting-row"><span>Current stack</span><b>React · Node · TypeScript</b></div><div className="setting-row"><span>Python level</span><b>Basic</b></div><div className="setting-row"><span>Target</span><b>Product-based companies</b></div></section><section className="panel settings-card"><div className="settings-symbol"><Cloud size={20}/></div><h3>Cloud sync</h3><p>{session ? "Signed in as "+(session.user.email||"your Google account") : "Sign in with Google to sync progress across your laptop and iPhone."}</p>{session?<><div className={"sync-detail "+syncStatus}>{syncStatus==="synced"?"Your progress is backed up in the cloud.":syncStatus==="syncing"?"Sync in progress…":syncStatus==="offline"?"Offline — changes remain saved on this device.":syncStatus==="error"?"Sync needs attention.":"Using local storage."}</div><button className="secondary-btn" onClick={signOut}><LogOut size={15}/> Sign out</button></>:<button className="primary-btn" onClick={signInWithGoogle}><Cloud size={16}/> Sign in with Google</button>}<div className="setting-note">{syncMessage||"Your browser keeps a local copy. Cloud sync adds a private backup tied to your account."}</div></section><section className="panel settings-card"><div className="settings-symbol"><Download size={20}/></div><h3>Data & backup</h3><p>Export all your progress, notes, projects and review as a JSON file.</p><button className="primary-btn" onClick={exportData}><Download size={16}/> Export backup</button><div className="setting-note">Keep an occasional JSON backup as an extra safety net.</div></section></div></>}
+      {page==="settings"&&<><PageIntro eyebrow="PREFERENCES & DATA" title="Settings" subtitle="Manage your account, cloud sync and local backup."/><div className="settings-grid"><section className="panel settings-card"><div className="settings-symbol"><Target size={20}/></div><h3>Learning profile</h3><p>Senior Software Engineer → AI Engineering</p><div className="setting-row"><span>Experience</span><b>7 years</b></div><div className="setting-row"><span>Current stack</span><b>React · Node · TypeScript</b></div><div className="setting-row"><span>Python level</span><b>Basic</b></div><div className="setting-row"><span>Target</span><b>Product-based companies</b></div></section><section className="panel settings-card"><div className="settings-symbol"><Cloud size={20}/></div><h3>Cloud sync</h3><p>{session ? "Signed in as "+(session.user.email||"your Google account") : "Sign in with Google to sync progress across your laptop and iPhone."}</p>{session?<><div className={"sync-detail "+syncStatus}>{syncStatus==="synced"?"Your progress is backed up in the cloud.":syncStatus==="syncing"?"Sync in progress…":syncStatus==="offline"?"Offline — changes remain saved on this device.":syncStatus==="error"?"Sync needs attention.":"Using local storage."}</div><button className="secondary-btn" onClick={signOut}><LogOut size={15}/> Sign out</button></>:<button className="primary-btn" onClick={signInWithGoogle}><Cloud size={16}/> Sign in with Google</button>}<div className="setting-note">{syncMessage||"Your browser keeps a local copy. Cloud sync adds a private backup tied to your account."}</div></section><section className="panel settings-card"><div className="settings-symbol"><Target size={20}/></div><h3>Six-month learning goal</h3><p>Adjust these dates when personal commitments change your plan. Your completed tasks are never reset.</p><div className="goal-date-fields"><label>Start date<input type="date" value={goalPlan.startDate} onChange={e=>setGoalPlan(p=>({...p,startDate:e.target.value}))}/></label><label>Target completion date<input type="date" value={goalPlan.targetDate} min={goalPlan.startDate} onChange={e=>setGoalPlan(p=>({...p,targetDate:e.target.value}))}/></label></div><div className="setting-note">{completedWeeks} of 24 curriculum weeks completed · {weeksBehind} week(s) behind original pace · projected finish {projectedDate}.</div></section><section className="panel settings-card"><div className="settings-symbol"><Download size={20}/></div><h3>Data & backup</h3><p>Export all your progress, notes, projects and review as a JSON file.</p><button className="primary-btn" onClick={exportData}><Download size={16}/> Export backup</button><div className="setting-note">Keep an occasional JSON backup as an extra safety net.</div></section></div></>}
       </div><footer className="footer"><span>DEVLEARN <i>·</i> BUILT FOR CONSISTENT GROWTH</span><span>React · TypeScript · Local-first</span></footer>
     </main>
     <nav className="mobile-bottom-nav" aria-label="Main navigation">
