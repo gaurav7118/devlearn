@@ -6,7 +6,7 @@ import type { GoalPlan, Project, Week } from "../types";
 
 type Props = {
   dailyQuote: { quote: string; author: string };
-  refreshQuote: () => void;
+  refreshQuote: (force?: boolean) => void;
   progress: number;
   completed: number;
   allTasks: { id: string; title: string; done: boolean }[];
@@ -17,7 +17,7 @@ type Props = {
   goalPlan: GoalPlan;
   projectedDate: string;
   formatDate: (value: string) => string;
-  curriculumPhases: { phase: number; name: string; weeks: string }[];
+  curriculumPhases: ReadonlyArray<{ phase: number; name: string; weeks: string }>;
   weeks: Week[];
   nextTasks: (Week["tasks"][number] & { week: number })[];
   setActiveWeek: (week: number) => void;
@@ -27,6 +27,7 @@ type Props = {
 export default function DashboardPage(props: Props) {
   const { dailyQuote, refreshQuote, progress, completed, allTasks, goal, projects, completedWeeks, weeksBehind, goalPlan, projectedDate, formatDate, curriculumPhases, weeks, nextTasks, setActiveWeek, setPage } = props;
   return (
+    <>
 <div className="welcome-row"><div><div className="eyebrow">YOUR WORKSPACE</div><h1>Build your next level.</h1><p>A structured path from software engineering foundations to production-grade AI systems.</p></div><div className="date-chip"><CalendarDays size={16}/> 24-week learning path</div></div>
         <DailyQuoteCard quote={dailyQuote.quote} author={dailyQuote.author} onRefresh={()=>refreshQuote(true)} />
         <section className="hero-card"><div className="hero-copy"><div className="hero-tag"><span/> YOUR LEARNING JOURNEY</div><h2>Make AI your<br/><span>engineering edge.</span></h2><p>Build the foundations in the right order, then apply them to reliable AI-powered products — one focused week at a time.</p><button className="primary-btn" onClick={()=>setPage("roadmap")}>Start this week <ArrowUpRight size={16}/></button></div><div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orb-core"><BrainCircuit size={42}/></div><div className="float-chip chip-a"><Code2 size={14}/> Code</div><div className="float-chip chip-b"><Activity size={14}/> Build</div><div className="float-chip chip-c"><Lightbulb size={14}/> Learn</div></div></section>
@@ -34,5 +35,6 @@ export default function DashboardPage(props: Props) {
         <GoalProgressCard completedWeeks={completedWeeks} weeksBehind={weeksBehind} targetDate={goalPlan.targetDate} projectedDate={projectedDate} formatDate={formatDate} />
         <div className="section-grid"><section className="panel roadmap-panel"><div className="panel-head"><div><h3>Your roadmap</h3><p>Six months · 24 focused weeks</p></div><button className="text-btn" onClick={()=>setPage("roadmap")}>View all <ArrowUpRight size={14}/></button></div><div className="overall-line"><div className="progress-track"><span style={{width:progress+"%"}}/></div><b>{progress}%</b></div><div className="phase-list">{curriculumPhases.map((phase)=>{const [start,end]=phase.weeks.split(/[–-]/).map(Number);const group=weeks.filter(w=>w.week>=start&&w.week<=end);const done=group.flatMap(w=>w.tasks).filter(t=>t.done).length;const total=group.flatMap(w=>w.tasks).length;return <button className="phase-row" key={phase.phase} onClick={()=>{setActiveWeek(start);setPage("roadmap")}}><div className="phase-number">{done===total?<Check size={15}/>:String(phase.phase).padStart(2,"0")}</div><div className="phase-info"><b>{phase.name}</b><span>Weeks {start}–{end}</span></div><div className="phase-meter"><div className="progress-track"><span style={{width:(total?done/total*100:0)+"%"}}/></div><small>{done}/{total}</small></div></button>})}</div></section>
         <section className="panel next-panel"><div className="panel-head"><div><h3>Up next</h3><p>Your next unfinished tasks</p></div><span className="tiny-icon"><ArrowUpRight size={15}/></span></div>{nextTasks.length?nextTasks.map(t=><button className="next-task" key={t.id} onClick={()=>{setActiveWeek(t.week);setPage("roadmap")}}><span className="empty-check"/><span><b>{t.title}</b><small>Week {t.week}</small></span><ArrowUpRight size={14}/></button>):<p className="muted">All roadmap tasks complete. Amazing work!</p>}<div className="focus-box"><Lightbulb size={17}/><div><b>Remember</b><span>Three to five focused hours every week beats a perfect plan you never start.</span></div></div></section></div>
+    </>
   );
 }
