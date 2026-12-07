@@ -115,3 +115,18 @@ export const originalFlagshipArchitecture = [
 "infrastructure/docker and infrastructure/deployment",
 "docs/architecture and docs/adr"
 ];
+
+
+export type OriginalTask = { id: string; title: string; done: boolean };
+export type OriginalWeek = { week: number; title: string; focus: string; tasks: OriginalTask[] };
+export const originalWeeks: OriginalWeek[] = originalWeeklyDetails.map((detail) => {
+  const sentences = detail.assignment.split(/(?<=[.!?])\\s+/).filter(Boolean);
+  const tasks = sentences.slice(0, 3);
+  while (tasks.length < 3) tasks.push(detail.acceptance[tasks.length] ?? "Review the week's concepts and record key takeaways.");
+  return {
+    week: detail.week,
+    title: detail.deliverable,
+    focus: detail.assignment,
+    tasks: tasks.slice(0, 3).map((title, index) => ({ id: `original-w${detail.week}-t${index + 1}`, title: title.replace(/[.]$/, ""), done: false }))
+  };
+});
