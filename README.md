@@ -1,44 +1,55 @@
-# DevLearn — Senior Software Engineer learning workspace
+# DevLearn — Unified Software + AI Engineering Learning Workspace
 
-A mobile-first, dark learning tracker for a software engineer with 7 years of experience, a React + Node.js + TypeScript background, and a goal of becoming a stronger Senior Software Engineer focused on AI Engineering + Full-stack development.
+A mobile-first, dark learning tracker with one prerequisite-ordered 24-week curriculum. The path combines programming foundations, backend engineering, LLM application development, retrieval, agents, system design, production operations and a senior-level capstone.
 
-## Six-month roadmap
+## The 24-week learning path
 
-1. **Weeks 1–4 — Backend engineering depth:** Node.js runtime/event loop, HTTP and networking, PostgreSQL, Redis, API performance and a high-performance REST API.
-2. **Weeks 5–8 — System design and architecture:** scaling, load balancing, queues, replication, consistency and system-design case studies. Build a notification platform.
-3. **Weeks 9–12 — AI engineering fundamentals:** LLM fundamentals, model APIs, structured outputs, embeddings, pgvector and RAG. Build a document-intelligence prototype.
-4. **Weeks 13–16 — Advanced AI engineering and agents:** tool calling, safe execution, stateful workflows, multi-step agents, guardrails and evaluations. Build an AI productivity agent.
-5. **Weeks 17–20 — Production-grade engineering:** Docker, CI/CD, testing, observability, security, latency and AI cost controls.
-6. **Weeks 21–24 — Senior Engineer capstone:** build, evaluate, secure, deploy and present an Enterprise AI Knowledge Assistant.
+1. **Weeks 1–2 — Programming foundations:** Python fundamentals, async programming and API basics. Python is a practical supporting language for AI tooling; TypeScript remains the primary product language.
+2. **Weeks 3–6 — Backend engineering:** TypeScript/Node.js runtime, HTTP/networking, PostgreSQL, Redis, caching and performance.
+3. **Weeks 7–10 — LLM foundations and integration:** transformer concepts, model APIs, streaming, structured outputs, prompt engineering and safe tool calling.
+4. **Weeks 11–14 — Retrieval and knowledge systems:** embeddings, pgvector, RAG, hybrid retrieval, reranking and durable ingestion workers.
+5. **Weeks 15–18 — Agents, architecture and product engineering:** bounded workflows, system design, distributed systems, React AI UX and security.
+6. **Weeks 19–24 — Evaluation, operations and capstone:** quality evaluation, model selection, Docker, CI/CD, observability, capacity planning, capstone implementation and deployment.
+
+Every week includes prerequisites, learning outcomes, a practical assignment, acceptance criteria, expected deliverables, curated resources and interview prompts. Complete the prerequisite concepts before moving ahead; revisit earlier weeks when the acceptance criteria are not met.
 
 ## Weekly time budget
 
-Target **3–5 hours per week**, with a four-hour baseline: Monday 45m videos; Wednesday 45m documentation/notes; Friday 60m coding; Saturday 60m project work; Sunday 30m review.
+Target **4–5 hours per week**. A practical baseline is 45–60 minutes of focused learning, 2–3 hours building, and 30–45 minutes reviewing, testing and writing notes. Increase time for capstone weeks rather than rushing foundational topics.
 
 ## Recommended stack
 
-React + TypeScript; Node.js + TypeScript (Express or NestJS); PostgreSQL; Redis; pgvector; OpenAI API; BullMQ; Zod; Vitest; Playwright; Docker; GitHub Actions; OpenTelemetry. Learn raw model API flows before adding frameworks such as LangChain or LangGraph. Python is optional for specialised AI/data workloads; TypeScript remains the primary product language.
+- **Primary product stack:** React + TypeScript; Node.js + TypeScript (Express or NestJS).
+- **AI and supporting language:** Python for scripts, notebooks, model/AI ecosystem exploration and selected services.
+- **Data:** PostgreSQL, Redis and pgvector.
+- **AI application:** OpenAI API, structured outputs, embeddings, retrieval and tool calling.
+- **Reliability:** BullMQ, Zod/Pydantic, Vitest, Playwright, Docker, GitHub Actions and OpenTelemetry.
 
-## Creator shortlist
-
-Hussein Nasser (backend internals); Gaurav Sen (system design); Arpit Bhayani (backend/database engineering); Alex Xu / ByteByteGo (visual system design); Andrej Karpathy (LLM fundamentals); Harkirat Singh (applied AI/full-stack); Fireship (technology and infrastructure introductions); TechWorld with Nana (Docker/CI/CD); Akshay Saini (selective JavaScript refreshers); Piyush Garg (backend/full-stack); Krish Naik (optional ML support). The in-app Resources section contains channel/playlist links and official documentation.
+Learn raw model API flows and the underlying concepts before adopting orchestration frameworks such as LangChain or LangGraph.
 
 ## Portfolio projects
 
-1. High-performance REST API — PostgreSQL, indexes, Redis caching, rate limits and benchmark report.
-2. Notification platform — BullMQ workers, retries, dead-letter handling, idempotency and delivery tracking.
-3. Document intelligence RAG — document ingestion, embeddings, pgvector, citations and insufficient-context handling.
-4. AI productivity agent — approved tools, human confirmation, execution logs and evaluation.
-5. Enterprise AI Knowledge Assistant — final capstone combining authentication, permission-aware RAG, tools, evaluation, audit logs, observability, cost controls and deployment.
+1. Python habit tracker and async API exercises.
+2. High-performance TypeScript REST API with PostgreSQL, Redis, tests and latency measurements.
+3. LLM gateway and prompt-evaluation experiment.
+4. Semantic search and RAG document assistant with citations.
+5. Safe AI productivity workflow with approved tools and human confirmation.
+6. **Enterprise AI Knowledge Assistant capstone:** multi-tenant access, document ingestion, permission-aware RAG, safe tools, evaluation, audit logs, observability, cost controls and deployment.
 
 ## Existing app features
 
-- Home, Roadmap, Notes and Projects in the mobile bottom navigation; secondary sections remain under More.
-- 24-week roadmap with task completion and per-week learning detail.
-- Resource library, interview preparation and 70-problem DSA tracker.
+- Unified 24-week roadmap with prerequisite guidance, per-week tasks and detailed study material.
+- Overall progress, task completion and next-step dashboard.
+- Combined resource library, interview preparation and DSA tracker.
 - Notes, projects, weekly review and JSON export.
 - Local browser persistence; optional Google sign-in and private Supabase cloud sync.
-- Existing task completion and project status are retained when roadmap content is updated. Custom projects and notes are preserved.
+- User notes, projects, DSA completion and weekly review remain separate from curriculum content.
+
+## Progress and backups
+
+The unified curriculum uses the local storage key `devlearn-weeks-unified-v1`. Previous separate-track completion flags are not blindly copied into the new curriculum because week numbers and task meanings changed; this avoids marking a new learning outcome complete based on an unrelated old task. Export a JSON backup before major curriculum changes. Cloud sync stores the current unified snapshot in the user's private Supabase row.
+
+Never commit provider secrets or a Supabase service-role key to this public repository. Supabase Row Level Security must restrict each user to their own progress row.
 
 ## Run locally
 
@@ -53,17 +64,17 @@ npm run preview
 
 ```text
 src/
-  data/learningPlan.ts       # six-phase roadmap, resources, interview bank, DSA and architecture
-  App.tsx                    # navigation, progress, local persistence and optional cloud sync
-  lib/supabase.ts             # Supabase client
-  styles.css                  # dark, responsive visual system
+  data/unifiedCurriculum.ts # canonical prerequisite-ordered curriculum and combined references
+  data/learningPlan.ts      # senior engineering source material, DSA and architecture
+  data/originalRoadmap.ts   # original AI engineering source material and interview bank
+  App.tsx                   # navigation, progress, local persistence and optional cloud sync
+  lib/supabase.ts           # Supabase client
+  styles.css                # dark, responsive visual system
 docs/
-  learning-roadmap.md         # readable roadmap reference
-  architecture/README.md      # application data flow and persistence
-  project-structure.md        # flagship capstone structure
-.github/workflows/deploy.yml  # GitHub Pages deployment
+  learning-roadmap.md       # readable unified curriculum
+  architecture/README.md    # application data flow and persistence
+  project-structure.md      # flagship capstone structure
+.github/workflows/deploy.yml
 ```
-
-Progress is stored in browser localStorage. If Google sign-in is configured and enabled, the app also syncs to the user's private Supabase row. Export a JSON backup periodically. Never commit provider secrets or a Supabase service-role key to this public repository.
 
 GitHub Actions builds the Vite app and deploys `dist/` to GitHub Pages. The Vite base path is configured for `/devlearn/`.
