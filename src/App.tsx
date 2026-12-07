@@ -1,117 +1,34 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import { unifiedWeeks, unifiedWeeklyDetails, unifiedResourceLibrary, unifiedInterviewQuestions, dsaProblems, flagshipArchitecture, unifiedPhaseLabel, curriculumPhases } from "./data/unifiedCurriculum";
 import { projectGuides } from "./data/projectGuides";
-import Stat from "./components/Stat";
 import DashboardPage from "./components/DashboardPage";
 import PageIntro from "./components/PageIntro";
-import GoalProgressCard from "./components/GoalProgressCard";
-import type { Task, Week, Note, Project, GoalPlan, DailyQuote, ProgressSnapshot } from "./types";
-import { Activity, ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, ChevronLeft, CircleHelp, Cloud, Code2, Download, ExternalLink, FileText, FolderKanban, Gauge, Github, GraduationCap, Home, LayoutDashboard, Lightbulb, ListChecks, LogOut, Menu, Plus, Search, Settings, Target, Trash2, Trophy, X } from "lucide-react";
+import type { Week, Note, Project, GoalPlan, DailyQuote, ProgressSnapshot } from "./types";
+import { starterNotes, starterProjects, fallbackQuotes } from "./data/seedData";
+import { todayKey, defaultGoalPlan, formatDate } from "./lib/date";
+import { loadValue, loadWeeks, loadProjects, readLocalProgress, mergeProgress, persistProgress } from "./lib/progressStorage";
+import { ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, ChevronLeft, CircleHelp, Cloud, Code2, Download, ExternalLink, FileText, FolderKanban, Github, GraduationCap, Home, LayoutDashboard, Lightbulb, LogOut, Menu, Plus, Search, Settings, Target, Trash2, X } from "lucide-react";
 
-const todayKey = () => new Date().toLocaleDateString("sv-SE");
-const addMonths = (date: string, months: number) => { const d = new Date(date+"T12:00:00"); d.setMonth(d.getMonth()+months); return d.toLocaleDateString("sv-SE"); };
-const defaultGoalPlan = (): GoalPlan => { const startDate=todayKey(); return {startDate,targetDate:addMonths(startDate,6)}; };
-const fallbackQuotes = [{quote:"Great things are done by a series of small things brought together.",author:"Vincent van Gogh"},{quote:"It always seems impossible until it’s done.",author:"Nelson Mandela"},{quote:"The secret of getting ahead is getting started.",author:"Mark Twain"},{quote:"Learning never exhausts the mind.",author:"Leonardo da Vinci"},{quote:"Success is the sum of small efforts, repeated day in and day out.",author:"Robert Collier"},{quote:"The expert in anything was once a beginner.",author:"Helen Hayes"},{quote:"Well done is better than well said.",author:"Benjamin Franklin"}];
-const initialWeeks: Week[] = unifiedWeeks;
-const starterNotes: Note[] = [
-  {id:"n1",title:"RAG — the mental model",category:"AI Engineering",body:"Retrieval-Augmented Generation combines a retrieval step with generation. Retrieve relevant, permission-filtered context first; then ask the model to answer using that context. Track retrieval quality separately from answer quality.",date:"Starter note"},
-  {id:"n2",title:"LLM production checklist",category:"Engineering",body:"Timeouts, retries with backoff, rate limits, token budgets, streaming, structured logs, tracing, caching, fallback models, secrets management, PII handling and evaluation should be considered before production.",date:"Starter note"},
-  {id:"n3",title:"Prompt injection",category:"AI Safety",body:"Treat retrieved documents and user-provided content as untrusted data, not instructions. Keep tools least-privileged, validate arguments server-side, isolate secrets and require human approval for consequential actions.",date:"Starter note"}
-];
-const starterProjects: Project[] = [
-  {
-    "id": "p1",
-    "name": "High-performance REST API",
-    "description": "Task-management API with authentication, PostgreSQL schema/indexes, Redis caching, pagination, rate limits and a before/after latency report.",
-    "status": "Planned",
-    "stack": "Node.js · TypeScript · PostgreSQL · Redis · Vitest"
-  },
-  {
-    "id": "p2",
-    "name": "Notification platform",
-    "description": "Asynchronous email and in-app notifications with BullMQ workers, retries, dead-letter handling, idempotency and delivery tracking.",
-    "status": "Planned",
-    "stack": "Node.js · TypeScript · Redis · BullMQ · PostgreSQL"
-  },
-  {
-    "id": "p3",
-    "name": "Document intelligence RAG",
-    "description": "Upload PDFs, parse and chunk content, generate embeddings, retrieve passages and answer with source/page citations.",
-    "status": "Planned",
-    "stack": "React · Node.js · TypeScript · PostgreSQL · pgvector"
-  },
-  {
-    "id": "p4",
-    "name": "AI productivity agent",
-    "description": "A bounded assistant that searches knowledge and calls approved task APIs, with permissions, human approval, execution logs and evaluation tests.",
-    "status": "Planned",
-    "stack": "React · Node.js · TypeScript · OpenAI API · Zod"
-  },
-  {
-    "id": "p5",
-    "name": "Enterprise AI Knowledge Assistant — capstone",
-    "description": "Team knowledge platform with authentication, permission-aware RAG, safe tools, evaluation, audit logs, observability, cost tracking and deployment.",
-    "status": "Planned",
-    "stack": "React · TypeScript · Node.js · PostgreSQL/pgvector · Redis · Docker"
-  }
-];
 const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"roadmap",label:"Roadmap",icon:GraduationCap},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban},{id:"resources",label:"Resources",icon:FileText},{id:"interview",label:"Interview prep",icon:BrainCircuit},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
-const load = <T,>(key:string, fallback:T):T => { try { const raw=localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; } };
-const loadWeeks = (key = "devlearn-weeks", seed: Week[] = initialWeeks): Week[] => {
-  const saved = load<Week[] | null>(key, null);
-  if (!saved) return seed;
-  return seed.map((week) => {
-    const previous = saved.find((item) => item.week === week.week);
-    const completed = new Map((previous?.tasks ?? []).map((task) => [task.id, task.done]));
-    return { ...week, tasks: week.tasks.map((task) => ({ ...task, done: completed.get(task.id) ?? false })) };
-  });
-};
-const loadProjects = (): Project[] => {
-  const saved = load<Project[]>("devlearn-projects", []);
-  if (!saved.length) return starterProjects;
-  const byId = new Map(saved.map((project) => [project.id, project]));
-  const seeded = starterProjects.map((project) => ({ ...project, status: byId.get(project.id)?.status ?? project.status }));
-  const custom = saved.filter((project) => !starterProjects.some((seed) => seed.id === project.id));
-  return [...seeded, ...custom];
-};
-const readProgress = (): ProgressSnapshot => ({
-  weeks: loadWeeks("devlearn-weeks-unified-v1", initialWeeks), notes: load("devlearn-notes", starterNotes),
-  projects: loadProjects(), goal: load("devlearn-goal", "4 hours"), goalPlan: load("devlearn-goal-plan", defaultGoalPlan()),
-  review: load("devlearn-review", {wins:"",blockers:"",next:""}), dsaDone: load("devlearn-dsa-done", []),
-});
-const mergeProgress = (local: ProgressSnapshot, cloud: ProgressSnapshot): ProgressSnapshot => {
-  const mergedWeeks = initialWeeks.map((week) => {
-    const localWeek = local.weeks.find((item) => item.week === week.week);
-    const cloudWeek = cloud.weeks.find((item) => item.week === week.week);
-    const done = new Set([...(localWeek?.tasks ?? []), ...(cloudWeek?.tasks ?? [])].filter(task => task.done).map(task => task.id));
-    return {...week,tasks:week.tasks.map(task=>({...task,done:done.has(task.id)}))};
-  });
-  const mergeById = <T extends {id:string}>(a:T[], b:T[]) => {
-    const map = new Map<string,T>();
-    [...a,...b].forEach((item) => map.set(item.id,{...map.get(item.id),...item}));
-    return [...map.values()];
-  };
-  return {weeks:mergedWeeks,notes:mergeById(cloud.notes,local.notes),projects:mergeById(cloud.projects,local.projects),goal:local.goal||cloud.goal||"4 hours",goalPlan:local.goalPlan||cloud.goalPlan||defaultGoalPlan(),review:{wins:local.review.wins||cloud.review.wins||"",blockers:local.review.blockers||cloud.review.blockers||"",next:local.review.next||cloud.review.next||""},dsaDone:[...new Set([...cloud.dsaDone,...local.dsaDone])]};
-};
 export default function App() {
   const [page,setPage]=useState("overview");
   const [mobileMoreOpen,setMobileMoreOpen]=useState(false);
-  const [weeks,setWeeks]=useState<Week[]>(()=>loadWeeks("devlearn-weeks-unified-v1", initialWeeks));
-  const [notes,setNotes]=useState<Note[]>(()=>load("devlearn-notes",starterNotes));
+  const [weeks,setWeeks]=useState<Week[]>(()=>loadWeeks("devlearn-weeks-unified-v1", unifiedWeeks));
+  const [notes,setNotes]=useState<Note[]>(()=>loadValue("devlearn-notes",starterNotes));
   const [projects,setProjects]=useState<Project[]>(()=>loadProjects());
   const [activeWeek,setActiveWeek]=useState(1);
   const [search,setSearch]=useState("");
   const [modal,setModal]=useState<"note"|"project"|null>(null);
   const [noteTitle,setNoteTitle]=useState(""); const [noteBody,setNoteBody]=useState(""); const [noteCategory,setNoteCategory]=useState("AI Engineering");
   const [projectName,setProjectName]=useState(""); const [projectDescription,setProjectDescription]=useState(""); const [projectStack,setProjectStack]=useState("");
-  const [goal,setGoal]=useState(()=>load("devlearn-goal","4 hours"));
-  const [goalPlan,setGoalPlan]=useState<GoalPlan>(()=>load("devlearn-goal-plan",defaultGoalPlan()));
-  const [dailyQuote,setDailyQuote]=useState<DailyQuote>(()=>load("devlearn-daily-quote",null as DailyQuote|null) ?? {...fallbackQuotes[new Date().getDay()],date:todayKey()});
-  const [review,setReview]=useState(()=>load("devlearn-review",{wins:"",blockers:"",next:""}));
+  const [goal,setGoal]=useState(()=>loadValue("devlearn-goal","4 hours"));
+  const [goalPlan,setGoalPlan]=useState<GoalPlan>(()=>loadValue("devlearn-goal-plan",defaultGoalPlan()));
+  const [dailyQuote,setDailyQuote]=useState<DailyQuote>(()=>loadValue("devlearn-daily-quote",null as DailyQuote|null) ?? {...fallbackQuotes[new Date().getDay()],date:todayKey()});
+  const [review,setReview]=useState(()=>loadValue("devlearn-review",{wins:"",blockers:"",next:""}));
   const [toast,setToast]=useState("");
-  const [dsaDone,setDsaDone]=useState<string[]>(()=>load("devlearn-dsa-done",[]));
+  const [dsaDone,setDsaDone]=useState<string[]>(()=>loadValue("devlearn-dsa-done",[]));
   const [session,setSession]=useState<Session|null>(null);
   const [authLoading,setAuthLoading]=useState(true);
   const [syncStatus,setSyncStatus]=useState<"local"|"syncing"|"synced"|"offline"|"error">("local");
@@ -119,15 +36,10 @@ export default function App() {
   const cloudReadyRef=useRef(false);
   const syncBusyRef=useRef(false);
   const syncTimerRef=useRef<number|undefined>(undefined);
-  const applyProgress=(data:ProgressSnapshot)=>{
-    setWeeks(data.weeks); localStorage.setItem("devlearn-weeks-unified-v1",JSON.stringify(data.weeks));setNotes(data.notes);setProjects(data.projects);setGoal(data.goal);setGoalPlan(data.goalPlan||defaultGoalPlan());setReview(data.review);setDsaDone(data.dsaDone);
-    localStorage.setItem("devlearn-weeks",JSON.stringify(data.weeks));
-    localStorage.setItem("devlearn-notes",JSON.stringify(data.notes));
-    localStorage.setItem("devlearn-projects",JSON.stringify(data.projects));
-    localStorage.setItem("devlearn-goal",JSON.stringify(data.goal));
-    localStorage.setItem("devlearn-goal-plan",JSON.stringify(data.goalPlan||defaultGoalPlan()));
-    localStorage.setItem("devlearn-review",JSON.stringify(data.review));
-    localStorage.setItem("devlearn-dsa-done",JSON.stringify(data.dsaDone));
+  const applyProgress = (data: ProgressSnapshot) => {
+    setWeeks(data.weeks); setNotes(data.notes); setProjects(data.projects); setGoal(data.goal);
+    setGoalPlan(data.goalPlan ?? defaultGoalPlan()); setReview(data.review); setDsaDone(data.dsaDone);
+    persistProgress(data);
   };
   useEffect(()=>{
     let active=true;
@@ -140,7 +52,7 @@ export default function App() {
     if(!userId){cloudReadyRef.current=false;setSyncStatus("local");setSyncMessage("");return;}
     let cancelled=false;cloudReadyRef.current=false;setSyncStatus("syncing");setSyncMessage("Loading cloud progress…");
     (async()=>{
-      const local=readProgress();
+      const local=readLocalProgress();
       const {data,error}=await supabase.from("user_progress").select("data").eq("user_id",userId).maybeSingle();
       if(cancelled)return;
       if(error){setSyncStatus("error");setSyncMessage(error.message);return;}
@@ -203,8 +115,8 @@ export default function App() {
   const elapsedWeeks=Math.max(0,Math.floor((new Date(todayKey()+"T12:00:00").getTime()-new Date(goalPlan.startDate+"T12:00:00").getTime())/(7*86400000)));
   const weeksBehind=Math.max(0,Math.min(24,elapsedWeeks)-completedWeeks);
   const projectedDate=(()=>{const d=new Date(goalPlan.targetDate+"T12:00:00");d.setDate(d.getDate()+weeksBehind*7);return d.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});})();
-  const formatDate=(value:string)=>new Date(value+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
-  const refreshQuote=async(force=false)=>{const today=todayKey();const cached=load<DailyQuote|null>("devlearn-daily-quote",null);if(!force&&cached?.date===today){setDailyQuote(cached);return;}try{const response=await fetch("https://dummyjson.com/quotes/random");if(!response.ok)throw new Error("Quote service unavailable");const data=await response.json();const next={quote:String(data.quote),author:String(data.author||"Unknown"),date:today};setDailyQuote(next);localStorage.setItem("devlearn-daily-quote",JSON.stringify(next));}catch{const fallback={...fallbackQuotes[new Date().getDay()],date:today};setDailyQuote(fallback);localStorage.setItem("devlearn-daily-quote",JSON.stringify(fallback));}};
+  
+  const refreshQuote=async(force=false)=>{const today=todayKey();const cached=loadValue<DailyQuote|null>("devlearn-daily-quote",null);if(!force&&cached?.date===today){setDailyQuote(cached);return;}try{const response=await fetch("https://dummyjson.com/quotes/random");if(!response.ok)throw new Error("Quote service unavailable");const data=await response.json();const next={quote:String(data.quote),author:String(data.author||"Unknown"),date:today};setDailyQuote(next);localStorage.setItem("devlearn-daily-quote",JSON.stringify(next));}catch{const fallback={...fallbackQuotes[new Date().getDay()],date:today};setDailyQuote(fallback);localStorage.setItem("devlearn-daily-quote",JSON.stringify(fallback));}};
   useEffect(()=>{refreshQuote();},[]);
   const current=weeks.find(w=>w.week===activeWeek)!;
   const filteredNotes=notes.filter(n=>(n.title+" "+n.body+" "+n.category).toLowerCase().includes(search.toLowerCase()));
