@@ -9,30 +9,534 @@ type Week = { week: number; title: string; focus: string; tasks: Task[] };
 type Note = { id: string; title: string; category: string; body: string; date: string };
 type Project = { id: string; name: string; description: string; status: string; stack: string };
 const initialWeeks: Week[] = [
-  { week: 1, title: "Python foundations for engineers", focus: "Refresh Python, typing, environments and clean code.", tasks: [{id:"w1a",title:"Complete Python syntax, collections and comprehensions",done:false},{id:"w1b",title:"Practice typing, dataclasses and error handling",done:false},{id:"w1c",title:"Build a CLI habit tracker with tests",done:false}] },
-  { week: 2, title: "Async Python and tooling", focus: "Become productive with modern Python workflows.", tasks: [{id:"w2a",title:"Learn venv, pip, uv and project structure",done:false},{id:"w2b",title:"Practice asyncio, httpx and Pydantic",done:false},{id:"w2c",title:"Publish a typed API client to GitHub",done:false}] },
-  { week: 3, title: "ML and AI fundamentals", focus: "Understand model behavior before using frameworks.", tasks: [{id:"w3a",title:"Study tokens, embeddings and transformers",done:false},{id:"w3b",title:"Explore inference parameters and context windows",done:false},{id:"w3c",title:"Write a short explainer with diagrams",done:false}] },
-  { week: 4, title: "Model APIs", focus: "Integrate hosted LLMs reliably.", tasks: [{id:"w4a",title:"Call an LLM API from Python",done:false},{id:"w4b",title:"Add streaming, retries and structured output",done:false},{id:"w4c",title:"Build a small AI endpoint with FastAPI",done:false}] },
-  { week: 5, title: "Prompt and context engineering", focus: "Design reliable prompts and context flows.", tasks: [{id:"w5a",title:"Practice system prompts and few-shot examples",done:false},{id:"w5b",title:"Compare prompt versions with a small eval set",done:false},{id:"w5c",title:"Document prompt patterns and failure modes",done:false}] },
-  { week: 6, title: "Structured outputs and tools", focus: "Make models useful inside real applications.", tasks: [{id:"w6a",title:"Use schemas and function/tool calling",done:false},{id:"w6b",title:"Implement validation and safe tool boundaries",done:false},{id:"w6c",title:"Build a tool-using assistant",done:false}] },
-  { week: 7, title: "Embeddings and vector search", focus: "Understand semantic retrieval.", tasks: [{id:"w7a",title:"Generate and compare embeddings",done:false},{id:"w7b",title:"Try cosine similarity and vector indexes",done:false},{id:"w7c",title:"Build semantic search over personal notes",done:false}] },
-  { week: 8, title: "RAG foundations", focus: "Build retrieval-augmented generation end to end.", tasks: [{id:"w8a",title:"Implement document ingestion and chunking",done:false},{id:"w8b",title:"Add retrieval, citations and source metadata",done:false},{id:"w8c",title:"Evaluate answer quality and retrieval misses",done:false}] },
-  { week: 9, title: "RAG quality", focus: "Improve relevance, grounding and observability.", tasks: [{id:"w9a",title:"Experiment with chunk sizes and overlap",done:false},{id:"w9b",title:"Add reranking and hybrid search",done:false},{id:"w9c",title:"Create a repeatable RAG evaluation set",done:false}] },
-  { week: 10, title: "AI application architecture", focus: "Design maintainable AI-enabled systems.", tasks: [{id:"w10a",title:"Study latency, cost and caching trade-offs",done:false},{id:"w10b",title:"Add queues and background processing",done:false},{id:"w10c",title:"Write an architecture decision record",done:false}] },
-  { week: 11, title: "Agents and workflows", focus: "Know when to use deterministic workflows vs agents.", tasks: [{id:"w11a",title:"Learn agent loops, state and tool routing",done:false},{id:"w11b",title:"Add checkpoints and human approval",done:false},{id:"w11c",title:"Build a bounded research workflow",done:false}] },
-  { week: 12, title: "Capstone 1 — Knowledge assistant", focus: "Ship a useful RAG application.", tasks: [{id:"w12a",title:"Define scope, architecture and acceptance tests",done:false},{id:"w12b",title:"Build ingestion, retrieval and chat UI",done:false},{id:"w12c",title:"Deploy, document and record a demo",done:false}] },
-  { week: 13, title: "Production backend patterns", focus: "Harden services for real workloads.", tasks: [{id:"w13a",title:"Review API design, auth and rate limits",done:false},{id:"w13b",title:"Add structured logs, metrics and tracing",done:false},{id:"w13c",title:"Load test and document bottlenecks",done:false}] },
-  { week: 14, title: "AI safety and security", focus: "Protect users, data and tool execution.", tasks: [{id:"w14a",title:"Study prompt injection and data leakage",done:false},{id:"w14b",title:"Implement input/output guardrails",done:false},{id:"w14c",title:"Threat-model your capstone",done:false}] },
-  { week: 15, title: "Evaluation and testing", focus: "Measure quality systematically.", tasks: [{id:"w15a",title:"Build golden datasets and regression tests",done:false},{id:"w15b",title:"Evaluate relevance, groundedness and latency",done:false},{id:"w15c",title:"Add CI checks for AI behavior",done:false}] },
-  { week: 16, title: "Fine-tuning and model selection", focus: "Understand adaptation and trade-offs.", tasks: [{id:"w16a",title:"Compare prompting, RAG and fine-tuning",done:false},{id:"w16b",title:"Study open vs hosted model trade-offs",done:false},{id:"w16c",title:"Write a model selection scorecard",done:false}] },
-  { week: 17, title: "Frontend AI experiences", focus: "Build polished AI product interfaces.", tasks: [{id:"w17a",title:"Implement streaming chat UX",done:false},{id:"w17b",title:"Handle retries, cancellation and optimistic UI",done:false},{id:"w17c",title:"Add citations, feedback and history",done:false}] },
-  { week: 18, title: "Data pipelines", focus: "Make ingestion robust and repeatable.", tasks: [{id:"w18a",title:"Design ingestion jobs and idempotency",done:false},{id:"w18b",title:"Add document versioning and re-indexing",done:false},{id:"w18c",title:"Monitor pipeline failures",done:false}] },
-  { week: 19, title: "Cloud and deployment", focus: "Ship AI services with operational confidence.", tasks: [{id:"w19a",title:"Containerize API and worker",done:false},{id:"w19b",title:"Deploy with secrets and environment config",done:false},{id:"w19c",title:"Add health checks and rollback notes",done:false}] },
-  { week: 20, title: "System design for AI", focus: "Prepare architecture discussions.", tasks: [{id:"w20a",title:"Design scalable chat and RAG systems",done:false},{id:"w20b",title:"Estimate token cost, throughput and capacity",done:false},{id:"w20c",title:"Practice one system design interview",done:false}] },
-  { week: 21, title: "Capstone 2 — AI feature in a product", focus: "Integrate AI into a realistic full-stack product.", tasks: [{id:"w21a",title:"Choose user problem and define success metrics",done:false},{id:"w21b",title:"Build React + Node + Python AI workflow",done:false},{id:"w21c",title:"Add tests, analytics and documentation",done:false}] },
-  { week: 22, title: "Senior engineering depth", focus: "Demonstrate ownership and technical leadership.", tasks: [{id:"w22a",title:"Review distributed systems fundamentals",done:false},{id:"w22b",title:"Write trade-off analysis for key decisions",done:false},{id:"w22c",title:"Prepare a technical deep-dive presentation",done:false}] },
-  { week: 23, title: "Interview preparation", focus: "Connect hands-on work to interview narratives.", tasks: [{id:"w23a",title:"Practice coding and backend fundamentals",done:false},{id:"w23b",title:"Practice AI/LLM and system design questions",done:false},{id:"w23c",title:"Prepare STAR stories and project walkthroughs",done:false}] },
-  { week: 24, title: "Portfolio and job readiness", focus: "Polish proof of work and close learning gaps.", tasks: [{id:"w24a",title:"Polish READMEs, diagrams and demo videos",done:false},{id:"w24b",title:"Update resume and LinkedIn with measurable impact",done:false},{id:"w24c",title:"Run mock interviews and final gap review",done:false}] }
+  {
+    "week": 1,
+    "title": "Node.js runtime and event loop",
+    "focus": "Event-loop phases, microtasks, libuv, async I/O, CPU-bound work and concurrency.",
+    "tasks": [
+      {
+        "id": "w1a",
+        "title": "Review the Node.js event loop and non-blocking I/O model",
+        "done": false
+      },
+      {
+        "id": "w1b",
+        "title": "Build a TypeScript task API with concurrent endpoints",
+        "done": false
+      },
+      {
+        "id": "w1c",
+        "title": "Measure throughput and identify event-loop blocking.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 2,
+    "title": "HTTP, networking and resilient APIs",
+    "focus": "DNS, TCP/TLS, HTTP lifecycle, keep-alive, timeouts, retries and idempotency.",
+    "tasks": [
+      {
+        "id": "w2a",
+        "title": "Trace a request from DNS lookup through TLS and HTTP",
+        "done": false
+      },
+      {
+        "id": "w2b",
+        "title": "Add request timeouts, bounded retries and idempotency keys",
+        "done": false
+      },
+      {
+        "id": "w2c",
+        "title": "Test transient failures and duplicate requests.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 3,
+    "title": "PostgreSQL and data modelling",
+    "focus": "Relational modelling, transactions, indexes, EXPLAIN ANALYZE and connection pooling.",
+    "tasks": [
+      {
+        "id": "w3a",
+        "title": "Model users, projects and tasks in PostgreSQL",
+        "done": false
+      },
+      {
+        "id": "w3b",
+        "title": "Add indexes and compare EXPLAIN ANALYZE plans",
+        "done": false
+      },
+      {
+        "id": "w3c",
+        "title": "Demonstrate transaction boundaries and isolation.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 4,
+    "title": "Redis and backend performance",
+    "focus": "Caching, cache invalidation, rate limiting and connection pooling.",
+    "tasks": [
+      {
+        "id": "w4a",
+        "title": "Add Redis caching with a documented TTL and invalidation strategy",
+        "done": false
+      },
+      {
+        "id": "w4b",
+        "title": "Add per-user rate limiting",
+        "done": false
+      },
+      {
+        "id": "w4c",
+        "title": "Benchmark p50/p95 latency before and after optimisation.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 5,
+    "title": "Scalability and load balancing",
+    "focus": "Stateless services, load balancing, horizontal scaling, CDN usage and capacity boundaries.",
+    "tasks": [
+      {
+        "id": "w5a",
+        "title": "Draw a scalable architecture for the task API",
+        "done": false
+      },
+      {
+        "id": "w5b",
+        "title": "Identify stateful components and scaling bottlenecks",
+        "done": false
+      },
+      {
+        "id": "w5c",
+        "title": "Estimate capacity for a 10x traffic increase.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 6,
+    "title": "Queues and event-driven systems",
+    "focus": "Asynchronous work, pub/sub, delivery guarantees, retries, dead-letter queues and backpressure.",
+    "tasks": [
+      {
+        "id": "w6a",
+        "title": "Build a notification service using BullMQ and Redis",
+        "done": false
+      },
+      {
+        "id": "w6b",
+        "title": "Add retry/backoff, dead-letter handling and worker concurrency",
+        "done": false
+      },
+      {
+        "id": "w6c",
+        "title": "Make processing idempotent.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 7,
+    "title": "Replication, sharding and consistency",
+    "focus": "Read replicas, partitioning, sharding, consistency models and failure trade-offs.",
+    "tasks": [
+      {
+        "id": "w7a",
+        "title": "Draw a replicated database topology",
+        "done": false
+      },
+      {
+        "id": "w7b",
+        "title": "Explain read-after-write and eventual consistency trade-offs",
+        "done": false
+      },
+      {
+        "id": "w7c",
+        "title": "Document failover and hot-partition risks.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 8,
+    "title": "System design case studies",
+    "focus": "Requirements, APIs, data models, scaling, caching and failure analysis for familiar systems.",
+    "tasks": [
+      {
+        "id": "w8a",
+        "title": "Design a URL shortener end to end",
+        "done": false
+      },
+      {
+        "id": "w8b",
+        "title": "Design a WhatsApp-style messaging service at a high level",
+        "done": false
+      },
+      {
+        "id": "w8c",
+        "title": "Write a system-design packet with APIs, data model and trade-offs.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 9,
+    "title": "LLM fundamentals and model behaviour",
+    "focus": "Tokens, context windows, transformer architecture, inference and embeddings conceptually.",
+    "tasks": [
+      {
+        "id": "w9a",
+        "title": "Watch Karpathy's Intro to Large Language Models",
+        "done": false
+      },
+      {
+        "id": "w9b",
+        "title": "Explain tokenisation, context windows and next-token prediction",
+        "done": false
+      },
+      {
+        "id": "w9c",
+        "title": "Write a one-page transformer and inference explainer.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 10,
+    "title": "LLM APIs and structured outputs",
+    "focus": "Integrate model APIs from TypeScript with streaming, schema validation, prompt versioning and error handling.",
+    "tasks": [
+      {
+        "id": "w10a",
+        "title": "Call an LLM API from a Node.js TypeScript service",
+        "done": false
+      },
+      {
+        "id": "w10b",
+        "title": "Validate structured outputs with Zod",
+        "done": false
+      },
+      {
+        "id": "w10c",
+        "title": "Add streaming, timeouts, retries and token/cost logging.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 11,
+    "title": "Embeddings and vector search",
+    "focus": "Vector representations, similarity search, metadata filters and pgvector indexing.",
+    "tasks": [
+      {
+        "id": "w11a",
+        "title": "Generate embeddings for a small document set",
+        "done": false
+      },
+      {
+        "id": "w11b",
+        "title": "Store and query vectors using PostgreSQL and pgvector",
+        "done": false
+      },
+      {
+        "id": "w11c",
+        "title": "Compare similarity results and record query latency.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 12,
+    "title": "RAG foundations",
+    "focus": "Ingestion, parsing, chunking, retrieval, grounded generation and source citations.",
+    "tasks": [
+      {
+        "id": "w12a",
+        "title": "Build document upload and text extraction",
+        "done": false
+      },
+      {
+        "id": "w12b",
+        "title": "Implement chunking, embeddings and top-k retrieval",
+        "done": false
+      },
+      {
+        "id": "w12c",
+        "title": "Return grounded answers with source/page citations and insufficient-context handling.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 13,
+    "title": "Tool calling and safe execution",
+    "focus": "Function calling as a proposal/execute/result loop with server-side validation and permissions.",
+    "tasks": [
+      {
+        "id": "w13a",
+        "title": "Expose three read-only application tools to an LLM",
+        "done": false
+      },
+      {
+        "id": "w13b",
+        "title": "Validate tool arguments with Zod and authorise on the server",
+        "done": false
+      },
+      {
+        "id": "w13c",
+        "title": "Log tool execution without leaking secrets.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 14,
+    "title": "Agent workflows, state and memory",
+    "focus": "Bounded workflows, state machines, checkpoints, memory boundaries and deterministic orchestration.",
+    "tasks": [
+      {
+        "id": "w14a",
+        "title": "Build a planner/search/summariser workflow",
+        "done": false
+      },
+      {
+        "id": "w14b",
+        "title": "Persist state and resume from a checkpoint",
+        "done": false
+      },
+      {
+        "id": "w14c",
+        "title": "Add max-step, timeout and human-approval controls.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 15,
+    "title": "Multi-step agents and guardrails",
+    "focus": "Planner/executor workflows while controlling side effects, permissions and failure paths.",
+    "tasks": [
+      {
+        "id": "w15a",
+        "title": "Build an AI productivity agent that can search knowledge and create tasks",
+        "done": false
+      },
+      {
+        "id": "w15b",
+        "title": "Require confirmation before write actions",
+        "done": false
+      },
+      {
+        "id": "w15c",
+        "title": "Test tool failure, malformed output and interrupted execution.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 16,
+    "title": "AI evaluation and reliability",
+    "focus": "Retrieval and answer quality, golden datasets, regression tests and prompt-injection tests.",
+    "tasks": [
+      {
+        "id": "w16a",
+        "title": "Create 20–30 representative evaluation cases",
+        "done": false
+      },
+      {
+        "id": "w16b",
+        "title": "Measure retrieval relevance, groundedness, latency and cost",
+        "done": false
+      },
+      {
+        "id": "w16c",
+        "title": "Add adversarial tests and a repeatable evaluation report.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 17,
+    "title": "Docker and containerisation",
+    "focus": "Package the React app, Node API, worker and database dependencies for reproducible development.",
+    "tasks": [
+      {
+        "id": "w17a",
+        "title": "Containerise the Node.js API and worker",
+        "done": false
+      },
+      {
+        "id": "w17b",
+        "title": "Create a Docker Compose development environment",
+        "done": false
+      },
+      {
+        "id": "w17c",
+        "title": "Document environment variables, health checks and startup order.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 18,
+    "title": "CI/CD and automated testing",
+    "focus": "Reliable pipelines for linting, unit, integration, end-to-end and build checks.",
+    "tasks": [
+      {
+        "id": "w18a",
+        "title": "Add GitHub Actions for lint, tests and production build",
+        "done": false
+      },
+      {
+        "id": "w18b",
+        "title": "Add API integration tests and Playwright happy/failure paths",
+        "done": false
+      },
+      {
+        "id": "w18c",
+        "title": "Make the pipeline fail on regressions.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 19,
+    "title": "Observability and production debugging",
+    "focus": "Instrument request paths with structured logs, metrics, traces and correlation IDs.",
+    "tasks": [
+      {
+        "id": "w19a",
+        "title": "Add structured logs and correlation IDs",
+        "done": false
+      },
+      {
+        "id": "w19b",
+        "title": "Trace a request across API, queue worker and database",
+        "done": false
+      },
+      {
+        "id": "w19c",
+        "title": "Create a small dashboard or trace-based debugging guide.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 20,
+    "title": "Security, latency and cost controls",
+    "focus": "Authentication, authorisation, secrets, rate limits, AI budgets and graceful degradation.",
+    "tasks": [
+      {
+        "id": "w20a",
+        "title": "Threat-model the RAG and agent workflows",
+        "done": false
+      },
+      {
+        "id": "w20b",
+        "title": "Enforce least privilege, tenant filters and server-side authorisation",
+        "done": false
+      },
+      {
+        "id": "w20c",
+        "title": "Add token budgets, rate limits, provider timeouts and a cost report.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 21,
+    "title": "Capstone foundation and architecture",
+    "focus": "Start the Enterprise AI Knowledge Assistant with requirements, schema, API boundaries and auth.",
+    "tasks": [
+      {
+        "id": "w21a",
+        "title": "Define product requirements, SLOs and acceptance tests",
+        "done": false
+      },
+      {
+        "id": "w21b",
+        "title": "Build React + TypeScript UI and Node.js API foundation",
+        "done": false
+      },
+      {
+        "id": "w21c",
+        "title": "Implement PostgreSQL schema, authentication and team permissions.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 22,
+    "title": "Document ingestion and RAG capstone",
+    "focus": "Reliable document processing, semantic search, citations and permission-aware retrieval.",
+    "tasks": [
+      {
+        "id": "w22a",
+        "title": "Implement upload, parsing, chunking and background ingestion",
+        "done": false
+      },
+      {
+        "id": "w22b",
+        "title": "Add pgvector retrieval with tenant/document ACL filters",
+        "done": false
+      },
+      {
+        "id": "w22c",
+        "title": "Build chat answers with source citations and evaluation cases.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 23,
+    "title": "Agent integration and production controls",
+    "focus": "Connect safe tools and agent workflows; add evaluations, audit logs, monitoring and security tests.",
+    "tasks": [
+      {
+        "id": "w23a",
+        "title": "Add approved knowledge-search and task-management tools",
+        "done": false
+      },
+      {
+        "id": "w23b",
+        "title": "Add evaluation, audit logs, feedback and AI cost monitoring",
+        "done": false
+      },
+      {
+        "id": "w23c",
+        "title": "Test prompt injection, permission boundaries and provider failures.",
+        "done": false
+      }
+    ]
+  },
+  {
+    "week": 24,
+    "title": "Deploy, benchmark and present",
+    "focus": "Ship the capstone, measure performance and document architecture decisions and operational trade-offs.",
+    "tasks": [
+      {
+        "id": "w24a",
+        "title": "Deploy the application with CI/CD and environment-managed secrets",
+        "done": false
+      },
+      {
+        "id": "w24b",
+        "title": "Benchmark p50/p95 latency, error rate and estimated cost",
+        "done": false
+      },
+      {
+        "id": "w24c",
+        "title": "Publish README, diagrams, ADRs, demo and a senior-level project walkthrough.",
+        "done": false
+      }
+    ]
+  }
 ];
 const starterNotes: Note[] = [
   {id:"n1",title:"RAG — the mental model",category:"AI Engineering",body:"Retrieval-Augmented Generation combines a retrieval step with generation. Retrieve relevant, permission-filtered context first; then ask the model to answer using that context. Track retrieval quality separately from answer quality.",date:"Starter note"},
@@ -40,16 +544,65 @@ const starterNotes: Note[] = [
   {id:"n3",title:"Prompt injection",category:"AI Safety",body:"Treat retrieved documents and user-provided content as untrusted data, not instructions. Keep tools least-privileged, validate arguments server-side, isolate secrets and require human approval for consequential actions.",date:"Starter note"}
 ];
 const starterProjects: Project[] = [
-  {id:"p1",name:"Personal Knowledge Assistant",description:"RAG assistant over notes and documents with citations and an evaluation set.",status:"Planned",stack:"React · FastAPI · embeddings · vector DB"},
-  {id:"p2",name:"AI Product Feature",description:"A production-style AI feature integrated into a full-stack application.",status:"Planned",stack:"React · Node.js · TypeScript · Python"},
-  {id:"p3",name:"GitHub Engineering Agent",description:"A bounded agent that reads repository context, proposes changes, runs checks and opens a human-reviewed pull request.",status:"Planned",stack:"TypeScript · Python · LangGraph · MCP · GitHub API"}
+  {
+    "id": "p1",
+    "name": "High-performance REST API",
+    "description": "Task-management API with authentication, PostgreSQL schema/indexes, Redis caching, pagination, rate limits and a before/after latency report.",
+    "status": "Planned",
+    "stack": "Node.js · TypeScript · PostgreSQL · Redis · Vitest"
+  },
+  {
+    "id": "p2",
+    "name": "Notification platform",
+    "description": "Asynchronous email and in-app notifications with BullMQ workers, retries, dead-letter handling, idempotency and delivery tracking.",
+    "status": "Planned",
+    "stack": "Node.js · TypeScript · Redis · BullMQ · PostgreSQL"
+  },
+  {
+    "id": "p3",
+    "name": "Document intelligence RAG",
+    "description": "Upload PDFs, parse and chunk content, generate embeddings, retrieve passages and answer with source/page citations.",
+    "status": "Planned",
+    "stack": "React · Node.js · TypeScript · PostgreSQL · pgvector"
+  },
+  {
+    "id": "p4",
+    "name": "AI productivity agent",
+    "description": "A bounded assistant that searches knowledge and calls approved task APIs, with permissions, human approval, execution logs and evaluation tests.",
+    "status": "Planned",
+    "stack": "React · Node.js · TypeScript · OpenAI API · Zod"
+  },
+  {
+    "id": "p5",
+    "name": "Enterprise AI Knowledge Assistant — capstone",
+    "description": "Team knowledge platform with authentication, permission-aware RAG, safe tools, evaluation, audit logs, observability, cost tracking and deployment.",
+    "status": "Planned",
+    "stack": "React · TypeScript · Node.js · PostgreSQL/pgvector · Redis · Docker"
+  }
 ];
 const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"roadmap",label:"Roadmap",icon:GraduationCap},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban},{id:"resources",label:"Resources",icon:FileText},{id:"interview",label:"Interview prep",icon:BrainCircuit},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
 const load = <T,>(key:string, fallback:T):T => { try { const raw=localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; } };
+const loadWeeks = (): Week[] => {
+  const saved = load<Week[] | null>("devlearn-weeks", null);
+  if (!saved) return initialWeeks;
+  return initialWeeks.map((week) => {
+    const previous = saved.find((item) => item.week === week.week);
+    const completed = new Map((previous?.tasks ?? []).map((task) => [task.id, task.done]));
+    return { ...week, tasks: week.tasks.map((task) => ({ ...task, done: completed.get(task.id) ?? false })) };
+  });
+};
+const loadProjects = (): Project[] => {
+  const saved = load<Project[]>("devlearn-projects", []);
+  if (!saved.length) return starterProjects;
+  const byId = new Map(saved.map((project) => [project.id, project]));
+  const seeded = starterProjects.map((project) => ({ ...project, status: byId.get(project.id)?.status ?? project.status }));
+  const custom = saved.filter((project) => !starterProjects.some((seed) => seed.id === project.id));
+  return [...seeded, ...custom];
+};
 type ProgressSnapshot = { weeks: Week[]; notes: Note[]; projects: Project[]; goal: string; review: {wins:string;blockers:string;next:string}; dsaDone: string[] };
 const readProgress = (): ProgressSnapshot => ({
-  weeks: load("devlearn-weeks", initialWeeks), notes: load("devlearn-notes", starterNotes),
-  projects: load("devlearn-projects", starterProjects), goal: load("devlearn-goal", "5 hours"),
+  weeks: loadWeeks(), notes: load("devlearn-notes", starterNotes),
+  projects: loadProjects(), goal: load("devlearn-goal", "4 hours"),
   review: load("devlearn-review", {wins:"",blockers:"",next:""}), dsaDone: load("devlearn-dsa-done", []),
 });
 const mergeProgress = (local: ProgressSnapshot, cloud: ProgressSnapshot): ProgressSnapshot => {
@@ -69,7 +622,7 @@ const mergeProgress = (local: ProgressSnapshot, cloud: ProgressSnapshot): Progre
   return {
     weeks:[...weeksById.values()].sort((a,b)=>a.week-b.week),
     notes:mergeById(cloud.notes,local.notes), projects:mergeById(cloud.projects,local.projects),
-    goal:local.goal||cloud.goal||"5 hours",
+    goal:local.goal||cloud.goal||"4 hours",
     review:{wins:local.review.wins||cloud.review.wins||"",blockers:local.review.blockers||cloud.review.blockers||"",next:local.review.next||cloud.review.next||""},
     dsaDone:[...new Set([...cloud.dsaDone,...local.dsaDone])],
   };
@@ -77,15 +630,15 @@ const mergeProgress = (local: ProgressSnapshot, cloud: ProgressSnapshot): Progre
 export default function App() {
   const [page,setPage]=useState("overview");
   const [mobileMoreOpen,setMobileMoreOpen]=useState(false);
-  const [weeks,setWeeks]=useState<Week[]>(()=>load("devlearn-weeks",initialWeeks));
+  const [weeks,setWeeks]=useState<Week[]>(()=>loadWeeks());
   const [notes,setNotes]=useState<Note[]>(()=>load("devlearn-notes",starterNotes));
-  const [projects,setProjects]=useState<Project[]>(()=>load("devlearn-projects",starterProjects));
+  const [projects,setProjects]=useState<Project[]>(()=>loadProjects());
   const [activeWeek,setActiveWeek]=useState(1);
   const [search,setSearch]=useState("");
   const [modal,setModal]=useState<"note"|"project"|null>(null);
   const [noteTitle,setNoteTitle]=useState(""); const [noteBody,setNoteBody]=useState(""); const [noteCategory,setNoteCategory]=useState("AI Engineering");
   const [projectName,setProjectName]=useState(""); const [projectDescription,setProjectDescription]=useState(""); const [projectStack,setProjectStack]=useState("");
-  const [goal,setGoal]=useState(()=>load("devlearn-goal","5 hours"));
+  const [goal,setGoal]=useState(()=>load("devlearn-goal","4 hours"));
   const [review,setReview]=useState(()=>load("devlearn-review",{wins:"",blockers:"",next:""}));
   const [toast,setToast]=useState("");
   const [dsaDone,setDsaDone]=useState<string[]>(()=>load("devlearn-dsa-done",[]));
@@ -171,7 +724,7 @@ export default function App() {
   useEffect(()=>{localStorage.setItem("devlearn-goal",JSON.stringify(goal));},[goal]);
   useEffect(()=>{localStorage.setItem("devlearn-review",JSON.stringify(review));},[review]);
   useEffect(()=>{localStorage.setItem("devlearn-dsa-done",JSON.stringify(dsaDone));},[dsaDone]);
-  useEffect(()=>{setProjects(prev=>prev.some(p=>p.id==="p3")?prev:[...prev,starterProjects[2]]);},[]);
+  useEffect(()=>{setProjects(prev=>{const ids=new Set(prev.map(p=>p.id));return [...prev,...starterProjects.filter(p=>!ids.has(p.id))];});},[]);
   const allTasks=weeks.flatMap(w=>w.tasks); const completed=allTasks.filter(t=>t.done).length; const progress=Math.round(completed/allTasks.length*100);
   const current=weeks.find(w=>w.week===activeWeek)!;
   const filteredNotes=notes.filter(n=>(n.title+" "+n.body+" "+n.category).toLowerCase().includes(search.toLowerCase()));
@@ -196,10 +749,10 @@ export default function App() {
   const primaryMobileNav=[{id:"overview",label:"Home",icon:Home},{id:"roadmap",label:"Roadmap",icon:GraduationCap},{id:"knowledge",label:"Notes",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban}];
   const secondaryMobileNav=nav.filter(n=>!primaryMobileNav.some(p=>p.id===n.id));
   const nextTasks=weeks.flatMap(w=>w.tasks.filter(t=>!t.done).map(t=>({...t,week:w.week}))).slice(0,4);
-  const weekLabel=(n:number)=>n<=4?"Python & foundations":n<=8?"LLM apps & RAG":n<=12?"Agents & capstone":n<=16?"Production AI":n<=20?"Full-stack & cloud":"Portfolio & interviews";
+  const weekLabel=(n:number)=>n<=4?"Backend engineering depth":n<=8?"System design & architecture":n<=12?"AI engineering fundamentals":n<=16?"Advanced AI & agents":n<=20?"Production engineering":"Senior Engineer capstone";
   return <div className="app-shell">
     <aside className="sidebar"><div className="brand"><div className="brand-mark"><BrainCircuit size={21}/></div><div><strong>DevLearn</strong><small>YOUR LEARNING OS</small></div></div>
-      <div className="profile"><div className="avatar">G</div><div><b>Gaurav</b><span>Senior AI Engineer track</span></div><ChevronDown size={15}/></div>
+      <div className="profile"><div className="avatar">G</div><div><b>Gaurav</b><span>Senior Software Engineer · AI track</span></div><ChevronDown size={15}/></div>
       <div className="nav-label">WORKSPACE</div><nav>{nav.map(n=><button key={n.id} className={page===n.id?"nav-item active":"nav-item"} onClick={()=>setPage(n.id)}><n.icon size={17}/><span>{n.label}</span>{n.id==="roadmap"&&<em>24w</em>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="goal-card"><div className="goal-icon"><Target size={17}/></div><b>Weekly learning goal</b><strong>{goal}</strong><span>Small consistent steps add up.</span></div><a className="github-link" href="https://github.com/gaurav7118/devlearn" target="_blank" rel="noreferrer"><Github size={16}/> GitHub repository <ExternalLink size={13}/></a></div>
     </aside>
@@ -209,12 +762,12 @@ export default function App() {
         <section className="hero-card"><div className="hero-copy"><div className="hero-tag"><span/> YOUR LEARNING JOURNEY</div><h2>Make AI your<br/><span>engineering edge.</span></h2><p>Turn 7 years of software experience into practical AI engineering depth — one focused week at a time.</p><button className="primary-btn" onClick={()=>setPage("roadmap")}>Continue learning <ArrowUpRight size={16}/></button></div><div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orb-core"><BrainCircuit size={42}/></div><div className="float-chip chip-a"><Code2 size={14}/> Code</div><div className="float-chip chip-b"><Activity size={14}/> Build</div><div className="float-chip chip-c"><Lightbulb size={14}/> Learn</div></div></section>
         <div className="stats-grid"><Stat icon={<Gauge/>} label="Overall progress" value={progress+"%"} sub={completed+" of "+allTasks.length+" tasks done"} color="purple"/><Stat icon={<ListChecks/>} label="Tasks completed" value={String(completed)} sub="Across 24 learning weeks" color="blue"/><Stat icon={<FolderKanban/>} label="Active projects" value={String(projects.filter(p=>p.status!=="Completed").length)} sub="Build proof of your skills" color="orange"/><Stat icon={<Trophy/>} label="Learning streak" value="—" sub="Track consistency in reviews" color="green"/></div>
         <div className="section-grid"><section className="panel roadmap-panel"><div className="panel-head"><div><h3>Your roadmap</h3><p>Six months · 24 focused weeks</p></div><button className="text-btn" onClick={()=>setPage("roadmap")}>View all <ArrowUpRight size={14}/></button></div><div className="overall-line"><div className="progress-track"><span style={{width:progress+"%"}}/></div><b>{progress}%</b></div><div className="phase-list">{[1,2,3,4,5,6].map((phase,i)=>{const start=i*4+1;const group=weeks.slice(i*4,i*4+4);const done=group.flatMap(w=>w.tasks).filter(t=>t.done).length;const total=group.flatMap(w=>w.tasks).length;return <button className="phase-row" key={phase} onClick={()=>{setActiveWeek(start);setPage("roadmap")}}><div className="phase-number">{done===total?<Check size={15}/>:String(phase).padStart(2,"0")}</div><div className="phase-info"><b>{weekLabel(start)}</b><span>Weeks {start}–{start+3}</span></div><div className="phase-meter"><div className="progress-track"><span style={{width:(total?done/total*100:0)+"%"}}/></div><small>{done}/{total}</small></div></button>})}</div></section>
-        <section className="panel next-panel"><div className="panel-head"><div><h3>Up next</h3><p>Your next unfinished tasks</p></div><span className="tiny-icon"><ArrowUpRight size={15}/></span></div>{nextTasks.length?nextTasks.map(t=><button className="next-task" key={t.id} onClick={()=>{setActiveWeek(t.week);setPage("roadmap")}}><span className="empty-check"/><span><b>{t.title}</b><small>Week {t.week}</small></span><ArrowUpRight size={14}/></button>):<p className="muted">All roadmap tasks complete. Amazing work!</p>}<div className="focus-box"><Lightbulb size={17}/><div><b>Remember</b><span>Five focused hours every week beats a perfect plan you never start.</span></div></div></section></div>
+        <section className="panel next-panel"><div className="panel-head"><div><h3>Up next</h3><p>Your next unfinished tasks</p></div><span className="tiny-icon"><ArrowUpRight size={15}/></span></div>{nextTasks.length?nextTasks.map(t=><button className="next-task" key={t.id} onClick={()=>{setActiveWeek(t.week);setPage("roadmap")}}><span className="empty-check"/><span><b>{t.title}</b><small>Week {t.week}</small></span><ArrowUpRight size={14}/></button>):<p className="muted">All roadmap tasks complete. Amazing work!</p>}<div className="focus-box"><Lightbulb size={17}/><div><b>Remember</b><span>Three to five focused hours every week beats a perfect plan you never start.</span></div></div></section></div>
       </>}
-      {page==="roadmap"&&<><PageIntro eyebrow="THE LEARNING PATH" title="Your 24-week roadmap" subtitle="A practical progression from Python foundations to production AI systems and senior-level interviews."/><div className="roadmap-layout"><div className="week-list">{weeks.map(w=><button key={w.week} onClick={()=>setActiveWeek(w.week)} className={activeWeek===w.week?"week-card selected":"week-card"}><div className="week-num">W{String(w.week).padStart(2,"0")}</div><div className="week-meta"><b>{w.title}</b><small>{weekLabel(w.week)}</small><div className="progress-track"><span style={{width:weekProgress(w)+"%"}}/></div></div><div className="week-percent">{weekProgress(w)}%</div></button>)}</div><section className="panel week-detail"><div className="detail-top"><div className="eyebrow">WEEK {String(current.week).padStart(2,"0")} / 24</div><span className="status-tag">{weekProgress(current)===100?"Completed":"In progress"}</span></div><h2>{current.title}</h2><p>{current.focus}</p><div className="detail-progress"><div className="progress-track"><span style={{width:weekProgress(current)+"%"}}/></div><b>{weekProgress(current)}%</b></div><h4>Weekly deliverables</h4><div className="task-list">{current.tasks.map(t=><label className={t.done?"task-row done":"task-row"} key={t.id}><input type="checkbox" checked={t.done} onChange={()=>toggleTask(current.week,t.id)}/><span className="custom-check"><Check size={13}/></span><span>{t.title}</span></label>)}</div><div className="week-nav"><button className="secondary-btn" disabled={activeWeek===1} onClick={()=>setActiveWeek(n=>n-1)}>Previous week</button><button className="primary-btn" disabled={activeWeek===24} onClick={()=>setActiveWeek(n=>n+1)}>Next week <ArrowUpRight size={15}/></button></div>
+      {page==="roadmap"&&<><PageIntro eyebrow="THE LEARNING PATH" title="Your 24-week roadmap" subtitle="Backend depth → system design → AI fundamentals → agents → production engineering → senior-level capstone."/><div className="roadmap-layout"><div className="week-list">{weeks.map(w=><button key={w.week} onClick={()=>setActiveWeek(w.week)} className={activeWeek===w.week?"week-card selected":"week-card"}><div className="week-num">W{String(w.week).padStart(2,"0")}</div><div className="week-meta"><b>{w.title}</b><small>{weekLabel(w.week)}</small><div className="progress-track"><span style={{width:weekProgress(w)+"%"}}/></div></div><div className="week-percent">{weekProgress(w)}%</div></button>)}</div><section className="panel week-detail"><div className="detail-top"><div className="eyebrow">WEEK {String(current.week).padStart(2,"0")} / 24</div><span className="status-tag">{weekProgress(current)===100?"Completed":"In progress"}</span></div><h2>{current.title}</h2><p>{current.focus}</p><div className="detail-progress"><div className="progress-track"><span style={{width:weekProgress(current)+"%"}}/></div><b>{weekProgress(current)}%</b></div><h4>Weekly deliverables</h4><div className="task-list">{current.tasks.map(t=><label className={t.done?"task-row done":"task-row"} key={t.id}><input type="checkbox" checked={t.done} onChange={()=>toggleTask(current.week,t.id)}/><span className="custom-check"><Check size={13}/></span><span>{t.title}</span></label>)}</div><div className="week-nav"><button className="secondary-btn" disabled={activeWeek===1} onClick={()=>setActiveWeek(n=>n-1)}>Previous week</button><button className="primary-btn" disabled={activeWeek===24} onClick={()=>setActiveWeek(n=>n+1)}>Next week <ArrowUpRight size={15}/></button></div>
           {(() => { const detail=weeklyDetails.find(x=>x.week===current.week); if(!detail)return null; return <div style={{display:"grid",gap:16,marginTop:22}}>
             <section className="panel" style={{padding:18}}>
-              <h3 style={{marginTop:0}}>Your 5-hour weekly plan</h3>
+              <h3 style={{marginTop:0}}>Your weekly plan · 3–5 hours</h3>
               <div style={{display:"flex",gap:10,flexWrap:"wrap",marginBottom:12}}><span className="category-tag">Learn · {detail.hours.learn}h</span><span className="category-tag">Build · {detail.hours.build}h</span><span className="category-tag">Review · {detail.hours.review}h</span></div>
               <b>Tools to use</b><p>{detail.tools.join(" · ")}</p>
               <b>Hands-on coding assignment</b><p>{detail.assignment}</p>
@@ -242,7 +795,7 @@ export default function App() {
           </div>
           <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:14}}><a className="secondary-btn" href="https://neetcode.io/roadmap" target="_blank" rel="noreferrer">NeetCode roadmap <ExternalLink size={14}/></a><a className="secondary-btn" href="https://leetcode.com/" target="_blank" rel="noreferrer">LeetCode <ExternalLink size={14}/></a></div>
         </section></>}
-      {page==="review"&&<><PageIntro eyebrow="REFLECT & IMPROVE" title="Weekly review" subtitle="A five-minute review turns activity into deliberate progress."/><div className="review-layout"><section className="panel review-form"><div className="review-field"><label>What did you accomplish this week?</label><textarea value={review.wins} onChange={e=>setReview({...review,wins:e.target.value})} placeholder="Topics learned, tasks completed, things shipped..."/></div><div className="review-field"><label>What blocked or slowed you down?</label><textarea value={review.blockers} onChange={e=>setReview({...review,blockers:e.target.value})} placeholder="Confusing concepts, time constraints, technical blockers..."/></div><div className="review-field"><label>What is your one priority for next week?</label><textarea value={review.next} onChange={e=>setReview({...review,next:e.target.value})} placeholder="Be specific and realistic..."/></div><button className="primary-btn" onClick={()=>notify("Weekly review saved automatically")}>Save weekly review <Check size={15}/></button></section><aside className="panel review-side"><div className="review-icon"><CalendarDays size={20}/></div><h3>Your weekly commitment</h3><p>Protect five hours for deliberate learning. Split it into manageable sessions.</p><div className="goal-setting"><label>Weekly time goal</label><select value={goal} onChange={e=>setGoal(e.target.value)}>{["3 hours","4 hours","5 hours","6 hours","7 hours","8 hours"].map(x=><option key={x}>{x}</option>)}</select></div><div className="time-split"><span>Suggested split</span><b>2h learn · 2h build · 1h review</b></div></aside></div></>}
+      {page==="review"&&<><PageIntro eyebrow="REFLECT & IMPROVE" title="Weekly review" subtitle="A five-minute review turns activity into deliberate progress."/><div className="review-layout"><section className="panel review-form"><div className="review-field"><label>What did you accomplish this week?</label><textarea value={review.wins} onChange={e=>setReview({...review,wins:e.target.value})} placeholder="Topics learned, tasks completed, things shipped..."/></div><div className="review-field"><label>What blocked or slowed you down?</label><textarea value={review.blockers} onChange={e=>setReview({...review,blockers:e.target.value})} placeholder="Confusing concepts, time constraints, technical blockers..."/></div><div className="review-field"><label>What is your one priority for next week?</label><textarea value={review.next} onChange={e=>setReview({...review,next:e.target.value})} placeholder="Be specific and realistic..."/></div><button className="primary-btn" onClick={()=>notify("Weekly review saved automatically")}>Save weekly review <Check size={15}/></button></section><aside className="panel review-side"><div className="review-icon"><CalendarDays size={20}/></div><h3>Your weekly commitment</h3><p>Protect 3–5 hours for deliberate learning. The four-hour baseline is split across five short sessions.</p><div className="goal-setting"><label>Weekly time goal</label><select value={goal} onChange={e=>setGoal(e.target.value)}>{["3 hours","4 hours","5 hours","6 hours","7 hours","8 hours"].map(x=><option key={x}>{x}</option>)}</select></div><div className="time-split"><span>Four-hour weekly schedule</span><b>Mon · 45m videos</b><b>Wed · 45m docs and notes</b><b>Fri · 60m coding</b><b>Sat · 60m project work</b><b>Sun · 30m review</b></div></aside></div></>}
       {page==="settings"&&<><PageIntro eyebrow="PREFERENCES & DATA" title="Settings" subtitle="Manage your account, cloud sync and local backup."/><div className="settings-grid"><section className="panel settings-card"><div className="settings-symbol"><Target size={20}/></div><h3>Learning profile</h3><p>Senior Software Engineer → AI Engineering</p><div className="setting-row"><span>Experience</span><b>7 years</b></div><div className="setting-row"><span>Current stack</span><b>React · Node · TypeScript</b></div><div className="setting-row"><span>Python level</span><b>Basic</b></div><div className="setting-row"><span>Target</span><b>Product-based companies</b></div></section><section className="panel settings-card"><div className="settings-symbol"><Cloud size={20}/></div><h3>Cloud sync</h3><p>{session ? "Signed in as "+(session.user.email||"your Google account") : "Sign in with Google to sync progress across your laptop and iPhone."}</p>{session?<><div className={"sync-detail "+syncStatus}>{syncStatus==="synced"?"Your progress is backed up in the cloud.":syncStatus==="syncing"?"Sync in progress…":syncStatus==="offline"?"Offline — changes remain saved on this device.":syncStatus==="error"?"Sync needs attention.":"Using local storage."}</div><button className="secondary-btn" onClick={signOut}><LogOut size={15}/> Sign out</button></>:<button className="primary-btn" onClick={signInWithGoogle}><Cloud size={16}/> Sign in with Google</button>}<div className="setting-note">{syncMessage||"Your browser keeps a local copy. Cloud sync adds a private backup tied to your account."}</div></section><section className="panel settings-card"><div className="settings-symbol"><Download size={20}/></div><h3>Data & backup</h3><p>Export all your progress, notes, projects and review as a JSON file.</p><button className="primary-btn" onClick={exportData}><Download size={16}/> Export backup</button><div className="setting-note">Keep an occasional JSON backup as an extra safety net.</div></section></div></>}
       </div><footer className="footer"><span>DEVLEARN <i>·</i> BUILT FOR CONSISTENT GROWTH</span><span>React · TypeScript · Local-first</span></footer>
     </main>

@@ -1,58 +1,1240 @@
 export type LearningResource = { title: string; kind: "Video" | "Playlist" | "Docs" | "Course"; url: string; note: string };
-export type WeekDetail = {
-  week: number; hours: { learn: number; build: number; review: number };
-  tools: string[]; resources: LearningResource[]; assignment: string;
-  acceptance: string[]; deliverable: string; interview: string[];
-};
+export type WeekDetail = { week:number; hours:{learn:number;build:number;review:number}; tools:string[]; resources:LearningResource[]; assignment:string; acceptance:string[]; deliverable:string; interview:string[] };
 
-const video = (title: string, url: string, note: string): LearningResource => ({ title, kind: "Video", url, note });
-const docs = (title: string, url: string, note: string): LearningResource => ({ title, kind: "Docs", url, note });
-const playlist = (title: string, url: string, note: string): LearningResource => ({ title, kind: "Playlist", url, note });
-
+export const learningPhases = [
+  {
+    "phase": 1,
+    "name": "Backend engineering depth",
+    "weeks": "1-4"
+  },
+  {
+    "phase": 2,
+    "name": "System design and architecture",
+    "weeks": "5-8"
+  },
+  {
+    "phase": 3,
+    "name": "AI engineering fundamentals",
+    "weeks": "9-12"
+  },
+  {
+    "phase": 4,
+    "name": "Advanced AI engineering and agents",
+    "weeks": "13-16"
+  },
+  {
+    "phase": 5,
+    "name": "Production-grade engineering",
+    "weeks": "17-20"
+  },
+  {
+    "phase": 6,
+    "name": "Senior Engineer capstone",
+    "weeks": "21-24"
+  }
+] as const;
 export const weeklyDetails: WeekDetail[] = [
-{week:1,hours:{learn:2,build:2,review:1},tools:["Python 3.12+","uv or venv","pytest","VS Code"],resources:[docs("The Python Tutorial","https://docs.python.org/3/tutorial/","Read data structures, modules, exceptions and classes."),video("Python for Everybody — full course","https://www.youtube.com/watch?v=8DvywoWv6fI","Use selected sections for syntax and data structures."),playlist("Corey Schafer Python tutorials","https://www.youtube.com/@coreyms/playlists","Choose Python fundamentals and OOP videos.")],assignment:"Build a typed command-line habit tracker. Support add/list/complete commands, JSON persistence, validation and pytest coverage.",acceptance:["Use functions, dataclasses or typed models and pathlib","Handle invalid input without crashing","Write at least 8 unit tests","Add README with setup and sample commands"],deliverable:"python-foundations/habit-tracker with tests and README",interview:["When would you use a dataclass versus a Pydantic model?","Explain Python mutability and how it can cause bugs."]},
-{week:2,hours:{learn:2,build:2,review:1},tools:["asyncio","httpx","Pydantic v2","FastAPI","ruff"],resources:[docs("Python asyncio","https://docs.python.org/3/library/asyncio.html","Understand coroutines, tasks and cancellation."),docs("FastAPI tutorial","https://fastapi.tiangolo.com/tutorial/","Build typed API endpoints."),video("Async Python — full course","https://www.youtube.com/watch?v=t5Bo1Je9EmE","Focus on async/await and concurrent I/O.")],assignment:"Create a typed async API client and expose it through FastAPI. Add timeout, retry with exponential backoff and request validation.",acceptance:["Use async def and await correctly","Set explicit connect/read timeouts","Retry only transient failures","Test success, timeout and invalid input"],deliverable:"A small FastAPI service with typed async client and tests",interview:["What is the difference between concurrency and parallelism?","Why can blocking I/O inside an async endpoint hurt throughput?"]},
-{week:3,hours:{learn:2,build:2,review:1},tools:["Python","NumPy","Jupyter","Hugging Face"],resources:[video("Andrej Karpathy — Intro to Large Language Models","https://www.youtube.com/watch?v=zjkBMFhNj_g","Core conceptual overview of tokens, training and inference."),video("3Blue1Brown — Attention in transformers, visually explained","https://www.youtube.com/watch?v=eMlx5fFNoYc","Visual intuition for attention."),docs("Hugging Face NLP Course","https://huggingface.co/learn/nlp-course/chapter1/1","Read the transformer and tokenization chapters.")],assignment:"Create a notebook that tokenizes sample text, compares token counts, explains embeddings and visualizes cosine similarity for a tiny set of sentences.",acceptance:["Explain tokenization and context windows","Compute cosine similarity","Document what embeddings represent and do not represent","Draw a transformer high-level flow"],deliverable:"AI fundamentals notebook plus a one-page transformer explainer",interview:["What is a token and why does tokenization affect cost?","What does an embedding encode?"]},
-{week:4,hours:{learn:2,build:2,review:1},tools:["OpenAI API or another hosted model API","Python SDK","FastAPI","dotenv"],resources:[docs("OpenAI API documentation","https://developers.openai.com/api/docs","Read API quickstart, responses and streaming sections."),docs("OpenAI Cookbook","https://cookbook.openai.com/","Use current examples for structured outputs and API patterns."),video("Andrej Karpathy — Let's build GPT","https://www.youtube.com/watch?v=kCc8FmEb1nY","Watch for model mechanics; do not attempt to reproduce the full model this week.")],assignment:"Build a FastAPI endpoint that calls an LLM. Add streaming response support, timeouts, provider error mapping, token/cost logging and environment-based secrets.",acceptance:["API key never appears in source control","Validate request and response schemas","Handle rate limit, timeout and provider errors","Include a curl example and tests"],deliverable:"LLM gateway API with streaming and error handling",interview:["How would you design an LLM provider abstraction?","How do you prevent API keys from leaking?"]},
-{week:5,hours:{learn:2,build:2,review:1},tools:["Prompt versioning","JSONL dataset","LLM API","Git"],resources:[docs("Anthropic — Prompt engineering overview","https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview","Study clarity, examples and structured prompts."),docs("OpenAI Cookbook","https://cookbook.openai.com/","Explore prompt engineering examples."),video("DeepLearning.AI — ChatGPT Prompt Engineering for Developers","https://www.youtube.com/watch?v=H4YK_7MAckk","Foundational prompt patterns and iterative refinement.")],assignment:"Create a prompt library for a support-ticket classifier. Compare a baseline, few-shot and constrained-output prompt on 30 labelled examples.",acceptance:["Keep prompts versioned outside application logic","Measure exact-match accuracy on the same dataset","Record failures and ambiguous examples","Do not claim prompt improvements without measured results"],deliverable:"Prompt experiment report with dataset and reproducible runner",interview:["What is context engineering and how is it broader than prompt wording?","How do you test prompt changes safely?"]},
-{week:6,hours:{learn:2,build:2,review:1},tools:["Function calling","Pydantic","Zod","TypeScript"],resources:[docs("OpenAI function calling","https://developers.openai.com/api/docs/guides/function-calling/","Understand tool schemas, tool calls and application-side execution."),docs("Zod documentation","https://zod.dev/","Validate untrusted tool arguments at runtime."),video("DeepLearning.AI — Functions, Tools and Agents with LangChain","https://www.youtube.com/results?search_query=DeepLearning.AI+Functions+Tools+and+Agents+with+LangChain","Use as a conceptual introduction; verify current framework APIs in docs.")],assignment:"Build a read-only assistant with three tools: search tickets, get ticket details and summarize status. Validate arguments and enforce authorization in application code.",acceptance:["Model proposes tool calls; server executes them","Validate schema and user permissions","Add allowlist and per-tool timeout","Log tool name, duration and outcome without secrets"],deliverable:"Safe tool-calling assistant and threat-model notes",interview:["What is the difference between tool calling and letting a model execute arbitrary code?","Where must authorization be enforced?"]},
-{week:7,hours:{learn:2,build:2,review:1},tools:["Embeddings API","NumPy","PostgreSQL","pgvector"],resources:[docs("OpenAI embeddings guide","https://developers.openai.com/api/docs/guides/embeddings/","Understand embedding generation and similarity use."),docs("pgvector","https://github.com/pgvector/pgvector","Install and query vector columns."),video("StatQuest — Word Embeddings","https://www.youtube.com/watch?v=viZrOnJclY0","Build intuition for vector representations.")],assignment:"Embed 100 short notes, store vectors in PostgreSQL/pgvector and implement semantic search with top-k results and metadata filters.",acceptance:["Store source ID and metadata with every vector","Compare cosine and inner-product behavior","Filter by tenant before returning results","Record latency for 10 sample queries"],deliverable:"Semantic search API backed by pgvector",interview:["How do approximate nearest-neighbour indexes trade recall for speed?","Why should metadata filters be applied with tenant isolation?"]},
-{week:8,hours:{learn:2,build:2,review:1},tools:["FastAPI","PostgreSQL + pgvector","PDF parser","Embeddings"],resources:[docs("OpenAI retrieval guide","https://developers.openai.com/api/docs/guides/tools-file-search/","Understand hosted retrieval concepts and compare with custom RAG."),docs("LlamaIndex — RAG concepts","https://docs.llamaindex.ai/en/stable/understanding/","Read ingestion, indexing and querying concepts."),video("DeepLearning.AI — Retrieval Augmented Generation","https://www.youtube.com/watch?v=T-D1OfcDW1M","Introductory RAG workflow.")],assignment:"Implement document ingestion, parsing, chunking, embeddings, retrieval and grounded answer generation with source citations.",acceptance:["Keep document ID, page and chunk metadata","Cite retrieved sources in every grounded answer","Return an explicit insufficient-context response","Test at least 10 answerable and unanswerable questions"],deliverable:"First end-to-end RAG prototype",interview:["Walk through a RAG pipeline from upload to answer.","How do you handle questions not supported by retrieved context?"]},
-{week:9,hours:{learn:2,build:2,review:1},tools:["BM25","pgvector","Reranker","RAGAS or custom eval"],resources:[docs("RAGAS documentation","https://docs.ragas.io/","Explore retrieval and answer evaluation metrics."),docs("Elasticsearch hybrid search","https://www.elastic.co/what-is/hybrid-search","Understand lexical + semantic retrieval."),video("Pinecone — Reranking explained","https://www.youtube.com/results?search_query=Pinecone+reranking+explained","Conceptual overview; implement with a currently supported reranker.")],assignment:"Create a 30-question retrieval benchmark. Compare vector-only, keyword-only and hybrid retrieval; add reranking and tune chunk size/overlap.",acceptance:["Track Recall@k or MRR on labelled queries","Compare at least 3 retrieval configurations","Report latency and relevance trade-offs","Save baseline results for regression"],deliverable:"RAG retrieval evaluation report and benchmark script",interview:["What is hybrid search and when does it outperform vector-only search?","Explain reranking and its latency cost."]},
-{week:10,hours:{learn:2,build:2,review:1},tools:["Redis","Queue","PostgreSQL","OpenTelemetry"],resources:[docs("OpenTelemetry","https://opentelemetry.io/docs/","Learn traces, metrics and context propagation."),docs("BullMQ","https://docs.bullmq.io/","Study durable background jobs in Node.js."),docs("AWS Well-Architected — Reliability","https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html","Apply retries, idempotency and failure isolation.")],assignment:"Move document ingestion to a background worker. Add idempotency keys, retry policy, dead-letter handling and an ADR explaining the architecture.",acceptance:["API returns job ID without waiting for ingestion","Duplicate job submissions do not duplicate work","Retry transient errors only","Document queue failure and recovery behavior"],deliverable:"Async ingestion pipeline and ADR-001",interview:["Why use a queue instead of processing documents in the request thread?","Explain idempotency and at-least-once delivery."]},
-{week:11,hours:{learn:2,build:2,review:1},tools:["LangGraph","Python","Pydantic","Human approval"],resources:[docs("LangGraph overview","https://docs.langchain.com/oss/python/langgraph/overview","Study stateful graph workflows and checkpoints."),docs("LangGraph human-in-the-loop","https://docs.langchain.com/oss/python/langgraph/interrupts","Understand approval and resume flows."),video("LangChain — Introduction to LangGraph","https://www.youtube.com/watch?v=1w5cCXlh7JQ","Use for graph-based agent concepts; confirm API details in current docs.")],assignment:"Build a bounded research workflow with planner, search tool, summarizer and reviewer nodes. Require human approval before any write action.",acceptance:["Set max steps and execution timeout","Persist workflow state/checkpoints","Require approval for side effects","Test tool failure and interrupted execution"],deliverable:"Bounded LangGraph workflow with human approval",interview:["When is a deterministic workflow better than an agent?","How do checkpoints and human approval improve reliability?"]},
-{week:12,hours:{learn:1,build:3,review:1},tools:["React","Node.js + TypeScript","FastAPI","pgvector","Docker"],resources:[docs("Vercel AI SDK","https://ai-sdk.dev/docs","Build streaming AI interfaces in TypeScript."),docs("FastAPI deployment","https://fastapi.tiangolo.com/deployment/","Prepare the Python service for deployment."),playlist("Full Stack Deep Learning course","https://fullstackdeeplearning.com/course/","Use the LLM application and deployment material.")],assignment:"Ship Capstone 1: an enterprise knowledge assistant with document upload, async ingestion, multi-turn chat, citations and access controls.",acceptance:["End-to-end flow works from upload to cited answer","Tenant/document permissions enforced server-side","Streaming UI handles errors and cancellation","README, architecture diagram and 3-minute demo exist"],deliverable:"Deployed Enterprise Knowledge Assistant v1",interview:["Draw your capstone architecture and explain the trust boundaries.","How would you debug a correct answer with the wrong citation?"]},
-{week:13,hours:{learn:2,build:2,review:1},tools:["Node.js","FastAPI","Redis","OpenTelemetry"],resources:[docs("Node.js — Don't block the event loop","https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop","Review event loop and CPU-bound work."),docs("OpenTelemetry JS","https://opentelemetry.io/docs/languages/js/","Instrument Node services."),video("System Design — Scalability fundamentals","https://www.youtube.com/results?search_query=system+design+scalability+fundamentals","Review scaling concepts alongside the docs.")],assignment:"Harden the platform APIs with authentication, per-user rate limits, structured logs, traces, health checks and a load-test baseline.",acceptance:["Rate limit is enforced per user/tenant","Trace links request through API and worker","Load test reports p50/p95 and error rate","Document one bottleneck and mitigation"],deliverable:"Production-readiness report and instrumented services",interview:["How do you trace a request across Node, Python and a worker?","How do you protect a multi-tenant API from noisy neighbours?"]},
-{week:14,hours:{learn:2,build:2,review:1},tools:["OWASP LLM Top 10","Promptfoo","Policy checks"],resources:[docs("OWASP Top 10 for LLM Applications","https://owasp.org/www-project-top-10-for-large-language-model-applications/","Use as the threat-model checklist."),docs("Promptfoo red teaming","https://www.promptfoo.dev/docs/red-team/","Create repeatable adversarial tests."),video("Simon Willison — Prompt injection","https://www.youtube.com/results?search_query=Simon+Willison+prompt+injection","Understand prompt injection risks and practical mitigations.")],assignment:"Threat-model the RAG assistant. Add prompt-injection test cases, cross-tenant access tests, PII checks and least-privilege tool policies.",acceptance:["Retrieved content is treated as untrusted data","Authorization does not depend on model instructions","Add 15 adversarial tests","Record residual risks and mitigations"],deliverable:"Security test suite and threat model",interview:["Explain indirect prompt injection and why prompt wording alone cannot solve it.","How would you prevent cross-tenant retrieval leakage?"]},
-{week:15,hours:{learn:2,build:2,review:1},tools:["Promptfoo","Langfuse","pytest","CI"],resources:[docs("Promptfoo evaluations","https://www.promptfoo.dev/docs/","Build prompt and model regression tests."),docs("Langfuse evaluations","https://langfuse.com/docs/evaluation/overview","Track production and offline quality."),docs("OpenAI evals guide","https://developers.openai.com/api/docs/guides/evals/","Understand evaluation-driven development.")],assignment:"Build a 50-case golden evaluation set and run it in CI. Track retrieval recall, answer correctness/groundedness, latency and estimated cost.",acceptance:["Dataset includes positive, negative and edge cases","Define thresholds before running evals","Fail CI on material regressions","Store evaluation results with model and prompt version"],deliverable:"Automated AI evaluation pipeline with baseline report",interview:["How do you evaluate an LLM system when answers are not deterministic?","What metrics separate retrieval quality from generation quality?"]},
-{week:16,hours:{learn:2,build:2,review:1},tools:["Model comparison sheet","Open-source models","API pricing"],resources:[docs("Hugging Face PEFT","https://huggingface.co/docs/peft/index","Understand parameter-efficient fine-tuning."),docs("Hugging Face Transformers","https://huggingface.co/docs/transformers/index","Review model loading and inference."),video("Andrej Karpathy — State of GPT","https://www.youtube.com/watch?v=bZQun8Y4L2A","Model capability and training context.")],assignment:"Benchmark two hosted models and one local/open model on the same 50-case dataset. Compare quality, latency, throughput, cost and operational complexity.",acceptance:["Same prompts and dataset for each model","Report p50/p95 latency and cost per 1k requests","State when RAG, fine-tuning or prompting is appropriate","Document model selection decision"],deliverable:"Model selection scorecard and ADR-002",interview:["When would you fine-tune instead of improving retrieval or prompts?","How do you choose a model under quality, latency and cost constraints?"]},
-{week:17,hours:{learn:1,build:3,review:1},tools:["React","Vercel AI SDK","TypeScript","Playwright"],resources:[docs("Vercel AI SDK — Chatbot","https://ai-sdk.dev/docs/ai-sdk-ui/chatbot","Implement streaming chat UI."),docs("React — You Might Not Need an Effect","https://react.dev/learn/you-might-not-need-an-effect","Keep UI state predictable."),video("Vercel AI SDK introduction","https://www.youtube.com/results?search_query=Vercel+AI+SDK+introduction+streaming+chat","Supplement docs with a UI implementation walkthrough.")],assignment:"Polish the chat experience: streaming, abort/cancel, retry, conversation history, citations, source preview and user feedback.",acceptance:["Handle partial stream and network disconnect","Allow user cancellation","Keyboard accessible and responsive UI","E2E test happy path and failure path"],deliverable:"Production-quality AI chat interface",interview:["How would you design streaming UX that remains resilient to disconnects?","How do you prevent stale async responses from overwriting newer state?"]},
-{week:18,hours:{learn:2,build:2,review:1},tools:["Queue worker","PostgreSQL","Object storage","Checksums"],resources:[docs("Temporal — Workflows","https://docs.temporal.io/workflows","Understand durable workflow concepts."),docs("PostgreSQL transactions","https://www.postgresql.org/docs/current/tutorial-transactions.html","Review atomicity and consistency."),docs("AWS S3 object integrity","https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html","Understand checksums and upload integrity.")],assignment:"Add document versioning, checksum-based deduplication, re-indexing, deletion propagation and retry-safe ingestion.",acceptance:["Repeated upload of same content is deduplicated","New version invalidates old chunks safely","Delete removes searchable chunks and object references","Worker can resume/retry safely"],deliverable:"Versioned ingestion pipeline with operational runbook",interview:["How do you keep an index consistent when a document is updated or deleted?","How do you design a retry-safe pipeline?"]},
-{week:19,hours:{learn:1,build:3,review:1},tools:["Docker","GitHub Actions","Cloud deployment","Secrets manager"],resources:[docs("Docker getting started","https://docs.docker.com/get-started/","Containerize the services."),docs("GitHub Actions documentation","https://docs.github.com/en/actions","Automate lint, test and build."),docs("12-factor app","https://12factor.net/","Review configuration and deployability.")],assignment:"Containerize React/API/Python worker and PostgreSQL dependencies for local development. Add CI for lint, unit, integration and build checks; deploy a demo safely.",acceptance:["One documented command starts local dependencies","CI runs tests and build on pull requests","Secrets injected through environment/secret store","Health checks and rollback steps documented"],deliverable:"Docker Compose, CI workflow and deployment runbook",interview:["How do you manage secrets and environment differences across stages?","What should block a production deployment?"]},
-{week:20,hours:{learn:2,build:2,review:1},tools:["Excalidraw","System design primer","Load test tool"],resources:[docs("System Design Primer","https://github.com/donnemartin/system-design-primer","Review caching, queues, databases and scaling."),docs("Google SRE Workbook","https://sre.google/workbook/table-of-contents/","Study SLOs, monitoring and incident response."),playlist("ByteByteGo system design videos","https://www.youtube.com/@ByteByteGo/playlists","Practice architecture walkthroughs.")],assignment:"Design a multi-tenant AI knowledge platform for 100k users. Estimate request volume, token throughput, storage, vector index size and monthly cost; draw failure paths.",acceptance:["State requirements and SLOs first","Identify bottlenecks and scaling boundaries","Include tenant isolation, queues and observability","Defend at least three trade-offs"],deliverable:"System design packet with diagrams and capacity estimates",interview:["Design a multi-tenant RAG platform for 100k users.","How would you scale ingestion independently from query traffic?"]},
-{week:21,hours:{learn:1,build:3,review:1},tools:["React","Node.js + TypeScript","Python","MCP SDK"],resources:[docs("Model Context Protocol docs","https://modelcontextprotocol.io/docs/getting-started/intro","Understand hosts, clients, servers and tools."),docs("MCP TypeScript SDK","https://github.com/modelcontextprotocol/typescript-sdk","Build a typed MCP server."),docs("MCP security best practices","https://modelcontextprotocol.io/specification/draft/basic/security_best_practices","Review authorization and trust boundaries.")],assignment:"Build an MCP server exposing safe read-only knowledge search and document metadata tools. Connect it to a client and demonstrate tool discovery and invocation.",acceptance:["Implement at least two typed tools","Validate inputs and enforce auth outside the model","Document transport and trust boundaries","Add integration tests and demo"],deliverable:"MCP knowledge server and integration demo",interview:["What problem does MCP solve compared with custom tool integrations?","How do you secure an MCP server and its tools?"]},
-{week:22,hours:{learn:2,build:2,review:1},tools:["ADR template","GitHub Actions","Code review checklist"],resources:[docs("Google Engineering Practices — Code Review","https://google.github.io/eng-practices/review/","Practice review quality and maintainability."),docs("AWS Well-Architected Framework","https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html","Review operational excellence and trade-offs."),video("The Staff Engineer's Path — talks and interviews","https://www.youtube.com/results?search_query=staff+engineer+technical+leadership+talk","Select one talk on technical leadership and influence.")],assignment:"Write three ADRs, conduct a structured review of your own capstone and create a production incident postmortem for a simulated provider outage.",acceptance:["ADRs state context, options, decision and consequences","Review includes reliability, security and maintainability","Postmortem is blameless and action-oriented","Prepare a 10-minute technical deep dive"],deliverable:"Senior engineering evidence pack: ADRs, review and postmortem",interview:["Describe a technical disagreement and how you reached a decision.","How do you lead an incident involving a third-party model provider?"]},
-{week:23,hours:{learn:1,build:3,review:1},tools:["LeetCode","NeetCode","System design practice","Mock interview"],resources:[docs("NeetCode roadmap","https://neetcode.io/roadmap","Use patterns; prioritize arrays, hash maps, trees, graphs and intervals."),docs("LeetCode","https://leetcode.com/","Practice timed coding and review solutions."),playlist("Exponent system design interview videos","https://www.youtube.com/@ExponentTV/playlists","Practice structured product-company system design.")],assignment:"Complete 3 timed coding problems, 1 AI system design mock and 1 project deep-dive mock. Record yourself and review clarity.",acceptance:["Explain complexity before coding","Test edge cases and discuss alternatives","Use requirements, APIs, data model and scaling in system design","Tell a measurable project ownership story"],deliverable:"Mock interview scorecard and gap list",interview:["Explain your RAG project in 10 minutes, including failures and metrics.","Design an AI coding assistant that can create pull requests safely."]},
-{week:24,hours:{learn:1,build:3,review:1},tools:["GitHub","Resume","LinkedIn","Demo recording"],resources:[docs("GitHub README guide","https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes","Make project proof easy to assess."),docs("STAR interview method","https://www.amazon.jobs/content/en/how-we-hire/interviewing-at-amazon","Structure behavioral examples."),playlist("NeetCode interview preparation","https://www.youtube.com/@NeetCode/playlists","Review weak patterns before interviews.")],assignment:"Polish public repositories, record demos, update resume with measurable outcomes, create project architecture case studies and run a final mock interview.",acceptance:["Each project has setup, architecture, trade-offs and demo","No secrets or personal data in repositories","Resume bullets state problem, action and measurable impact","Prepare 5 STAR stories and 3 project deep dives"],deliverable:"Interview-ready portfolio and 30/60/90-day job search plan",interview:["What would you improve if you had another month on this system?","What evidence demonstrates senior-level ownership rather than framework familiarity?"]}
+  {
+    "week": 1,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "Node.js + TypeScript",
+      "React",
+      "Vitest"
+    ],
+    "resources": [
+      {
+        "title": "Hussein Nasser — Backend Engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@hnasr/playlists",
+        "note": "Select videos on Node.js, event loop, HTTP, databases and backend performance."
+      },
+      {
+        "title": "Node.js Learn",
+        "kind": "Docs",
+        "url": "https://nodejs.org/en/learn",
+        "note": "Use the official runtime guide alongside the videos."
+      }
+    ],
+    "assignment": "Review the Node.js event loop and non-blocking I/O model. Build a TypeScript task API with concurrent endpoints. Measure throughput and identify event-loop blocking.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "High-performance REST API with benchmark report",
+    "interview": [
+      "Explain node.js runtime and event loop and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 2,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "Node.js",
+      "HTTP",
+      "Postman",
+      "Vitest"
+    ],
+    "resources": [
+      {
+        "title": "Hussein Nasser — Backend Engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@hnasr/playlists",
+        "note": "Select videos on Node.js, event loop, HTTP, databases and backend performance."
+      },
+      {
+        "title": "Node.js Learn",
+        "kind": "Docs",
+        "url": "https://nodejs.org/en/learn",
+        "note": "Use the official runtime guide alongside the videos."
+      }
+    ],
+    "assignment": "Trace a request from DNS lookup through TLS and HTTP. Add request timeouts, bounded retries and idempotency keys. Test transient failures and duplicate requests.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "High-performance REST API with benchmark report",
+    "interview": [
+      "Explain http, networking and resilient apis and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 3,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "PostgreSQL",
+      "SQL",
+      "pgAdmin"
+    ],
+    "resources": [
+      {
+        "title": "Hussein Nasser — Backend Engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@hnasr/playlists",
+        "note": "Select videos on Node.js, event loop, HTTP, databases and backend performance."
+      },
+      {
+        "title": "Node.js Learn",
+        "kind": "Docs",
+        "url": "https://nodejs.org/en/learn",
+        "note": "Use the official runtime guide alongside the videos."
+      }
+    ],
+    "assignment": "Model users, projects and tasks in PostgreSQL. Add indexes and compare EXPLAIN ANALYZE plans. Demonstrate transaction boundaries and isolation.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "High-performance REST API with benchmark report",
+    "interview": [
+      "Explain postgresql and data modelling and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 4,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "Redis",
+      "Node.js",
+      "k6"
+    ],
+    "resources": [
+      {
+        "title": "Hussein Nasser — Backend Engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@hnasr/playlists",
+        "note": "Select videos on Node.js, event loop, HTTP, databases and backend performance."
+      },
+      {
+        "title": "Node.js Learn",
+        "kind": "Docs",
+        "url": "https://nodejs.org/en/learn",
+        "note": "Use the official runtime guide alongside the videos."
+      }
+    ],
+    "assignment": "Add Redis caching with a documented TTL and invalidation strategy. Add per-user rate limiting. Benchmark p50/p95 latency before and after optimisation.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "High-performance REST API with benchmark report",
+    "interview": [
+      "Explain redis and backend performance and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 5,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "Excalidraw",
+      "System design notes"
+    ],
+    "resources": [
+      {
+        "title": "Gaurav Sen — System Design playlist",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/playlist?list=PLMCXHnjXnTnvo6alSjVkgxV-VH6EPyvoX",
+        "note": "Concepts and case-study walkthroughs."
+      },
+      {
+        "title": "Alex Xu / ByteByteGo playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@ByteByteGo/playlists",
+        "note": "Visual architecture patterns and design walkthroughs."
+      }
+    ],
+    "assignment": "Draw a scalable architecture for the task API. Identify stateful components and scaling bottlenecks. Estimate capacity for a 10x traffic increase.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "Notification platform with retry and dead-letter handling",
+    "interview": [
+      "Explain scalability and load balancing and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 6,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "BullMQ",
+      "Redis",
+      "Node.js"
+    ],
+    "resources": [
+      {
+        "title": "Gaurav Sen — System Design playlist",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/playlist?list=PLMCXHnjXnTnvo6alSjVkgxV-VH6EPyvoX",
+        "note": "Concepts and case-study walkthroughs."
+      },
+      {
+        "title": "Alex Xu / ByteByteGo playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@ByteByteGo/playlists",
+        "note": "Visual architecture patterns and design walkthroughs."
+      }
+    ],
+    "assignment": "Build a notification service using BullMQ and Redis. Add retry/backoff, dead-letter handling and worker concurrency. Make processing idempotent.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "Notification platform with retry and dead-letter handling",
+    "interview": [
+      "Explain queues and event-driven systems and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 7,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "PostgreSQL",
+      "Excalidraw"
+    ],
+    "resources": [
+      {
+        "title": "Gaurav Sen — System Design playlist",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/playlist?list=PLMCXHnjXnTnvo6alSjVkgxV-VH6EPyvoX",
+        "note": "Concepts and case-study walkthroughs."
+      },
+      {
+        "title": "Alex Xu / ByteByteGo playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@ByteByteGo/playlists",
+        "note": "Visual architecture patterns and design walkthroughs."
+      }
+    ],
+    "assignment": "Draw a replicated database topology. Explain read-after-write and eventual consistency trade-offs. Document failover and hot-partition risks.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "Notification platform with retry and dead-letter handling",
+    "interview": [
+      "Explain replication, sharding and consistency and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 8,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "Excalidraw",
+      "ByteByteGo"
+    ],
+    "resources": [
+      {
+        "title": "Gaurav Sen — System Design playlist",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/playlist?list=PLMCXHnjXnTnvo6alSjVkgxV-VH6EPyvoX",
+        "note": "Concepts and case-study walkthroughs."
+      },
+      {
+        "title": "Alex Xu / ByteByteGo playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@ByteByteGo/playlists",
+        "note": "Visual architecture patterns and design walkthroughs."
+      }
+    ],
+    "assignment": "Design a URL shortener end to end. Design a WhatsApp-style messaging service at a high level. Write a system-design packet with APIs, data model and trade-offs.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "Notification platform with retry and dead-letter handling",
+    "interview": [
+      "Explain system design case studies and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 9,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "Andrej Karpathy Zero to Hero",
+      "OpenAI docs"
+    ],
+    "resources": [
+      {
+        "title": "Andrej Karpathy — Intro to Large Language Models",
+        "kind": "Video",
+        "url": "https://www.youtube.com/watch?v=zjkBMFhNj_g",
+        "note": "Build a mental model of tokens, training and inference."
+      },
+      {
+        "title": "Harkirat Singh — AI engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@harkirat1/playlists",
+        "note": "Practical LLM, RAG and full-stack implementation."
+      },
+      {
+        "title": "OpenAI API documentation",
+        "kind": "Docs",
+        "url": "https://developers.openai.com/api/docs/",
+        "note": "Verify current API and SDK patterns."
+      }
+    ],
+    "assignment": "Watch Karpathy's Intro to Large Language Models. Explain tokenisation, context windows and next-token prediction. Write a one-page transformer and inference explainer.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "Document intelligence RAG prototype with citations",
+    "interview": [
+      "Explain llm fundamentals and model behaviour and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 10,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "Node.js",
+      "TypeScript",
+      "OpenAI API",
+      "Zod"
+    ],
+    "resources": [
+      {
+        "title": "Andrej Karpathy — Intro to Large Language Models",
+        "kind": "Video",
+        "url": "https://www.youtube.com/watch?v=zjkBMFhNj_g",
+        "note": "Build a mental model of tokens, training and inference."
+      },
+      {
+        "title": "Harkirat Singh — AI engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@harkirat1/playlists",
+        "note": "Practical LLM, RAG and full-stack implementation."
+      },
+      {
+        "title": "OpenAI API documentation",
+        "kind": "Docs",
+        "url": "https://developers.openai.com/api/docs/",
+        "note": "Verify current API and SDK patterns."
+      }
+    ],
+    "assignment": "Call an LLM API from a Node.js TypeScript service. Validate structured outputs with Zod. Add streaming, timeouts, retries and token/cost logging.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "Document intelligence RAG prototype with citations",
+    "interview": [
+      "Explain llm apis and structured outputs and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 11,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "PostgreSQL",
+      "pgvector",
+      "Embeddings API"
+    ],
+    "resources": [
+      {
+        "title": "Andrej Karpathy — Intro to Large Language Models",
+        "kind": "Video",
+        "url": "https://www.youtube.com/watch?v=zjkBMFhNj_g",
+        "note": "Build a mental model of tokens, training and inference."
+      },
+      {
+        "title": "Harkirat Singh — AI engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@harkirat1/playlists",
+        "note": "Practical LLM, RAG and full-stack implementation."
+      },
+      {
+        "title": "OpenAI API documentation",
+        "kind": "Docs",
+        "url": "https://developers.openai.com/api/docs/",
+        "note": "Verify current API and SDK patterns."
+      }
+    ],
+    "assignment": "Generate embeddings for a small document set. Store and query vectors using PostgreSQL and pgvector. Compare similarity results and record query latency.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "Document intelligence RAG prototype with citations",
+    "interview": [
+      "Explain embeddings and vector search and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 12,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "React",
+      "Node.js",
+      "PostgreSQL",
+      "pgvector"
+    ],
+    "resources": [
+      {
+        "title": "Andrej Karpathy — Intro to Large Language Models",
+        "kind": "Video",
+        "url": "https://www.youtube.com/watch?v=zjkBMFhNj_g",
+        "note": "Build a mental model of tokens, training and inference."
+      },
+      {
+        "title": "Harkirat Singh — AI engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@harkirat1/playlists",
+        "note": "Practical LLM, RAG and full-stack implementation."
+      },
+      {
+        "title": "OpenAI API documentation",
+        "kind": "Docs",
+        "url": "https://developers.openai.com/api/docs/",
+        "note": "Verify current API and SDK patterns."
+      }
+    ],
+    "assignment": "Build document upload and text extraction. Implement chunking, embeddings and top-k retrieval. Return grounded answers with source/page citations and insufficient-context handling.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "Document intelligence RAG prototype with citations",
+    "interview": [
+      "Explain rag foundations and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 13,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "OpenAI API",
+      "Zod",
+      "Node.js"
+    ],
+    "resources": [
+      {
+        "title": "Harkirat Singh — AI engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@harkirat1/playlists",
+        "note": "Practical tool-calling and agent projects."
+      },
+      {
+        "title": "OpenAI function calling guide",
+        "kind": "Docs",
+        "url": "https://developers.openai.com/api/docs/guides/function-calling/",
+        "note": "Model-proposed tools and server-side execution."
+      },
+      {
+        "title": "Promptfoo",
+        "kind": "Docs",
+        "url": "https://www.promptfoo.dev/docs/",
+        "note": "Quality, safety and regression tests."
+      }
+    ],
+    "assignment": "Expose three read-only application tools to an LLM. Validate tool arguments with Zod and authorise on the server. Log tool execution without leaking secrets.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "AI productivity agent with permissions and evaluation suite",
+    "interview": [
+      "Explain tool calling and safe execution and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 14,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "LangGraph optional",
+      "Node.js",
+      "TypeScript"
+    ],
+    "resources": [
+      {
+        "title": "Harkirat Singh — AI engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@harkirat1/playlists",
+        "note": "Practical tool-calling and agent projects."
+      },
+      {
+        "title": "OpenAI function calling guide",
+        "kind": "Docs",
+        "url": "https://developers.openai.com/api/docs/guides/function-calling/",
+        "note": "Model-proposed tools and server-side execution."
+      },
+      {
+        "title": "Promptfoo",
+        "kind": "Docs",
+        "url": "https://www.promptfoo.dev/docs/",
+        "note": "Quality, safety and regression tests."
+      }
+    ],
+    "assignment": "Build a planner/search/summariser workflow. Persist state and resume from a checkpoint. Add max-step, timeout and human-approval controls.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "AI productivity agent with permissions and evaluation suite",
+    "interview": [
+      "Explain agent workflows, state and memory and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 15,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "OpenAI API",
+      "Zod",
+      "Promptfoo"
+    ],
+    "resources": [
+      {
+        "title": "Harkirat Singh — AI engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@harkirat1/playlists",
+        "note": "Practical tool-calling and agent projects."
+      },
+      {
+        "title": "OpenAI function calling guide",
+        "kind": "Docs",
+        "url": "https://developers.openai.com/api/docs/guides/function-calling/",
+        "note": "Model-proposed tools and server-side execution."
+      },
+      {
+        "title": "Promptfoo",
+        "kind": "Docs",
+        "url": "https://www.promptfoo.dev/docs/",
+        "note": "Quality, safety and regression tests."
+      }
+    ],
+    "assignment": "Build an AI productivity agent that can search knowledge and create tasks. Require confirmation before write actions. Test tool failure, malformed output and interrupted execution.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "AI productivity agent with permissions and evaluation suite",
+    "interview": [
+      "Explain multi-step agents and guardrails and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 16,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "Promptfoo",
+      "Vitest",
+      "OpenTelemetry"
+    ],
+    "resources": [
+      {
+        "title": "Harkirat Singh — AI engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@harkirat1/playlists",
+        "note": "Practical tool-calling and agent projects."
+      },
+      {
+        "title": "OpenAI function calling guide",
+        "kind": "Docs",
+        "url": "https://developers.openai.com/api/docs/guides/function-calling/",
+        "note": "Model-proposed tools and server-side execution."
+      },
+      {
+        "title": "Promptfoo",
+        "kind": "Docs",
+        "url": "https://www.promptfoo.dev/docs/",
+        "note": "Quality, safety and regression tests."
+      }
+    ],
+    "assignment": "Create 20–30 representative evaluation cases. Measure retrieval relevance, groundedness, latency and cost. Add adversarial tests and a repeatable evaluation report.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "AI productivity agent with permissions and evaluation suite",
+    "interview": [
+      "Explain ai evaluation and reliability and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 17,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "Docker",
+      "Docker Compose"
+    ],
+    "resources": [
+      {
+        "title": "Fireship — DevOps and Docker playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@Fireship/playlists",
+        "note": "Short introductions to infrastructure and deployment."
+      },
+      {
+        "title": "TechWorld with Nana — DevOps playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@TechWorldwithNana/playlists",
+        "note": "Detailed Docker and CI/CD explanations."
+      },
+      {
+        "title": "OpenTelemetry",
+        "kind": "Docs",
+        "url": "https://opentelemetry.io/docs/",
+        "note": "Tracing, metrics and instrumentation."
+      }
+    ],
+    "assignment": "Containerise the Node.js API and worker. Create a Docker Compose development environment. Document environment variables, health checks and startup order.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "Containerised, tested and observable production-style services",
+    "interview": [
+      "Explain docker and containerisation and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 18,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "GitHub Actions",
+      "Vitest",
+      "Playwright"
+    ],
+    "resources": [
+      {
+        "title": "Fireship — DevOps and Docker playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@Fireship/playlists",
+        "note": "Short introductions to infrastructure and deployment."
+      },
+      {
+        "title": "TechWorld with Nana — DevOps playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@TechWorldwithNana/playlists",
+        "note": "Detailed Docker and CI/CD explanations."
+      },
+      {
+        "title": "OpenTelemetry",
+        "kind": "Docs",
+        "url": "https://opentelemetry.io/docs/",
+        "note": "Tracing, metrics and instrumentation."
+      }
+    ],
+    "assignment": "Add GitHub Actions for lint, tests and production build. Add API integration tests and Playwright happy/failure paths. Make the pipeline fail on regressions.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "Containerised, tested and observable production-style services",
+    "interview": [
+      "Explain ci/cd and automated testing and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 19,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "OpenTelemetry",
+      "Node.js"
+    ],
+    "resources": [
+      {
+        "title": "Fireship — DevOps and Docker playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@Fireship/playlists",
+        "note": "Short introductions to infrastructure and deployment."
+      },
+      {
+        "title": "TechWorld with Nana — DevOps playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@TechWorldwithNana/playlists",
+        "note": "Detailed Docker and CI/CD explanations."
+      },
+      {
+        "title": "OpenTelemetry",
+        "kind": "Docs",
+        "url": "https://opentelemetry.io/docs/",
+        "note": "Tracing, metrics and instrumentation."
+      }
+    ],
+    "assignment": "Add structured logs and correlation IDs. Trace a request across API, queue worker and database. Create a small dashboard or trace-based debugging guide.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "Containerised, tested and observable production-style services",
+    "interview": [
+      "Explain observability and production debugging and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 20,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "OWASP LLM Top 10",
+      "Promptfoo",
+      "Redis"
+    ],
+    "resources": [
+      {
+        "title": "Fireship — DevOps and Docker playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@Fireship/playlists",
+        "note": "Short introductions to infrastructure and deployment."
+      },
+      {
+        "title": "TechWorld with Nana — DevOps playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@TechWorldwithNana/playlists",
+        "note": "Detailed Docker and CI/CD explanations."
+      },
+      {
+        "title": "OpenTelemetry",
+        "kind": "Docs",
+        "url": "https://opentelemetry.io/docs/",
+        "note": "Tracing, metrics and instrumentation."
+      }
+    ],
+    "assignment": "Threat-model the RAG and agent workflows. Enforce least privilege, tenant filters and server-side authorisation. Add token budgets, rate limits, provider timeouts and a cost report.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "Containerised, tested and observable production-style services",
+    "interview": [
+      "Explain security, latency and cost controls and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 21,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "React",
+      "Node.js",
+      "TypeScript",
+      "PostgreSQL"
+    ],
+    "resources": [
+      {
+        "title": "Hussein Nasser — Backend Engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@hnasr/playlists",
+        "note": "Backend internals and engineering trade-offs."
+      },
+      {
+        "title": "Harkirat Singh — AI engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@harkirat1/playlists",
+        "note": "Practical RAG and agent implementation."
+      },
+      {
+        "title": "ByteByteGo — System Design playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@ByteByteGo/playlists",
+        "note": "Capstone architecture review."
+      }
+    ],
+    "assignment": "Define product requirements, SLOs and acceptance tests. Build React + TypeScript UI and Node.js API foundation. Implement PostgreSQL schema, authentication and team permissions.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "Deployed Enterprise AI Knowledge Assistant",
+    "interview": [
+      "Explain capstone foundation and architecture and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 22,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "BullMQ",
+      "pgvector",
+      "React",
+      "Node.js"
+    ],
+    "resources": [
+      {
+        "title": "Hussein Nasser — Backend Engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@hnasr/playlists",
+        "note": "Backend internals and engineering trade-offs."
+      },
+      {
+        "title": "Harkirat Singh — AI engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@harkirat1/playlists",
+        "note": "Practical RAG and agent implementation."
+      },
+      {
+        "title": "ByteByteGo — System Design playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@ByteByteGo/playlists",
+        "note": "Capstone architecture review."
+      }
+    ],
+    "assignment": "Implement upload, parsing, chunking and background ingestion. Add pgvector retrieval with tenant/document ACL filters. Build chat answers with source citations and evaluation cases.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "Deployed Enterprise AI Knowledge Assistant",
+    "interview": [
+      "Explain document ingestion and rag capstone and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 23,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "OpenAI API",
+      "Promptfoo",
+      "OpenTelemetry"
+    ],
+    "resources": [
+      {
+        "title": "Hussein Nasser — Backend Engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@hnasr/playlists",
+        "note": "Backend internals and engineering trade-offs."
+      },
+      {
+        "title": "Harkirat Singh — AI engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@harkirat1/playlists",
+        "note": "Practical RAG and agent implementation."
+      },
+      {
+        "title": "ByteByteGo — System Design playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@ByteByteGo/playlists",
+        "note": "Capstone architecture review."
+      }
+    ],
+    "assignment": "Add approved knowledge-search and task-management tools. Add evaluation, audit logs, feedback and AI cost monitoring. Test prompt injection, permission boundaries and provider failures.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "Deployed Enterprise AI Knowledge Assistant",
+    "interview": [
+      "Explain agent integration and production controls and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  },
+  {
+    "week": 24,
+    "hours": {
+      "learn": 1.5,
+      "build": 2,
+      "review": 0.5
+    },
+    "tools": [
+      "Docker",
+      "GitHub Actions",
+      "OpenTelemetry"
+    ],
+    "resources": [
+      {
+        "title": "Hussein Nasser — Backend Engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@hnasr/playlists",
+        "note": "Backend internals and engineering trade-offs."
+      },
+      {
+        "title": "Harkirat Singh — AI engineering playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@harkirat1/playlists",
+        "note": "Practical RAG and agent implementation."
+      },
+      {
+        "title": "ByteByteGo — System Design playlists",
+        "kind": "Playlist",
+        "url": "https://www.youtube.com/@ByteByteGo/playlists",
+        "note": "Capstone architecture review."
+      }
+    ],
+    "assignment": "Deploy the application with CI/CD and environment-managed secrets. Benchmark p50/p95 latency, error rate and estimated cost. Publish README, diagrams, ADRs, demo and a senior-level project walkthrough.",
+    "acceptance": [
+      "Implement the feature in a small, reviewable increment",
+      "Add tests or a reproducible measurement for important behaviour",
+      "Record one engineering trade-off and one failure mode",
+      "Update learning notes or README with evidence"
+    ],
+    "deliverable": "Deployed Enterprise AI Knowledge Assistant",
+    "interview": [
+      "Explain deploy, benchmark and present and its main engineering trade-offs.",
+      "How would you debug or scale this part of a production system?"
+    ]
+  }
 ];
-
 export const resourceLibrary: LearningResource[] = [
- video("Andrej Karpathy — Intro to Large Language Models","https://www.youtube.com/watch?v=zjkBMFhNj_g","Start here for LLM mental models."),
- video("Andrej Karpathy — Let's build GPT","https://www.youtube.com/watch?v=kCc8FmEb1nY","Deeper transformer implementation walkthrough."),
- video("3Blue1Brown — Attention in transformers","https://www.youtube.com/watch?v=eMlx5fFNoYc","Visual explanation of attention."),
- video("DeepLearning.AI — ChatGPT Prompt Engineering for Developers","https://www.youtube.com/watch?v=H4YK_7MAckk","Prompting foundations."),
- playlist("Corey Schafer — Python playlists","https://www.youtube.com/@coreyms/playlists","Python fundamentals and practical tutorials."),
- playlist("Full Stack Deep Learning","https://fullstackdeeplearning.com/course/","Production AI product lifecycle."),
- playlist("ByteByteGo — System Design","https://www.youtube.com/@ByteByteGo/playlists","Architecture and distributed systems."),
- playlist("NeetCode — Interview preparation","https://www.youtube.com/@NeetCode/playlists","DSA patterns and interview practice."),
- docs("OpenAI developer docs","https://developers.openai.com/api/docs","API, tools, structured outputs and evals."),
- docs("Vercel AI SDK","https://ai-sdk.dev/docs","TypeScript AI application development."),
- docs("LangGraph documentation","https://docs.langchain.com/oss/python/langgraph/overview","Stateful agent workflows."),
- docs("MCP documentation","https://modelcontextprotocol.io/docs/getting-started/intro","MCP concepts and implementation."),
- docs("pgvector","https://github.com/pgvector/pgvector","Vector similarity in PostgreSQL."),
- docs("Promptfoo","https://www.promptfoo.dev/docs/","Prompt testing and red teaming."),
- docs("Langfuse","https://langfuse.com/docs","Tracing, datasets and evaluation."),
- docs("Full Stack Deep Learning","https://fullstackdeeplearning.com/","End-to-end AI systems course.")
+  {
+    "title": "Hussein Nasser — Backend, database and networking playlists",
+    "kind": "Playlist",
+    "url": "https://www.youtube.com/@hnasr/playlists",
+    "note": "Primary channel for backend internals, HTTP/TCP, databases, PostgreSQL, caching and performance."
+  },
+  {
+    "title": "Gaurav Sen — System Design playlist",
+    "kind": "Playlist",
+    "url": "https://www.youtube.com/playlist?list=PLMCXHnjXnTnvo6alSjVkgxV-VH6EPyvoX",
+    "note": "System design fundamentals, distributed systems and architecture case studies."
+  },
+  {
+    "title": "Arpit Bhayani — Asli Engineering playlists",
+    "kind": "Playlist",
+    "url": "https://www.youtube.com/@AsliEngineering/playlists",
+    "note": "Backend engineering, databases, Redis and distributed systems."
+  },
+  {
+    "title": "Alex Xu / ByteByteGo — System Design playlists",
+    "kind": "Playlist",
+    "url": "https://www.youtube.com/@ByteByteGo/playlists",
+    "note": "Visual system design walkthroughs and architecture patterns."
+  },
+  {
+    "title": "Andrej Karpathy — Intro to Large Language Models",
+    "kind": "Video",
+    "url": "https://www.youtube.com/watch?v=zjkBMFhNj_g",
+    "note": "Start with tokens, training, inference and LLM mental models."
+  },
+  {
+    "title": "Andrej Karpathy — Let's build GPT",
+    "kind": "Video",
+    "url": "https://www.youtube.com/watch?v=kCc8FmEb1nY",
+    "note": "Deeper transformer and language-model implementation."
+  },
+  {
+    "title": "Andrej Karpathy — Neural Networks: Zero to Hero",
+    "kind": "Playlist",
+    "url": "https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ",
+    "note": "Selected lectures for neural-network and language-model fundamentals."
+  },
+  {
+    "title": "Harkirat Singh — Full-stack and AI engineering playlists",
+    "kind": "Playlist",
+    "url": "https://www.youtube.com/@harkirat1/playlists",
+    "note": "Practical full-stack projects, AI integrations, tool calling and agents."
+  },
+  {
+    "title": "Fireship — Developer tooling and architecture playlists",
+    "kind": "Playlist",
+    "url": "https://www.youtube.com/@Fireship/playlists",
+    "note": "Short introductions to Docker, cloud, infrastructure and developer tools."
+  },
+  {
+    "title": "TechWorld with Nana — DevOps playlists",
+    "kind": "Playlist",
+    "url": "https://www.youtube.com/@TechWorldwithNana/playlists",
+    "note": "Docker, Kubernetes, CI/CD and cloud infrastructure."
+  },
+  {
+    "title": "Akshay Saini — JavaScript playlists",
+    "kind": "Playlist",
+    "url": "https://www.youtube.com/@akshaymarch7/playlists",
+    "note": "Selective refreshers on JavaScript runtime, closures, promises and event loop."
+  },
+  {
+    "title": "Piyush Garg — Backend and full-stack playlists",
+    "kind": "Playlist",
+    "url": "https://www.youtube.com/@piyushgargdev/playlists",
+    "note": "Practical Node.js, backend and full-stack implementation."
+  },
+  {
+    "title": "Krish Naik — AI and machine learning playlists",
+    "kind": "Playlist",
+    "url": "https://www.youtube.com/@krishnaik06/playlists",
+    "note": "Optional supporting material for ML, embeddings and applied AI."
+  },
+  {
+    "title": "Node.js Learn",
+    "kind": "Docs",
+    "url": "https://nodejs.org/en/learn",
+    "note": "Event loop, asynchronous work, diagnostics and backend runtime."
+  },
+  {
+    "title": "PostgreSQL Documentation",
+    "kind": "Docs",
+    "url": "https://www.postgresql.org/docs/",
+    "note": "Schema design, transactions, indexes and query plans."
+  },
+  {
+    "title": "Redis Documentation",
+    "kind": "Docs",
+    "url": "https://redis.io/docs/latest/",
+    "note": "Caching, data structures and rate limiting."
+  },
+  {
+    "title": "BullMQ Documentation",
+    "kind": "Docs",
+    "url": "https://docs.bullmq.io/",
+    "note": "Background jobs and workers in Node.js."
+  },
+  {
+    "title": "OpenAI API documentation",
+    "kind": "Docs",
+    "url": "https://developers.openai.com/api/docs/",
+    "note": "Model APIs, structured outputs, streaming and tools."
+  },
+  {
+    "title": "OpenAI function calling guide",
+    "kind": "Docs",
+    "url": "https://developers.openai.com/api/docs/guides/function-calling/",
+    "note": "Typed tool calling and application-side execution."
+  },
+  {
+    "title": "OpenAI embeddings guide",
+    "kind": "Docs",
+    "url": "https://developers.openai.com/api/docs/guides/embeddings/",
+    "note": "Embedding generation and semantic search."
+  },
+  {
+    "title": "pgvector",
+    "kind": "Docs",
+    "url": "https://github.com/pgvector/pgvector",
+    "note": "Vector similarity search in PostgreSQL."
+  },
+  {
+    "title": "Promptfoo",
+    "kind": "Docs",
+    "url": "https://www.promptfoo.dev/docs/",
+    "note": "Prompt testing, evaluation and red teaming."
+  },
+  {
+    "title": "OpenTelemetry",
+    "kind": "Docs",
+    "url": "https://opentelemetry.io/docs/",
+    "note": "Traces, metrics and instrumentation."
+  },
+  {
+    "title": "Docker Get Started",
+    "kind": "Course",
+    "url": "https://docs.docker.com/get-started/",
+    "note": "Containers and local development."
+  },
+  {
+    "title": "GitHub Actions documentation",
+    "kind": "Docs",
+    "url": "https://docs.github.com/en/actions",
+    "note": "Continuous integration and delivery."
+  },
+  {
+    "title": "Vercel AI SDK",
+    "kind": "Docs",
+    "url": "https://ai-sdk.dev/docs",
+    "note": "TypeScript-first AI application patterns and streaming UI."
+  },
+  {
+    "title": "LangGraph documentation",
+    "kind": "Docs",
+    "url": "https://docs.langchain.com/oss/python/langgraph/overview",
+    "note": "Study stateful agent orchestration after learning raw tool-calling loops."
+  },
+  {
+    "title": "Full Stack Deep Learning",
+    "kind": "Course",
+    "url": "https://fullstackdeeplearning.com/course/",
+    "note": "End-to-end AI product lifecycle and production systems."
+  }
 ];
 
 export type InterviewQuestion = { category: string; question: string; strongAnswer: string };
@@ -89,6 +1271,7 @@ export const interviewQuestions: InterviewQuestion[] = [
 {category:"Senior engineering",question:"Describe a trade-off among quality, latency and cost.",strongAnswer:"Use a concrete benchmark, state constraints and options, quantify impact, explain decision and define how you would revisit it."}
 ];
 
+
 export const dsaProblems = [
 "Two Sum","Contains Duplicate","Valid Anagram","Group Anagrams","Top K Frequent Elements","Product of Array Except Self","Longest Consecutive Sequence","Valid Sudoku","Encode and Decode Strings","Longest Substring Without Repeating Characters",
 "Longest Repeating Character Replacement","Permutation in String","Minimum Window Substring","Sliding Window Maximum","Valid Parentheses","Min Stack","Evaluate Reverse Polish Notation","Daily Temperatures","Car Fleet","Largest Rectangle in Histogram",
@@ -99,19 +1282,21 @@ export const dsaProblems = [
 "House Robber","House Robber II","Longest Palindromic Substring","Palindromic Substrings","Coin Change","Maximum Product Subarray","Word Break","Longest Increasing Subsequence","Unique Paths","Jump Game"
 ];
 
+
 export const flagshipArchitecture = [
-"apps/web — React + TypeScript user interface",
-"apps/api — Node.js + TypeScript API gateway, auth and orchestration",
-"services/ai-service — Python + FastAPI model and retrieval service",
-"services/ingestion-worker — asynchronous parsing, chunking and embedding",
-"packages/shared-types — shared request/response contracts",
-"packages/prompts — versioned prompt templates",
-"ai/rag — chunking, retrieval, reranking and citations",
-"ai/agents — bounded workflows and tool policies",
-"ai/evaluation — datasets, metrics and regression runners",
-"mcp/knowledge-server — read-only MCP tools",
-"tests/unit, tests/integration, tests/e2e, tests/security",
-"evals/datasets and evals/results",
-"infrastructure/docker and infrastructure/deployment",
-"docs/architecture and docs/adr"
+  "apps/web — React + TypeScript user interface, chat and admin dashboard",
+  "apps/api — Node.js + TypeScript API, authentication, authorisation and AI orchestration",
+  "packages/shared-types — shared request/response contracts and Zod schemas",
+  "packages/llm-client — provider adapter, streaming, retries, timeouts and token accounting",
+  "packages/prompts — versioned prompt templates and structured output schemas",
+  "ai/rag — parsing, chunking, embeddings, retrieval, reranking and citations",
+  "ai/agents — bounded workflows, state, tool allowlists and approval policies",
+  "ai/evaluation — golden datasets, metrics, regression and red-team runners",
+  "workers/ingestion — BullMQ document ingestion, retries and dead-letter processing",
+  "storage — PostgreSQL + pgvector, Redis cache and queue backend",
+  "tests/unit, tests/integration, tests/e2e, tests/security",
+  "evals/datasets and evals/results",
+  "infrastructure/docker and infrastructure/deployment",
+  "docs/architecture, docs/adr, docs/api and docs/performance",
+  "Optional services/python-ai — Python only when a model or data workload benefits from a separate service"
 ];

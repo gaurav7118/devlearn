@@ -2,32 +2,41 @@
 
 ## Purpose
 
-DevLearn is a static React learning workspace. It does not call an LLM or require a server. It organizes a personal curriculum and stores progress locally in the browser.
+DevLearn is a static React + TypeScript + Vite learning workspace. The roadmap and reference content are version-controlled in the repository; the app itself does not call an LLM.
 
-## Application flow
+## Application structure
 
-- `src/App.tsx` owns navigation, view composition and user interaction.
-- `src/data/learningPlan.ts` is the single structured content source for weekly details, learning resources, interview prompts, DSA problems and the flagship project architecture.
-- `localStorage` stores editable state: weekly task completion, notes, projects, time goal, weekly review and DSA completion.
+- `src/App.tsx` owns navigation, rendering, interaction and progress state.
+- `src/data/learningPlan.ts` is the single structured source for the six-phase 24-week curriculum, creator/resource library, interview prompts, DSA list and capstone architecture.
+- The mobile navigation keeps Home, Roadmap, Notes and Projects visible; secondary sections remain available under More.
+- Curriculum detail is rendered from data rather than hard-coded into page JSX.
+
+## Curriculum phases
+
+1. Weeks 1–4: Backend engineering depth.
+2. Weeks 5–8: System design and architecture.
+3. Weeks 9–12: AI engineering fundamentals.
+4. Weeks 13–16: Advanced AI engineering and agents.
+5. Weeks 17–20: Production-grade engineering.
+6. Weeks 21–24: Senior Engineer capstone.
+
+The target study commitment is 3–5 hours/week, with a four-hour suggested schedule: 45m video learning, 45m documentation/notes, 60m coding, 60m project work and 30m review.
+
+## Data persistence and migration
+
+- Browser localStorage is the immediate local copy.
+- When Google authentication is configured and a user signs in, progress is synced to that user's row in Supabase `public.user_progress`.
+- Existing storage keys are retained: `devlearn-weeks`, `devlearn-notes`, `devlearn-projects`, `devlearn-goal`, `devlearn-review` and `devlearn-dsa-done`.
+- Roadmap content refreshes from the version-controlled curriculum on load. Completion flags migrate by stable week/task IDs, so content can evolve without clearing completed tasks.
+- Starter project descriptions/stacks refresh by stable project IDs while preserving each project's status; user-created projects and notes remain intact.
 - JSON export provides a portable backup.
-- GitHub Actions builds the Vite application and deploys `dist/` to GitHub Pages.
 
-## Content boundaries
+## Security boundaries
 
-Keep curriculum content in `src/data/learningPlan.ts`. Keep rendering and interaction in components. Avoid adding long arrays of learning content directly inside JSX.
+- DevLearn is a public static website. Never place model-provider API keys, Google OAuth client secrets or Supabase service-role keys in frontend code.
+- Supabase browser access must remain protected by Row Level Security so each authenticated user can access only their own progress row.
+- Any future LLM-backed functionality must call a server-side service; do not put provider credentials in this static frontend.
 
-## Data persistence
+## Deployment
 
-Keys currently used:
-- `devlearn-weeks`
-- `devlearn-notes`
-- `devlearn-projects`
-- `devlearn-goal`
-- `devlearn-review`
-- `devlearn-dsa-done`
-
-This is browser-local storage, not cloud sync. Export backups before clearing browser data or changing devices.
-
-## Future production extension
-
-If DevLearn itself later needs accounts and cross-device sync, introduce an authenticated API and database migration. Do not put provider API keys in this static frontend. Any LLM-backed features should call a server-side service.
+GitHub Actions builds the Vite app and deploys the `dist/` directory to GitHub Pages. The Vite base path is `/devlearn/`.
