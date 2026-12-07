@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { unifiedWeeks, unifiedWeeklyDetails, unifiedResourceLibrary, unifiedInterviewQuestions, dsaProblems, flagshipArchitecture, unifiedPhaseLabel, curriculumPhases } from "../data/unifiedCurriculum";
@@ -7,6 +6,7 @@ import { projectGuides } from "../data/projectGuides";
 import DashboardPage from "../components/DashboardPage";
 import WorkspaceNavigation from "../components/WorkspaceNavigation";
 import WorkspaceModal from "../components/WorkspaceModal";
+import { useWorkspaceNavigation } from "../hooks/useWorkspaceNavigation";
 import PageIntro from "../components/PageIntro";
 import type { Week, Note, Project, GoalPlan, ProgressSnapshot } from "../types";
 import { starterNotes, starterProjects } from "../data/seedData";
@@ -18,13 +18,13 @@ import { ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown,
 
 const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"roadmap",label:"Roadmap",icon:GraduationCap},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban},{id:"resources",label:"Resources",icon:FileText},{id:"interview",label:"Interview prep",icon:BrainCircuit},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
 export default function DevLearnWorkspace() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const routePage = location.pathname.split("/").filter(Boolean).join("/");
-  const validPages = new Set(["", "overview", "roadmap", "knowledge", "projects", "resources", "interview", "review", "settings"]);
-  const page = routePage || "overview";
-  const setPage = (next: string) => navigate(next === "overview" ? "/" : `/${next}`);
-  const [mobileMoreOpen,setMobileMoreOpen]=useState(false);
+  const {
+    page,
+    setPage,
+    goToPage,
+    mobileMoreOpen,
+    setMobileMoreOpen,
+  } = useWorkspaceNavigation();
   const [weeks,setWeeks]=useState<Week[]>(()=>loadWeeks("devlearn-weeks-unified-v1", unifiedWeeks));
   const [notes,setNotes]=useState<Note[]>(()=>loadValue("devlearn-notes",starterNotes));
   const [projects,setProjects]=useState<Project[]>(()=>loadProjects());
@@ -114,9 +114,6 @@ export default function DevLearnWorkspace() {
   const addNote=()=>{if(!noteTitle.trim())return;setNotes(p=>[{id:crypto.randomUUID(),title:noteTitle.trim(),body:noteBody.trim(),category:noteCategory,date:new Date().toLocaleDateString()},...p]);setNoteTitle("");setNoteBody("");setModal(null);notify("Knowledge note saved");};
   const addProject=()=>{if(!projectName.trim())return;setProjects(p=>[...p,{id:crypto.randomUUID(),name:projectName.trim(),description:projectDescription.trim(),stack:projectStack.trim(),status:"Planned"}]);setProjectName("");setProjectDescription("");setProjectStack("");setModal(null);notify("Project added");};
   const setProjectStatus=(id:string,status:string)=>setProjects(p=>p.map(x=>x.id===id?{...x,status}:x));
-  useEffect(() => { if (!validPages.has(routePage)) navigate("/", { replace: true }); }, [routePage, navigate]);
-  const pageTitle=nav.find(n=>n.id===page)?.label??"Overview";
-  const goToPage=(next:string)=>{setPage(next);setMobileMoreOpen(false);};
   const nextTasks=weeks.flatMap(w=>w.tasks.filter(t=>!t.done).map(t=>({...t,week:w.week}))).slice(0,4);
   const weekLabel=(n:number)=>unifiedPhaseLabel(n);
   return <div className="app-shell">
