@@ -6,7 +6,7 @@ import type { GoalPlan, Project, Week } from "../types";
 
 type Props = {
   dailyQuote: { quote: string; author: string };
-  refreshQuote: () => void;
+  refreshQuote: (force?: boolean) => void;
   progress: number;
   completed: number;
   allTasks: { id: string; title: string; done: boolean }[];
