@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import { weeklyDetails, resourceLibrary, interviewQuestions, dsaProblems, flagshipArchitecture } from "./data/learningPlan";
+import { weeklyStudyGuide } from "./data/weeklyStudyGuide";
 import { Activity, ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, ChevronLeft, CircleHelp, Cloud, Code2, Download, ExternalLink, FileText, FolderKanban, Gauge, Github, GraduationCap, Home, LayoutDashboard, Lightbulb, ListChecks, LogOut, Menu, Plus, Search, Settings, Target, Trash2, Trophy, X } from "lucide-react";
 
 type Task = { id: string; title: string; done: boolean };
@@ -774,6 +775,12 @@ export default function App() {
               <b>Definition of done</b><ul>{detail.acceptance.map((x,i)=><li key={i}>{x}</li>)}</ul>
               <b>Expected deliverable</b><p>{detail.deliverable}</p>
             </section>
+            {(() => { const guide=weeklyStudyGuide.find(x=>x.week===current.week); if(!guide)return null; return <section className="panel" style={{padding:18}}>
+              <div className="panel-head"><div><span className="eyebrow">CURATED STUDY GUIDE</span><h3 style={{marginTop:5}}>What to study this week</h3><p>{guide.objective}</p></div><span className="category-tag">{guide.estimatedTime}</span></div>
+              <b>Recommended order</b><ol style={{paddingLeft:20,lineHeight:1.7,marginTop:8}}>{guide.watchOrder.map((x,i)=><li key={i}>{x}</li>)}</ol>
+              <div style={{display:"grid",gap:10,marginTop:12}}>{guide.links.map((link,i)=><a key={i} href={link.url} target="_blank" rel="noreferrer" className="resource-card" style={{padding:12}}><div className="resource-content"><div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}><span className="category-tag">{link.kind}</span><small>{link.duration}</small></div><h3>{link.title}</h3><p>{link.note}</p></div><ExternalLink size={15}/></a>)}</div>
+              <div className="focus-box" style={{marginTop:14}}><Check size={17}/><div><b>Evidence to produce</b><span>{guide.proof}</span></div></div>
+            </section>; })()}
             <section className="panel" style={{padding:18}}>
               <h3 style={{marginTop:0}}>Videos, playlists and documentation</h3>
               <div style={{display:"grid",gap:10}}>{detail.resources.map((r,i)=><a key={i} href={r.url} target="_blank" rel="noreferrer" className="resource-card" style={{padding:12}}><div className="resource-content"><span className="category-tag">{r.kind}</span><h3>{r.title}</h3><p>{r.note}</p></div><ExternalLink size={15}/></a>)}</div>
