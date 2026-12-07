@@ -82,7 +82,7 @@ export function mergeProgress(local: ProgressSnapshot, cloud: ProgressSnapshot):
     notes: mergeById(local.notes, cloud.notes),
     projects: mergeById(local.projects, cloud.projects),
     goal: local.goal || cloud.goal || "4 hours",
-    goalPlan: local.goalPlan || cloud.goalPlan || defaultGoalPlan(),
+    goalPlan: local.goalPlan?.started ? local.goalPlan : cloud.goalPlan?.started ? cloud.goalPlan : defaultGoalPlan(),
     review: {
       wins: local.review.wins || cloud.review.wins || "",
       blockers: local.review.blockers || cloud.review.blockers || "",
