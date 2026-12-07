@@ -11,6 +11,7 @@ const args = [
   "src/lib/progressStorage.ts",
   "src/lib/date.ts",
   "src/lib/workspaceActions.ts",
+  "src/lib/authActions.ts",
   "src/types.ts",
   "src/data/unifiedCurriculum.ts",
   "src/data/seedData.ts",
