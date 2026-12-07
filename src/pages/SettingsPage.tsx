@@ -42,19 +42,25 @@ export default function SettingsPage(props: SettingsPageProps) {
       </section>
       <section className="panel settings-card">
         <div className="settings-symbol"><Target size={20}/></div><h3>Learning schedule</h3>
-        <p>Choose when you actually begin. DevLearn calculates the estimated finish date from the 24-week curriculum. You can change or clear the start date at any time; completed tasks are kept.</p>
+        <p>Select a date, then confirm when you're ready to begin. Choosing a date alone does not start the 24-week schedule.</p>
         <div className="goal-date-fields">
-          <label>Start date
-            <input type="date" value={goalPlan.startDate} onChange={event=>setGoalPlan(createGoalPlan(event.target.value))}/>
+          <label>Planned start date
+            <input type="date" value={goalPlan.startDate} onChange={event => setGoalPlan(createGoalPlan(event.target.value, false))}/>
           </label>
           <label>Estimated end date
-            <input type="text" value={goalPlan.targetDate ? formatDate(goalPlan.targetDate) : "Set a start date first"} readOnly aria-label="Estimated end date"/>
+            <input type="text" value={goalPlan.started && goalPlan.targetDate ? formatDate(goalPlan.targetDate) : "Available after you start"} readOnly aria-label="Estimated end date"/>
           </label>
         </div>
+        {goalPlan.startDate && !goalPlan.started && (
+          <button className="primary-btn schedule-start-btn" onClick={() => setGoalPlan(createGoalPlan(goalPlan.startDate, true))}>Confirm start date</button>
+        )}
+        {goalPlan.started && (
+          <button className="secondary-btn schedule-start-btn" onClick={() => setGoalPlan(createGoalPlan("", false))}>Reset learning schedule</button>
+        )}
         <div className="setting-note">
-          {goalPlan.startDate
-            ? `24 weeks · ${completedWeeks} curriculum weeks completed · ${weeksBehind} week(s) behind planned pace · projected finish ${projectedDate}.`
-            : "Not started yet. Set your start date when you're ready; your 24-week timeline will begin then."}
+          {goalPlan.started
+            ? `Schedule started · 24 weeks · ${completedWeeks} curriculum weeks completed · ${weeksBehind} week(s) behind planned pace · projected finish ${projectedDate}.`
+            : "Not started. Your timeline and estimated finish date will appear only after you confirm your start date."}
         </div>
       </section>
       <section className="panel settings-card">
