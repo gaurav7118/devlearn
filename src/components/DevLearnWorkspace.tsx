@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { supabase } from "../lib/supabase";
 import { unifiedWeeks, unifiedWeeklyDetails, unifiedResourceLibrary, unifiedInterviewQuestions, dsaProblems, flagshipArchitecture, unifiedPhaseLabel, curriculumPhases } from "../data/unifiedCurriculum";
 import { projectGuides } from "../data/projectGuides";
 import DashboardPage from "../components/DashboardPage";
@@ -55,23 +56,7 @@ export default function DevLearnWorkspace() {
   const addNote=()=>{if(!noteTitle.trim())return;setNotes(p=>[{id:crypto.randomUUID(),title:noteTitle.trim(),body:noteBody.trim(),category:noteCategory,date:new Date().toLocaleDateString()},...p]);setNoteTitle("");setNoteBody("");setModal(null);notify("Knowledge note saved");};
   const addProject=()=>{if(!projectName.trim())return;setProjects(p=>[...p,{id:crypto.randomUUID(),name:projectName.trim(),description:projectDescription.trim(),stack:projectStack.trim(),status:"Planned"}]);setProjectName("");setProjectDescription("");setProjectStack("");setModal(null);notify("Project added");};
   const { dailyQuote, refreshQuote } = useDailyQuote();
-  const current=weeks.find(w=>w.week===activeWeek)!;
-  const filteredNotes=notes.filter(n=>(n.title+" "+n.body+" "+n.category).toLowerCase().includes(search.toLowerCase()));
-  const weekProgress=(w:Week)=>Math.round(w.tasks.filter(t=>t.done).length/w.tasks.length*100);
-  const goToWeek=(week:number)=>setActiveWeek(Math.min(24,Math.max(1,week)));
-  const exportData=()=>{const data={curriculumVersion:1,weeks,notes,projects,goal,goalPlan,review,dsaDone,exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearn-backup.json";a.click();URL.revokeObjectURL(url);};
-  const notify=(msg:string)=>{setToast(msg);window.setTimeout(()=>setToast(""),2400);};
-  const signInWithGoogle=async()=>{
-    const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+import.meta.env.BASE_URL}});
-    if(error)notify("Google sign-in failed: "+error.message);
-  };
-  const signOut=async()=>{
-    const {error}=await supabase.auth.signOut();
-    if(error)notify("Sign-out failed: "+error.message);
-    else notify("Signed out. Your local copy is still available.");
-  };
-  const addNote=()=>{if(!noteTitle.trim())return;setNotes(p=>[{id:crypto.randomUUID(),title:noteTitle.trim(),body:noteBody.trim(),category:noteCategory,date:new Date().toLocaleDateString()},...p]);setNoteTitle("");setNoteBody("");setModal(null);notify("Knowledge note saved");};
-  const addProject=()=>{if(!projectName.trim())return;setProjects(p=>[...p,{id:crypto.randomUUID(),name:projectName.trim(),description:projectDescription.trim(),stack:projectStack.trim(),status:"Planned"}]);setProjectName("");setProjectDescription("");setProjectStack("");setModal(null);notify("Project added");};
+  const current=weeks.find((week)=>week.week===activeWeek) ?? weeks[0];
   const pageTitle = nav.find((item) => item.id === page)?.label ?? "Overview";
   const weekLabel=(n:number)=>unifiedPhaseLabel(n);
   return <div className="app-shell">
