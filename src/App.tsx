@@ -43,12 +43,41 @@ export default function App() {
     setGoalPlan(data.goalPlan ?? defaultGoalPlan()); setReview(data.review); setDsaDone(data.dsaDone);
     persistProgress(data);
   };
-  useEffect(()=>{
-    let active=true;
-    supabase.auth.getSession().then(({data})=>{if(active){setSession(data.session);setAuthLoading(false);}});
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{setSession(next);setAuthLoading(false);});  const progressSnapshot: ProgressSnapshot = { weeks, notes, projects, goal, goalPlan, review, dsaDone };
-  const { syncStatus, syncMessage } = useCloudProgressSync(session, progressSnapshot, applyProgress);
-ession?.user.id,weeks,notes,projects,goal,goalPlan,review,dsaDone]);
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (active) {
+        setSession(data.session);
+        setAuthLoading(false);
+      }
+    });
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setAuthLoading(false);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const progressSnapshot: ProgressSnapshot = {
+    weeks,
+    notes,
+    projects,
+    goal,
+    goalPlan,
+    review,
+    dsaDone,
+  };
+  const { syncStatus, syncMessage } = useCloudProgressSync(
+    session,
+    progressSnapshot,
+    applyProgress,
+  );
   useEffect(()=>{localStorage.setItem("devlearn-weeks-unified-v1",JSON.stringify(weeks));},[weeks]);
   useEffect(()=>{localStorage.setItem("devlearn-notes",JSON.stringify(notes));},[notes]);
   useEffect(()=>{localStorage.setItem("devlearn-projects",JSON.stringify(projects));},[projects]);
