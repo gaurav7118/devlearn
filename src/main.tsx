@@ -9,9 +9,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   </React.StrictMode>
 );
 
-// Register the service worker only in production. The app's learning data
-// remains in localStorage and is not modified by the PWA cache.
-if ("serviceWorker" in navigator && import.meta.env?.PROD) {
+// Register the service worker on the published GitHub Pages site only.
+// Learning progress remains in localStorage and is not changed by the PWA cache.
+if ("serviceWorker" in navigator && window.location.hostname !== "localhost") {
   window.addEventListener("load", () => {
     navigator.serviceWorker
       .register("/devlearn/sw.js", { scope: "/devlearn/" })
