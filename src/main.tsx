@@ -11,12 +11,10 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
 
 // Register the service worker only in production. The app's learning data
 // remains in localStorage and is not modified by the PWA cache.
-if ("serviceWorker" in navigator && import.meta.env.PROD) {
+if ("serviceWorker" in navigator && import.meta.env?.PROD) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-      .register(`${import.meta.env.BASE_URL}sw.js`, {
-        scope: import.meta.env.BASE_URL,
-      })
+      .register("/devlearn/sw.js", { scope: "/devlearn/" })
       .catch((error) => {
         console.error("DevLearn service worker registration failed:", error);
       });
