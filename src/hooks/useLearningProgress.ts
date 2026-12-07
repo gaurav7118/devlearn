@@ -6,6 +6,7 @@ import { starterNotes, starterProjects } from "../data/seedData";
 import { createGoalPlan, defaultGoalPlan, todayKey } from "../lib/date";
 import { loadValue, loadWeeks, loadProjects, persistProgress, safeSetValue } from "../lib/progressStorage";
 import { useCloudProgressSync } from "./useCloudProgressSync";
+import { toggleWeekTask } from "../lib/workspaceActions";
 import type { GoalPlan, Note, Project, ProgressSnapshot, Week } from "../types";
 
 const EMPTY_REVIEW = { wins: "", blockers: "", next: "" };
@@ -86,10 +87,7 @@ export function useLearningProgress() {
     return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   }, [goalPlan.targetDate, weeksBehind]);
   const nextTasks = useMemo(() => weeks.flatMap((week) => week.tasks.filter((task) => !task.done).map((task) => ({ ...task, week: week.week }))).slice(0, 4), [weeks]);
-  const toggleTask = (weekNumber: number, taskId: string) => setWeeks((current) => {
-    const { toggleWeekTask } = requireWorkspaceActions;
-    return toggleWeekTask(current, weekNumber, taskId);
-  });
+  const toggleTask = (weekNumber: number, taskId: string) => setWeeks((current) => toggleWeekTask(current, weekNumber, taskId));
   const setProjectStatus = (id: string, status: string) => setProjects((current) => current.map((project) => project.id === id ? { ...project, status } : project));
 
   return {
