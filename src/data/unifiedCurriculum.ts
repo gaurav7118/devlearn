@@ -1,5 +1,5 @@
-import { weeklyDetails, resourceLibrary, interviewQuestions, dsaProblems, flagshipArchitecture } from "./learningPlan";
-import { originalWeeklyDetails, originalResourceLibrary, originalInterviewQuestions } from "./originalRoadmap";
+import { weeklyDetails, resourceLibrary, interviewQuestions, dsaProblems as seniorDsaProblems, flagshipArchitecture as seniorFlagshipArchitecture } from "./learningPlan";
+import { originalWeeklyDetails, originalResourceLibrary, originalInterviewQuestions, originalDsaProblems, originalFlagshipArchitecture } from "./originalRoadmap";
 
 export const curriculumPhases = [
   { phase: 1, name: "Programming foundations", weeks: "1–2" },
@@ -58,5 +58,6 @@ export const unifiedWeeklyDetails = sequence.map((item,index) => {
 });
 export const unifiedResourceLibrary = [...resourceLibrary,...originalResourceLibrary].filter((item,index,all)=>all.findIndex(x=>x.url===item.url)===index);
 export const unifiedInterviewQuestions = [...interviewQuestions,...originalInterviewQuestions].filter((item,index,all)=>all.findIndex(x=>x.category===item.category&&x.question===item.question)===index);
-export { dsaProblems, flagshipArchitecture };
+export const dsaProblems = [...new Set([...seniorDsaProblems, ...originalDsaProblems])];
+export const flagshipArchitecture = [...new Set([...seniorFlagshipArchitecture, ...originalFlagshipArchitecture])];
 export const unifiedPhaseLabel = (week:number) => week<=2?"Programming foundations":week<=6?"Backend engineering":week<=10?"LLM foundations and integration":week<=14?"Retrieval and knowledge systems":week<=18?"Agents, architecture and product engineering": "Evaluation, operations and capstone";
