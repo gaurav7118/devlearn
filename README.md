@@ -11,11 +11,12 @@ A local-first, six-month learning workspace for a senior full-stack engineer (7 
 - **Portfolio tracker:** Enterprise Knowledge Assistant, AI Product Feature and GitHub Engineering Agent.
 - **Architecture blueprint:** recommended TypeScript + Python monorepo layout and production artefacts.
 - **Knowledge base and weekly review:** personal notes, progress, blockers and next-week priority.
-- **Local-first persistence:** progress is stored in browser localStorage. Export a JSON backup from the app regularly.
+- **Local-first + cloud sync:** progress stays cached in browser localStorage and syncs to a private Supabase row after Google sign-in. Export a JSON backup from the app regularly.
+- **Cross-device sync:** sign in with the same Google account on your laptop and iPhone. Changes sync automatically after edits and when the app returns online or to the foreground.
 
 ## Tech stack
 
-React 18 + TypeScript + Vite, Lucide React, browser localStorage, GitHub Actions and GitHub Pages.
+React 18 + TypeScript + Vite, Supabase JS/Auth/Postgres with Row Level Security, browser localStorage, GitHub Actions and GitHub Pages.
 
 ## Run locally
 
@@ -37,7 +38,8 @@ npm run preview
 src/
   data/
     learningPlan.ts       # 24-week curriculum, resources, interview bank, DSA and architecture
-  App.tsx                 # application shell and feature views
+  App.tsx                 # application shell, auth and cloud sync
+  lib/supabase.ts         # Supabase client (publishable key only)
   styles.css              # visual system
 docs/
   architecture/README.md  # system overview and data flow
@@ -55,7 +57,23 @@ docs/
 5. Push the deliverable to GitHub and capture important decisions in an ADR.
 6. Use **Interview prep** to work through the 30 questions and weekly prompts.
 7. Use the DSA tracker for one or two problems per week.
-8. Export a JSON backup periodically. localStorage is browser/device-specific and does not sync across devices.
+8. Sign in with Google from the top bar to enable cloud sync across devices.
+9. Export a JSON backup periodically as an additional safety net.
+
+## Enable Google sign-in and cloud sync
+
+The Supabase project and `public.user_progress` table are provisioned. Row Level Security restricts each authenticated user to their own row.
+
+1. In Google Cloud Console, create an OAuth Client ID with application type **Web application**.
+2. Add this **Authorized JavaScript origin**: `https://gaurav7118.github.io`
+3. Add this **Authorized redirect URI**: `https://iwwrftwpwqberwgshhku.supabase.co/auth/v1/callback`
+4. In Supabase Dashboard → Authentication → Providers → Google, enable Google and paste the Google Client ID and Client Secret.
+5. In Supabase Dashboard → Authentication → URL Configuration, set Site URL to `https://gaurav7118.github.io/devlearn/` and add `https://gaurav7118.github.io/devlearn/**` to Redirect URLs.
+6. Save the settings. Open the deployed site and choose **Sign in to sync**. Repeat on each device using the same Google account.
+
+The Supabase URL and publishable key in `src/lib/supabase.ts` are intended for browser use. Never add a `service_role` key or Google Client Secret to the repository. Keep RLS enabled.
+
+The first successful sign-in merges the existing browser data with the cloud copy and uploads the result. The app continues to use local storage while offline; it syncs again when the connection returns or the app is brought back to the foreground.
 
 ## Learning strategy
 
