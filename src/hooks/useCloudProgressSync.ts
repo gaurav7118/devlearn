@@ -122,7 +122,7 @@ export function useCloudProgressSync(
     }, 900);
 
     return () => window.clearTimeout(syncTimerRef.current);
-  }, [snapshot, session?.user.id]);
+  }, [snapshot.weeks, snapshot.notes, snapshot.projects, snapshot.goal, snapshot.goalPlan, snapshot.review, snapshot.dsaDone, session?.user.id]);
 
   useEffect(() => {
     const userId = session?.user.id;
