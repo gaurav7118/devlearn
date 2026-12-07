@@ -142,3 +142,54 @@ pre { overflow-x: auto; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* Mobile-first simplified experience */
+.mobile-bottom-nav,.mobile-home,.mobile-more-sheet,.mobile-more-backdrop{display:none}
+@media(max-width:760px){
+  .sidebar{display:none}
+  .mobile-bottom-nav{
+    display:flex;position:fixed;z-index:40;inset:auto 0 0;align-items:stretch;justify-content:space-around;
+    padding:7px 8px calc(7px + env(safe-area-inset-bottom));min-height:66px;
+    background:rgba(12,17,32,.98);border-top:1px solid #303952;backdrop-filter:blur(18px);
+  }
+  .mobile-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    border:0;border-radius:10px;background:transparent;color:#8490a8;font-size:10px;font-weight:600;min-width:0}
+  .mobile-nav-item.active{color:#c2b2ff;background:#252044}
+  .mobile-nav-item svg{width:20px;height:20px}
+  .main{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+  .desktop-overview{display:none}
+  .mobile-home{display:grid;gap:14px}
+  .mobile-greeting{padding:4px 2px 2px}
+  .mobile-greeting>span,.mobile-card-top{font-size:10px;letter-spacing:.8px;color:#9b8be8;font-weight:800}
+  .mobile-greeting h1{font:700 clamp(25px,7vw,31px) Manrope;margin:9px 0 6px;line-height:1.15;color:#f0f2fa}
+  .mobile-greeting p{font-size:12px;line-height:1.55;color:#929db4;margin:0;max-width:330px}
+  .mobile-current-card,.mobile-progress-card,.mobile-tasks{background:#121a2c;border:1px solid #28334b;border-radius:15px;padding:17px}
+  .mobile-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .mobile-card-top span:last-child,.mobile-card-top strong{color:#a99aff;letter-spacing:0}
+  .mobile-current-card h2{font:700 19px/1.35 Manrope;color:#f0f2fa;margin:16px 0 7px}
+  .mobile-current-card p,.mobile-progress-card p{font-size:11px;line-height:1.5;color:#8d99b0;margin:0 0 15px}
+  .mobile-current-card .primary-btn{width:100%;min-height:45px;margin-top:5px}
+  .mobile-progress-card .progress-track{height:8px;margin:14px 0 9px}
+  .mobile-progress-card p{margin:0}
+  .mobile-tasks{padding:16px}
+  .mobile-tasks .panel-head{align-items:center;margin-bottom:7px}
+  .mobile-tasks .panel-head h3{font-size:14px}
+  .mobile-tasks .panel-head p{font-size:10px}
+  .mobile-next-task{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:transparent;border:0;border-top:1px solid #263149;padding:14px 0;color:#dce1ee}
+  .mobile-next-task>span:nth-child(2){flex:1;min-width:0}
+  .mobile-next-task b,.mobile-next-task small{display:block}
+  .mobile-next-task b{font-size:11px;font-weight:500;line-height:1.45}
+  .mobile-next-task small{font-size:10px;color:#8490a8;margin-top:4px}
+  .mobile-more-backdrop{display:block;position:fixed;inset:0;z-index:44;background:#030712a8;border:0}
+  .mobile-more-sheet{display:block;position:fixed;z-index:45;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));
+    max-height:min(65dvh,520px);overflow:auto;padding:14px;background:#172137;border:1px solid #39445e;border-radius:16px;box-shadow:0 20px 60px #0009}
+  .mobile-more-heading{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 10px;color:#f0f2fa;font-size:14px}
+  .mobile-more-link{width:100%;display:flex;align-items:center;gap:12px;padding:13px 8px;background:transparent;border:0;border-top:1px solid #2b3650;color:#dce1ee;text-align:left;font-size:12px}
+  .mobile-more-link span{flex:1}
+  .mobile-more-link>svg:first-child{color:#a99aff}
+  .mobile-more-link>svg:last-child{color:#78849c}
+  .content{padding-top:20px}
+  .topbar .crumb{font-size:11px}
+  .top-actions .week-pill{display:none}
+}
