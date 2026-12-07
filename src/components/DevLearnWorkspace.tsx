@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { unifiedWeeks, unifiedWeeklyDetails, unifiedResourceLibrary, unifiedInterviewQuestions, dsaProblems, flagshipArchitecture, unifiedPhaseLabel, curriculumPhases } from "../data/unifiedCurriculum";
 import { projectGuides } from "../data/projectGuides";
 import DashboardPage from "../components/DashboardPage";
+import WorkspaceNavigation from "../components/WorkspaceNavigation";
+import WorkspaceModal from "../components/WorkspaceModal";
+import { useWorkspaceNavigation } from "../hooks/useWorkspaceNavigation";
 import PageIntro from "../components/PageIntro";
 import type { Week, Note, Project, GoalPlan, ProgressSnapshot } from "../types";
 import { starterNotes, starterProjects } from "../data/seedData";
@@ -16,13 +18,13 @@ import { ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown,
 
 const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"roadmap",label:"Roadmap",icon:GraduationCap},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban},{id:"resources",label:"Resources",icon:FileText},{id:"interview",label:"Interview prep",icon:BrainCircuit},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
 export default function DevLearnWorkspace() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const routePage = location.pathname.split("/").filter(Boolean).join("/");
-  const validPages = new Set(["", "overview", "roadmap", "knowledge", "projects", "resources", "interview", "review", "settings"]);
-  const page = routePage || "overview";
-  const setPage = (next: string) => navigate(next === "overview" ? "/" : `/${next}`);
-  const [mobileMoreOpen,setMobileMoreOpen]=useState(false);
+  const {
+    page,
+    setPage,
+    goToPage,
+    mobileMoreOpen,
+    setMobileMoreOpen,
+  } = useWorkspaceNavigation();
   const [weeks,setWeeks]=useState<Week[]>(()=>loadWeeks("devlearn-weeks-unified-v1", unifiedWeeks));
   const [notes,setNotes]=useState<Note[]>(()=>loadValue("devlearn-notes",starterNotes));
   const [projects,setProjects]=useState<Project[]>(()=>loadProjects());
@@ -112,19 +114,11 @@ export default function DevLearnWorkspace() {
   const addNote=()=>{if(!noteTitle.trim())return;setNotes(p=>[{id:crypto.randomUUID(),title:noteTitle.trim(),body:noteBody.trim(),category:noteCategory,date:new Date().toLocaleDateString()},...p]);setNoteTitle("");setNoteBody("");setModal(null);notify("Knowledge note saved");};
   const addProject=()=>{if(!projectName.trim())return;setProjects(p=>[...p,{id:crypto.randomUUID(),name:projectName.trim(),description:projectDescription.trim(),stack:projectStack.trim(),status:"Planned"}]);setProjectName("");setProjectDescription("");setProjectStack("");setModal(null);notify("Project added");};
   const setProjectStatus=(id:string,status:string)=>setProjects(p=>p.map(x=>x.id===id?{...x,status}:x));
-  useEffect(() => { if (!validPages.has(routePage)) navigate("/", { replace: true }); }, [routePage, navigate]);
-  const pageTitle=nav.find(n=>n.id===page)?.label??"Overview";
-  const goToPage=(next:string)=>{setPage(next);setMobileMoreOpen(false);};
-  const primaryMobileNav=[{id:"overview",label:"Home",icon:Home},{id:"roadmap",label:"Roadmap",icon:GraduationCap},{id:"projects",label:"Projects",icon:FolderKanban}];
-  const secondaryMobileNav=nav.filter(n=>!primaryMobileNav.some(p=>p.id===n.id));
   const nextTasks=weeks.flatMap(w=>w.tasks.filter(t=>!t.done).map(t=>({...t,week:w.week}))).slice(0,4);
+  const pageTitle = nav.find((item) => item.id === page)?.label ?? "Overview";
   const weekLabel=(n:number)=>unifiedPhaseLabel(n);
   return <div className="app-shell">
-    <aside className="sidebar"><div className="brand"><div className="brand-mark"><BrainCircuit size={21}/></div><div><strong>DevLearn</strong><small>YOUR LEARNING OS</small></div></div>
-      <div className="profile"><div className="avatar">G</div><div><b>Gaurav</b><span>Software Engineer · AI Engineering path</span></div><ChevronDown size={15}/></div>
-      <div className="nav-label">FOCUS</div><nav>{primaryMobileNav.map(n=><button key={n.id} className={page===n.id?"nav-item active":"nav-item"} onClick={()=>setPage(n.id)}><n.icon size={17}/><span>{n.label}</span>{n.id==="roadmap"&&<em>24w</em>}</button>)}</nav><details className="sidebar-more" open={secondaryMobileNav.some(n=>n.id===page)}><summary>More tools</summary><nav>{secondaryMobileNav.map(n=><button key={n.id} className={page===n.id?"nav-item active":"nav-item"} onClick={()=>setPage(n.id)}><n.icon size={17}/><span>{n.label}</span></button>)}</nav></details>
-      <div className="sidebar-bottom"><div className="goal-card"><div className="goal-icon"><Target size={17}/></div><b>Weekly learning goal</b><strong>{goal}</strong><span>Small consistent steps add up.</span></div><a className="github-link" href="https://github.com/gaurav7118/devlearn" target="_blank" rel="noreferrer"><Github size={16}/> GitHub repository <ExternalLink size={13}/></a></div>
-    </aside>
+    <WorkspaceNavigation page={page} goal={goal} mobileMoreOpen={mobileMoreOpen} setMobileMoreOpen={setMobileMoreOpen} onNavigate={goToPage} />
     <main className="main"><header className="topbar"><div className="crumb">{page!=="overview"&&<button className="back-to-home" onClick={()=>goToPage("overview")} aria-label="Back to overview"><ChevronLeft size={17}/><span>Back</span></button>}<span className="crumb-context">Workspace <i>/</i> {pageTitle}</span></div><div className="top-actions"><div className="week-pill"><span className="live-dot"/> Unified 24-week plan</div><span className={"sync-pill "+syncStatus} title={syncMessage}><Cloud size={14}/>{syncStatus==="local"?"Local only":syncStatus==="syncing"?"Syncing…":syncStatus==="synced"?"Synced":syncStatus==="offline"?"Offline":"Sync issue"}</span>{authLoading?null:session?<button className="auth-action" onClick={signOut} title={session.user.email||"Sign out"}><LogOut size={15}/><span>Sign out</span></button>:<button className="auth-action" onClick={signInWithGoogle}><Cloud size={15}/><span>Sign in to sync</span></button>}<button className="icon-btn" title="Export backup" onClick={exportData}><Download size={17}/></button><div className="avatar small">G</div></div></header>
       <div className="content">
       {page==="overview"&&<DashboardPage dailyQuote={dailyQuote} refreshQuote={()=>refreshQuote(true)} progress={progress} completed={completed} allTasks={allTasks} goal={goal} projects={projects} completedWeeks={completedWeeks} weeksBehind={weeksBehind} goalPlan={goalPlan} projectedDate={projectedDate} formatDate={formatDate} curriculumPhases={curriculumPhases} weeks={weeks} nextTasks={nextTasks} setActiveWeek={setActiveWeek} setPage={setPage} />}
@@ -145,12 +139,24 @@ export default function DevLearnWorkspace() {
       {page==="settings"&&<><PageIntro eyebrow="PREFERENCES & DATA" title="Settings" subtitle="Manage your account, cloud sync and local backup."/><div className="settings-grid"><section className="panel settings-card"><div className="settings-symbol"><Target size={20}/></div><h3>Learning profile</h3><p>Senior Software Engineer → AI Engineering</p><div className="setting-row"><span>Experience</span><b>7 years</b></div><div className="setting-row"><span>Current stack</span><b>React · Node · TypeScript</b></div><div className="setting-row"><span>Python level</span><b>Basic</b></div><div className="setting-row"><span>Target</span><b>Product-based companies</b></div></section><section className="panel settings-card"><div className="settings-symbol"><Cloud size={20}/></div><h3>Cloud sync</h3><p>{session ? "Signed in as "+(session.user.email||"your Google account") : "Sign in with Google to sync progress across your laptop and iPhone."}</p>{session?<><div className={"sync-detail "+syncStatus}>{syncStatus==="synced"?"Your progress is backed up in the cloud.":syncStatus==="syncing"?"Sync in progress…":syncStatus==="offline"?"Offline — changes remain saved on this device.":syncStatus==="error"?"Sync needs attention.":"Using local storage."}</div><button className="secondary-btn" onClick={signOut}><LogOut size={15}/> Sign out</button></>:<button className="primary-btn" onClick={signInWithGoogle}><Cloud size={16}/> Sign in with Google</button>}<div className="setting-note">{syncMessage||"Your browser keeps a local copy. Cloud sync adds a private backup tied to your account."}</div></section><section className="panel settings-card"><div className="settings-symbol"><Target size={20}/></div><h3>Six-month learning goal</h3><p>Adjust these dates when personal commitments change your plan. Your completed tasks are never reset.</p><div className="goal-date-fields"><label>Start date<input type="date" value={goalPlan.startDate} onChange={e=>setGoalPlan(p=>({...p,startDate:e.target.value}))}/></label><label>Target completion date<input type="date" value={goalPlan.targetDate} min={goalPlan.startDate} onChange={e=>setGoalPlan(p=>({...p,targetDate:e.target.value}))}/></label></div><div className="setting-note">{completedWeeks} of 24 curriculum weeks completed · {weeksBehind} week(s) behind original pace · projected finish {projectedDate}.</div></section><section className="panel settings-card"><div className="settings-symbol"><Download size={20}/></div><h3>Data & backup</h3><p>Export all your progress, notes, projects and review as a JSON file.</p><button className="primary-btn" onClick={exportData}><Download size={16}/> Export backup</button><div className="setting-note">Keep an occasional JSON backup as an extra safety net.</div></section></div></>}
       </div><footer className="footer"><span>DEVLEARN <i>·</i> BUILT FOR CONSISTENT GROWTH</span><span>React · TypeScript · Local-first</span></footer>
     </main>
-    <nav className="mobile-bottom-nav" aria-label="Main navigation">
-      {primaryMobileNav.map(item=><button key={item.id} className={page===item.id?"mobile-nav-item active":"mobile-nav-item"} onClick={()=>goToPage(item.id)} aria-current={page===item.id?"page":undefined}><item.icon/><span>{item.label}</span></button>)}
-      <button className={mobileMoreOpen?"mobile-nav-item active":"mobile-nav-item"} onClick={()=>setMobileMoreOpen(v=>!v)} aria-expanded={mobileMoreOpen}><Menu/><span>More</span></button>
-    </nav>
-    {mobileMoreOpen&&<><button className="mobile-more-backdrop" aria-label="Close navigation menu" onClick={()=>setMobileMoreOpen(false)}/><section className="mobile-more-sheet"><div className="mobile-more-heading"><b>More sections</b><button className="icon-btn" onClick={()=>setMobileMoreOpen(false)} aria-label="Close"><X size={16}/></button></div>{secondaryMobileNav.map(item=><button key={item.id} className="mobile-more-link" onClick={()=>goToPage(item.id)}><item.icon size={18}/><span>{item.label}</span>{page===item.id&&<Check size={15}/>}</button>)}</section></>}
     {toast&&<div className="toast"><Check size={16}/>{toast}</div>}
-    {modal&&<div className="modal-backdrop" onClick={()=>setModal(null)}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><h3>{modal==="note"?"Add knowledge note":"Add a project"}</h3><button className="icon-btn" onClick={()=>setModal(null)}><X size={17}/></button></div>{modal==="note"?<><label>Title</label><input value={noteTitle} onChange={e=>setNoteTitle(e.target.value)} placeholder="e.g. Vector search trade-offs"/><label>Category</label><select value={noteCategory} onChange={e=>setNoteCategory(e.target.value)}><option>AI Engineering</option><option>Python</option><option>Engineering</option><option>AI Safety</option><option>System Design</option><option>Interview Prep</option></select><label>Your notes</label><textarea value={noteBody} onChange={e=>setNoteBody(e.target.value)} placeholder="Capture the concept, example, trade-offs and questions..."/><button className="primary-btn full-btn" onClick={addNote}>Save note</button></>:<><label>Project name</label><input value={projectName} onChange={e=>setProjectName(e.target.value)} placeholder="e.g. AI support copilot"/><label>Description</label><textarea value={projectDescription} onChange={e=>setProjectDescription(e.target.value)} placeholder="What problem does it solve?"/><label>Tech stack</label><input value={projectStack} onChange={e=>setProjectStack(e.target.value)} placeholder="React · Node · Python"/><button className="primary-btn full-btn" onClick={addProject}>Add project</button></>}</div></div>}
+    <WorkspaceModal
+      modal={modal}
+      setModal={setModal}
+      noteTitle={noteTitle}
+      setNoteTitle={setNoteTitle}
+      noteBody={noteBody}
+      setNoteBody={setNoteBody}
+      noteCategory={noteCategory}
+      setNoteCategory={setNoteCategory}
+      projectName={projectName}
+      setProjectName={setProjectName}
+      projectDescription={projectDescription}
+      setProjectDescription={setProjectDescription}
+      projectStack={projectStack}
+      setProjectStack={setProjectStack}
+      onAddNote={addNote}
+      onAddProject={addProject}
+    />
   </div>;
 }
