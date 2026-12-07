@@ -1,88 +1,69 @@
-# DevLearn — AI Engineering Learning OS
+# DevLearn — Senior Software Engineer learning workspace
 
-A local-first, six-month learning workspace for a senior full-stack engineer (7 years; React, Node.js, TypeScript; basic Python) targeting Senior Software Engineer — AI Engineering roles at product companies.
+A mobile-first, dark learning tracker for a software engineer with 7 years of experience, a React + Node.js + TypeScript background, and a goal of becoming a stronger Senior Software Engineer focused on AI Engineering + Full-stack development.
 
-## What is included
+## Six-month roadmap
 
-- **24-week curriculum:** every week has a five-hour split (2h learn, 2h build, 1h review), tools, curated videos/playlists/docs, a coding assignment, acceptance criteria, a concrete deliverable and interview prompts.
-- **Resource library:** official documentation, practical courses, selected YouTube videos and creator playlists.
-- **Interview preparation:** 30 categorized questions across LLMs, RAG, agents/MCP, production, system design and senior engineering, each with an answer framework.
-- **DSA tracker:** 70 curated problems with persistent completion state.
-- **Portfolio tracker:** Enterprise Knowledge Assistant, AI Product Feature and GitHub Engineering Agent.
-- **Architecture blueprint:** recommended TypeScript + Python monorepo layout and production artefacts.
-- **Knowledge base and weekly review:** personal notes, progress, blockers and next-week priority.
-- **Local-first + cloud sync:** progress stays cached in browser localStorage and syncs to a private Supabase row after Google sign-in. Export a JSON backup from the app regularly.
-- **Cross-device sync:** sign in with the same Google account on your laptop and iPhone. Changes sync automatically after edits and when the app returns online or to the foreground.
+1. **Weeks 1–4 — Backend engineering depth:** Node.js runtime/event loop, HTTP and networking, PostgreSQL, Redis, API performance and a high-performance REST API.
+2. **Weeks 5–8 — System design and architecture:** scaling, load balancing, queues, replication, consistency and system-design case studies. Build a notification platform.
+3. **Weeks 9–12 — AI engineering fundamentals:** LLM fundamentals, model APIs, structured outputs, embeddings, pgvector and RAG. Build a document-intelligence prototype.
+4. **Weeks 13–16 — Advanced AI engineering and agents:** tool calling, safe execution, stateful workflows, multi-step agents, guardrails and evaluations. Build an AI productivity agent.
+5. **Weeks 17–20 — Production-grade engineering:** Docker, CI/CD, testing, observability, security, latency and AI cost controls.
+6. **Weeks 21–24 — Senior Engineer capstone:** build, evaluate, secure, deploy and present an Enterprise AI Knowledge Assistant.
 
-## Tech stack
+## Weekly time budget
 
-React 18 + TypeScript + Vite, Supabase JS/Auth/Postgres with Row Level Security, browser localStorage, GitHub Actions and GitHub Pages.
+Target **3–5 hours per week**, with a four-hour baseline: Monday 45m videos; Wednesday 45m documentation/notes; Friday 60m coding; Saturday 60m project work; Sunday 30m review.
+
+## Recommended stack
+
+React + TypeScript; Node.js + TypeScript (Express or NestJS); PostgreSQL; Redis; pgvector; OpenAI API; BullMQ; Zod; Vitest; Playwright; Docker; GitHub Actions; OpenTelemetry. Learn raw model API flows before adding frameworks such as LangChain or LangGraph. Python is optional for specialised AI/data workloads; TypeScript remains the primary product language.
+
+## Creator shortlist
+
+Hussein Nasser (backend internals); Gaurav Sen (system design); Arpit Bhayani (backend/database engineering); Alex Xu / ByteByteGo (visual system design); Andrej Karpathy (LLM fundamentals); Harkirat Singh (applied AI/full-stack); Fireship (technology and infrastructure introductions); TechWorld with Nana (Docker/CI/CD); Akshay Saini (selective JavaScript refreshers); Piyush Garg (backend/full-stack); Krish Naik (optional ML support). The in-app Resources section contains channel/playlist links and official documentation.
+
+## Portfolio projects
+
+1. High-performance REST API — PostgreSQL, indexes, Redis caching, rate limits and benchmark report.
+2. Notification platform — BullMQ workers, retries, dead-letter handling, idempotency and delivery tracking.
+3. Document intelligence RAG — document ingestion, embeddings, pgvector, citations and insufficient-context handling.
+4. AI productivity agent — approved tools, human confirmation, execution logs and evaluation.
+5. Enterprise AI Knowledge Assistant — final capstone combining authentication, permission-aware RAG, tools, evaluation, audit logs, observability, cost controls and deployment.
+
+## Existing app features
+
+- Home, Roadmap, Notes and Projects in the mobile bottom navigation; secondary sections remain under More.
+- 24-week roadmap with task completion and per-week learning detail.
+- Resource library, interview preparation and 70-problem DSA tracker.
+- Notes, projects, weekly review and JSON export.
+- Local browser persistence; optional Google sign-in and private Supabase cloud sync.
+- Existing task completion and project status are retained when roadmap content is updated. Custom projects and notes are preserved.
 
 ## Run locally
 
 ```bash
 npm install
 npm run dev
-```
-
-Production build:
-
-```bash
 npm run build
 npm run preview
 ```
 
-## Repository layout
+## Repository structure
 
 ```text
 src/
-  data/
-    learningPlan.ts       # 24-week curriculum, resources, interview bank, DSA and architecture
-  App.tsx                 # application shell, auth and cloud sync
-  lib/supabase.ts         # Supabase client (publishable key only)
-  styles.css              # visual system
+  data/learningPlan.ts       # six-phase roadmap, resources, interview bank, DSA and architecture
+  App.tsx                    # navigation, progress, local persistence and optional cloud sync
+  lib/supabase.ts             # Supabase client
+  styles.css                  # dark, responsive visual system
 docs/
-  architecture/README.md  # system overview and data flow
-  adr/ADR-001-learning-platform.md
-  project-structure.md    # flagship AI project monorepo
-.github/workflows/deploy.yml
+  learning-roadmap.md         # readable roadmap reference
+  architecture/README.md      # application data flow and persistence
+  project-structure.md        # flagship capstone structure
+.github/workflows/deploy.yml  # GitHub Pages deployment
 ```
 
-## How to use the curriculum
+Progress is stored in browser localStorage. If Google sign-in is configured and enabled, the app also syncs to the user's private Supabase row. Export a JSON backup periodically. Never commit provider secrets or a Supabase service-role key to this public repository.
 
-1. Open **Roadmap** and select the current week.
-2. Follow the five-hour plan: learn, build, review.
-3. Open that week's linked videos, playlists and documentation.
-4. Complete the coding assignment; tick the weekly tasks when the acceptance criteria are met.
-5. Push the deliverable to GitHub and capture important decisions in an ADR.
-6. Use **Interview prep** to work through the 30 questions and weekly prompts.
-7. Use the DSA tracker for one or two problems per week.
-8. Sign in with Google from the top bar to enable cloud sync across devices.
-9. Export a JSON backup periodically as an additional safety net.
-
-## Enable Google sign-in and cloud sync
-
-The Supabase project and `public.user_progress` table are provisioned. Row Level Security restricts each authenticated user to their own row.
-
-1. In Google Cloud Console, create an OAuth Client ID with application type **Web application**.
-2. Add this **Authorized JavaScript origin**: `https://gaurav7118.github.io`
-3. Add this **Authorized redirect URI**: `https://iwwrftwpwqberwgshhku.supabase.co/auth/v1/callback`
-4. In Supabase Dashboard → Authentication → Providers → Google, enable Google and paste the Google Client ID and Client Secret.
-5. In Supabase Dashboard → Authentication → URL Configuration, set Site URL to `https://gaurav7118.github.io/devlearn/` and add `https://gaurav7118.github.io/devlearn/**` to Redirect URLs.
-6. Save the settings. Open the deployed site and choose **Sign in to sync**. Repeat on each device using the same Google account.
-
-The Supabase URL and publishable key in `src/lib/supabase.ts` are intended for browser use. Never add a `service_role` key or Google Client Secret to the repository. Keep RLS enabled.
-
-The first successful sign-in merges the existing browser data with the cloud copy and uploads the result. The app continues to use local storage while offline; it syncs again when the connection returns or the app is brought back to the foreground.
-
-## Learning strategy
-
-The goal is not to collect framework names. Demonstrate that you can design, implement, evaluate, secure, operate and explain AI-powered product systems. Keep TypeScript as your primary product language and use Python for AI services, retrieval and evaluation.
-
-## Resource link note
-
-Where a stable exact video URL is available, the resource links directly to that video. Where a stable exact URL could not be verified, the entry opens a YouTube search for the named topic rather than pretending to be a verified video. Use current framework documentation for API details.
-
-## Licence
-
-MIT.
+GitHub Actions builds the Vite app and deploys `dist/` to GitHub Pages. The Vite base path is configured for `/devlearn/`.
