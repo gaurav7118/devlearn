@@ -11,6 +11,7 @@ import { starterNotes, starterProjects } from "./data/seedData";
 import { todayKey, defaultGoalPlan, formatDate } from "./lib/date";
 import { loadValue, loadWeeks, loadProjects, readLocalProgress, mergeProgress, persistProgress } from "./lib/progressStorage";
 import { useDailyQuote } from "./hooks/useDailyQuote";
+import { useCloudProgressSync } from "./hooks/useCloudProgressSync";
 import { ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, ChevronLeft, CircleHelp, Cloud, Code2, Download, ExternalLink, FileText, FolderKanban, Github, GraduationCap, Home, LayoutDashboard, Lightbulb, LogOut, Menu, Plus, Search, Settings, Target, Trash2, X } from "lucide-react";
 
 const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"roadmap",label:"Roadmap",icon:GraduationCap},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban},{id:"resources",label:"Resources",icon:FileText},{id:"interview",label:"Interview prep",icon:BrainCircuit},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
@@ -37,11 +38,6 @@ export default function App() {
   const [dsaDone,setDsaDone]=useState<string[]>(()=>loadValue("devlearn-dsa-done",[]));
   const [session,setSession]=useState<Session|null>(null);
   const [authLoading,setAuthLoading]=useState(true);
-  const [syncStatus,setSyncStatus]=useState<"local"|"syncing"|"synced"|"offline"|"error">("local");
-  const [syncMessage,setSyncMessage]=useState("");
-  const cloudReadyRef=useRef(false);
-  const syncBusyRef=useRef(false);
-  const syncTimerRef=useRef<number|undefined>(undefined);
   const applyProgress = (data: ProgressSnapshot) => {
     setWeeks(data.weeks); setNotes(data.notes); setProjects(data.projects); setGoal(data.goal);
     setGoalPlan(data.goalPlan ?? defaultGoalPlan()); setReview(data.review); setDsaDone(data.dsaDone);
@@ -50,63 +46,9 @@ export default function App() {
   useEffect(()=>{
     let active=true;
     supabase.auth.getSession().then(({data})=>{if(active){setSession(data.session);setAuthLoading(false);}});
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{setSession(next);setAuthLoading(false);});
-    return ()=>{active=false;subscription.unsubscribe();};
-  },[]);
-  useEffect(()=>{
-    const userId=session?.user.id;
-    if(!userId){cloudReadyRef.current=false;setSyncStatus("local");setSyncMessage("");return;}
-    let cancelled=false;cloudReadyRef.current=false;setSyncStatus("syncing");setSyncMessage("Loading cloud progress…");
-    (async()=>{
-      const local=readLocalProgress();
-      const {data,error}=await supabase.from("user_progress").select("data").eq("user_id",userId).maybeSingle();
-      if(cancelled)return;
-      if(error){setSyncStatus("error");setSyncMessage(error.message);return;}
-      const remote=data?.data as ProgressSnapshot|undefined;
-      const merged=remote?mergeProgress(local,remote):local;
-      applyProgress(merged);
-      const {error:saveError}=await supabase.from("user_progress").upsert({user_id:userId,data:merged,updated_at:new Date().toISOString()},{onConflict:"user_id"});
-      if(cancelled)return;
-      if(saveError){setSyncStatus("error");setSyncMessage(saveError.message);return;}
-      cloudReadyRef.current=true;setSyncStatus(navigator.onLine?"synced":"offline");
-      setSyncMessage(remote?"Cloud and this device were safely merged.":"This device's progress was backed up to your cloud account.");
-    })().catch((e)=>{if(!cancelled){setSyncStatus("error");setSyncMessage(e instanceof Error?e.message:"Cloud sync failed.");}});
-    return ()=>{cancelled=true;};
-  },[session?.user.id]);
-  useEffect(()=>{
-    const userId=session?.user.id;
-    if(!userId||!cloudReadyRef.current)return;
-    window.clearTimeout(syncTimerRef.current);
-    syncTimerRef.current=window.setTimeout(async()=>{
-      if(syncBusyRef.current)return;
-      syncBusyRef.current=true;setSyncStatus("syncing");
-      const snapshot:ProgressSnapshot={weeks,notes,projects,goal,goalPlan,review,dsaDone};
-      const {error}=await supabase.from("user_progress").upsert({user_id:userId,data:snapshot,updated_at:new Date().toISOString()},{onConflict:"user_id"});
-      syncBusyRef.current=false;
-      if(error){setSyncStatus(navigator.onLine?"error":"offline");setSyncMessage(error.message);}
-      else{setSyncStatus(navigator.onLine?"synced":"offline");setSyncMessage("All changes saved to your account.");}
-    },900);
-    return ()=>window.clearTimeout(syncTimerRef.current);
-  },[weeks,notes,projects,goal,goalPlan,review,dsaDone,session?.user.id]);
-  useEffect(()=>{
-    const refresh=async()=>{
-      const userId=session?.user.id;
-      if(!userId||!cloudReadyRef.current||syncBusyRef.current||!navigator.onLine)return;
-      syncBusyRef.current=true;
-      const {data,error}=await supabase.from("user_progress").select("data").eq("user_id",userId).maybeSingle();
-      if(!error&&data?.data){
-        const merged=mergeProgress({weeks,notes,projects,goal,goalPlan,review,dsaDone},data.data as ProgressSnapshot);
-        applyProgress(merged);
-        await supabase.from("user_progress").upsert({user_id:userId,data:merged,updated_at:new Date().toISOString()},{onConflict:"user_id"});
-      }
-      syncBusyRef.current=false;
-      if(error){setSyncStatus("error");setSyncMessage(error.message);}
-    };
-    window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",refresh);
-    const online=()=>{setSyncStatus("syncing");refresh();};const offline=()=>setSyncStatus("offline");
-    window.addEventListener("online",online);window.addEventListener("offline",offline);
-    return ()=>{window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh);window.removeEventListener("online",online);window.removeEventListener("offline",offline);};
-  },[session?.user.id,weeks,notes,projects,goal,goalPlan,review,dsaDone]);
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{setSession(next);setAuthLoading(false);});  const progressSnapshot: ProgressSnapshot = { weeks, notes, projects, goal, goalPlan, review, dsaDone };
+  const { syncStatus, syncMessage } = useCloudProgressSync(session, progressSnapshot, applyProgress);
+ession?.user.id,weeks,notes,projects,goal,goalPlan,review,dsaDone]);
   useEffect(()=>{localStorage.setItem("devlearn-weeks-unified-v1",JSON.stringify(weeks));},[weeks]);
   useEffect(()=>{localStorage.setItem("devlearn-notes",JSON.stringify(notes));},[notes]);
   useEffect(()=>{localStorage.setItem("devlearn-projects",JSON.stringify(projects));},[projects]);
