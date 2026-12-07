@@ -6,6 +6,7 @@ import { unifiedWeeks, unifiedWeeklyDetails, unifiedResourceLibrary, unifiedInte
 import { projectGuides } from "../data/projectGuides";
 import DashboardPage from "../components/DashboardPage";
 import WorkspaceNavigation from "../components/WorkspaceNavigation";
+import WorkspaceModal from "../components/WorkspaceModal";
 import PageIntro from "../components/PageIntro";
 import type { Week, Note, Project, GoalPlan, ProgressSnapshot } from "../types";
 import { starterNotes, starterProjects } from "../data/seedData";
@@ -141,6 +142,23 @@ export default function DevLearnWorkspace() {
       </div><footer className="footer"><span>DEVLEARN <i>·</i> BUILT FOR CONSISTENT GROWTH</span><span>React · TypeScript · Local-first</span></footer>
     </main>
     {toast&&<div className="toast"><Check size={16}/>{toast}</div>}
-    {modal&&<div className="modal-backdrop" onClick={()=>setModal(null)}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><h3>{modal==="note"?"Add knowledge note":"Add a project"}</h3><button className="icon-btn" onClick={()=>setModal(null)}><X size={17}/></button></div>{modal==="note"?<><label>Title</label><input value={noteTitle} onChange={e=>setNoteTitle(e.target.value)} placeholder="e.g. Vector search trade-offs"/><label>Category</label><select value={noteCategory} onChange={e=>setNoteCategory(e.target.value)}><option>AI Engineering</option><option>Python</option><option>Engineering</option><option>AI Safety</option><option>System Design</option><option>Interview Prep</option></select><label>Your notes</label><textarea value={noteBody} onChange={e=>setNoteBody(e.target.value)} placeholder="Capture the concept, example, trade-offs and questions..."/><button className="primary-btn full-btn" onClick={addNote}>Save note</button></>:<><label>Project name</label><input value={projectName} onChange={e=>setProjectName(e.target.value)} placeholder="e.g. AI support copilot"/><label>Description</label><textarea value={projectDescription} onChange={e=>setProjectDescription(e.target.value)} placeholder="What problem does it solve?"/><label>Tech stack</label><input value={projectStack} onChange={e=>setProjectStack(e.target.value)} placeholder="React · Node · Python"/><button className="primary-btn full-btn" onClick={addProject}>Add project</button></>}</div></div>}
+    <WorkspaceModal
+      modal={modal}
+      setModal={setModal}
+      noteTitle={noteTitle}
+      setNoteTitle={setNoteTitle}
+      noteBody={noteBody}
+      setNoteBody={setNoteBody}
+      noteCategory={noteCategory}
+      setNoteCategory={setNoteCategory}
+      projectName={projectName}
+      setProjectName={setProjectName}
+      projectDescription={projectDescription}
+      setProjectDescription={setProjectDescription}
+      projectStack={projectStack}
+      setProjectStack={setProjectStack}
+      onAddNote={addNote}
+      onAddProject={addProject}
+    />
   </div>;
 }
