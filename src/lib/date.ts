@@ -1,5 +1,11 @@
 export const todayKey = (): string => new Date().toLocaleDateString("sv-SE");
 
+export const addDays = (date: string, days: number): string => {
+  const [year, month, day] = date.split("-").map(Number);
+  const value = new Date(Date.UTC(year, month - 1, day + days));
+  return value.toISOString().slice(0, 10);
+};
+
 export const addMonths = (date: string, months: number): string => {
   const value = new Date(`${date}T12:00:00`);
   value.setMonth(value.getMonth() + months);
@@ -7,11 +13,15 @@ export const addMonths = (date: string, months: number): string => {
 };
 
 export const formatDate = (value: string): string =>
-  new Date(`${value}T12:00:00`).toLocaleDateString(undefined, {
-    day: "numeric", month: "short", year: "numeric",
-  });
+  value
+    ? new Date(`${value}T12:00:00`).toLocaleDateString(undefined, {
+        day: "numeric", month: "short", year: "numeric",
+      })
+    : "Not set";
 
-export const defaultGoalPlan = () => {
-  const startDate = todayKey();
-  return { startDate, targetDate: addMonths(startDate, 6) };
-};
+export const createGoalPlan = (startDate = "") => ({
+  startDate,
+  targetDate: startDate ? addDays(startDate, 24 * 7) : "",
+});
+
+export const defaultGoalPlan = () => createGoalPlan();
