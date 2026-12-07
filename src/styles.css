@@ -265,3 +265,16 @@ pre { overflow-x: auto; }
     padding: 17px;
   }
 }
+
+
+/* Focused navigation and expandable project plans */
+.sidebar-more{margin-top:14px;border-top:1px solid var(--border,rgba(255,255,255,.08));padding-top:12px}
+.sidebar-more>summary{cursor:pointer;list-style:none;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:8px 12px}
+.sidebar-more>summary::-webkit-details-marker{display:none}
+.sidebar-more>summary::after{content:"＋";float:right}
+.sidebar-more[open]>summary::after{content:"−"}
+.sidebar-more nav{margin-top:4px}
+.project-guide{margin-top:14px;border-top:1px solid var(--border,rgba(255,255,255,.08));padding-top:12px;font-size:13px;line-height:1.6}
+.project-guide>summary{cursor:pointer;font-weight:700;color:var(--accent,#a78bfa)}
+.project-guide section{margin:14px 0;padding:12px;border-radius:10px;background:var(--surface-2,rgba(255,255,255,.035))}
+.project-guide ol,.project-guide ul{padding-left:20px;margin:7px 0 12px}
