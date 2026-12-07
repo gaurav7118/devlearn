@@ -225,3 +225,43 @@ pre { overflow-x: auto; }
   .auth-action{padding:7px 8px;font-size:10px}
   .auth-action span{display:none}
 }
+
+
+/* Modal viewport and keyboard-safe scrolling */
+.modal-backdrop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.modal {
+  flex: 0 0 auto;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.modal .full-btn {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  box-shadow: 0 0 0 10px #151e32;
+}
+@media (max-width: 700px) {
+  .modal-backdrop {
+    align-items: flex-start;
+    padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+  }
+  .modal {
+    width: 100%;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    margin: auto 0;
+    padding: 17px;
+  }
+}
