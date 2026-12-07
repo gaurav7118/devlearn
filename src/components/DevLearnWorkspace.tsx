@@ -18,6 +18,7 @@ import type { Week } from "../types";
 import { formatDate } from "../lib/date";
 import { useLearningProgress } from "../hooks/useLearningProgress";
 import { useDailyQuote } from "../hooks/useDailyQuote";
+import { createBackupPayload, createNote, createProject } from "../lib/workspaceActions";
 import { ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, ChevronLeft, CircleHelp, Cloud, Code2, Download, ExternalLink, FileText, FolderKanban, Github, GraduationCap, Home, LayoutDashboard, Lightbulb, LogOut, Menu, Plus, Search, Settings, Target, Trash2, X } from "lucide-react";
 
 const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"roadmap",label:"Roadmap",icon:GraduationCap},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban},{id:"resources",label:"Resources",icon:FileText},{id:"interview",label:"Interview prep",icon:BrainCircuit},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
@@ -49,19 +50,18 @@ export default function DevLearnWorkspace() {
   const filteredNotes=notes.filter(n=>(n.title+" "+n.body+" "+n.category).toLowerCase().includes(search.toLowerCase()));
   const weekProgress=(week:Week)=>Math.round(week.tasks.filter(task=>task.done).length/week.tasks.length*100);
   const goToWeek=(week:number)=>setActiveWeek(Math.min(24,Math.max(1,week)));
-  const exportData=()=>{const data={curriculumVersion:1,weeks,notes,projects,goal,goalPlan,review,dsaDone,exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearn-backup.json";a.click();URL.revokeObjectURL(url);};
+  const exportData=()=>{const data=createBackupPayload({weeks,notes,projects,goal,goalPlan,review,dsaDone},new Date().toISOString());const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearn-backup.json";a.click();URL.revokeObjectURL(url);};
   const notify=(msg:string)=>{setToast(msg);window.setTimeout(()=>setToast(""),2400);};
   const signInWithGoogle=async()=>{
-    const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+import.meta.env.BASE_URL}});
-    if(error)notify("Google sign-in failed: "+error.message);
+    try { const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+import.meta.env.BASE_URL}}); if(error)notify("Google sign-in failed: "+error.message); }
+    catch(error) { notify("Google sign-in failed: "+(error instanceof Error ? error.message : "Unexpected error")); }
   };
   const signOut=async()=>{
-    const {error}=await supabase.auth.signOut();
-    if(error)notify("Sign-out failed: "+error.message);
-    else notify("Signed out. Your local copy is still available.");
+    try { const {error}=await supabase.auth.signOut(); if(error)notify("Sign-out failed: "+error.message); else notify("Signed out. Your local copy is still available."); }
+    catch(error) { notify("Sign-out failed: "+(error instanceof Error ? error.message : "Unexpected error")); }
   };
-  const addNote=()=>{if(!noteTitle.trim())return;setNotes(p=>[{id:crypto.randomUUID(),title:noteTitle.trim(),body:noteBody.trim(),category:noteCategory,date:new Date().toLocaleDateString()},...p]);setNoteTitle("");setNoteBody("");setModal(null);notify("Knowledge note saved");};
-  const addProject=()=>{if(!projectName.trim())return;setProjects(p=>[...p,{id:crypto.randomUUID(),name:projectName.trim(),description:projectDescription.trim(),stack:projectStack.trim(),status:"Planned"}]);setProjectName("");setProjectDescription("");setProjectStack("");setModal(null);notify("Project added");};
+  const addNote=()=>{if(!noteTitle.trim())return;setNotes(p=>[createNote({id:crypto.randomUUID(),title:noteTitle,body:noteBody,category:noteCategory,date:new Date().toLocaleDateString()}),...p]);setNoteTitle("");setNoteBody("");setModal(null);notify("Knowledge note saved");};
+  const addProject=()=>{if(!projectName.trim())return;setProjects(p=>[...p,createProject({id:crypto.randomUUID(),name:projectName,description:projectDescription,stack:projectStack})]);setProjectName("");setProjectDescription("");setProjectStack("");setModal(null);notify("Project added");};
   const { dailyQuote, refreshQuote } = useDailyQuote();
   const current=weeks.find((week)=>week.week===activeWeek) ?? weeks[0];
   const pageTitle = nav.find((item) => item.id === page)?.label ?? "Overview";
