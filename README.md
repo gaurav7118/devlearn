@@ -78,3 +78,6 @@ docs/
 ```
 
 GitHub Actions builds the Vite app and deploys `dist/` to GitHub Pages. The Vite base path is configured for `/devlearn/`.
+
+
+Hands-on project guides are defined in `src/data/projectGuides.ts` and include milestones, implementation steps, acceptance criteria and optional stretch goals for each starter project.
