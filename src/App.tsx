@@ -3,6 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import { weeklyDetails, resourceLibrary, interviewQuestions, dsaProblems, flagshipArchitecture } from "./data/learningPlan";
 import { weeklyStudyGuide } from "./data/weeklyStudyGuide";
+import { originalWeeklyDetails, originalResourceLibrary, originalWeeks } from "./data/originalRoadmap";
 import { Activity, ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, ChevronLeft, CircleHelp, Cloud, Code2, Download, ExternalLink, FileText, FolderKanban, Gauge, Github, GraduationCap, Home, LayoutDashboard, Lightbulb, ListChecks, LogOut, Menu, Plus, Search, Settings, Target, Trash2, Trophy, X } from "lucide-react";
 
 type Task = { id: string; title: string; done: boolean };
@@ -583,10 +584,10 @@ const starterProjects: Project[] = [
 ];
 const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"roadmap",label:"Roadmap",icon:GraduationCap},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban},{id:"resources",label:"Resources",icon:FileText},{id:"interview",label:"Interview prep",icon:BrainCircuit},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
 const load = <T,>(key:string, fallback:T):T => { try { const raw=localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; } };
-const loadWeeks = (): Week[] => {
-  const saved = load<Week[] | null>("devlearn-weeks", null);
-  if (!saved) return initialWeeks;
-  return initialWeeks.map((week) => {
+const loadWeeks = (key = "devlearn-weeks", seed: Week[] = initialWeeks): Week[] => {
+  const saved = load<Week[] | null>(key, null);
+  if (!saved) return seed;
+  return seed.map((week) => {
     const previous = saved.find((item) => item.week === week.week);
     const completed = new Map((previous?.tasks ?? []).map((task) => [task.id, task.done]));
     return { ...week, tasks: week.tasks.map((task) => ({ ...task, done: completed.get(task.id) ?? false })) };
@@ -630,8 +631,9 @@ const mergeProgress = (local: ProgressSnapshot, cloud: ProgressSnapshot): Progre
 };
 export default function App() {
   const [page,setPage]=useState("overview");
+  const [activeRoadmap,setActiveRoadmap]=useState<"senior"|"ai">(()=>load("devlearn-active-roadmap","senior"));
   const [mobileMoreOpen,setMobileMoreOpen]=useState(false);
-  const [weeks,setWeeks]=useState<Week[]>(()=>loadWeeks());
+  const [weeks,setWeeks]=useState<Week[]>(()=>loadWeeks("devlearn-weeks-senior", initialWeeks));
   const [notes,setNotes]=useState<Note[]>(()=>load("devlearn-notes",starterNotes));
   const [projects,setProjects]=useState<Project[]>(()=>loadProjects());
   const [activeWeek,setActiveWeek]=useState(1);
@@ -719,7 +721,8 @@ export default function App() {
     window.addEventListener("online",online);window.addEventListener("offline",offline);
     return ()=>{window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh);window.removeEventListener("online",online);window.removeEventListener("offline",offline);};
   },[session?.user.id,weeks,notes,projects,goal,review,dsaDone]);
-  useEffect(()=>{localStorage.setItem("devlearn-weeks",JSON.stringify(weeks));},[weeks]);
+  useEffect(()=>{localStorage.setItem(activeRoadmap==="senior"?"devlearn-weeks-senior":"devlearn-weeks-ai",JSON.stringify(weeks));},[weeks,activeRoadmap]);
+  useEffect(()=>{localStorage.setItem("devlearn-active-roadmap",JSON.stringify(activeRoadmap));},[activeRoadmap]);
   useEffect(()=>{localStorage.setItem("devlearn-notes",JSON.stringify(notes));},[notes]);
   useEffect(()=>{localStorage.setItem("devlearn-projects",JSON.stringify(projects));},[projects]);
   useEffect(()=>{localStorage.setItem("devlearn-goal",JSON.stringify(goal));},[goal]);
@@ -731,7 +734,8 @@ export default function App() {
   const filteredNotes=notes.filter(n=>(n.title+" "+n.body+" "+n.category).toLowerCase().includes(search.toLowerCase()));
   const weekProgress=(w:Week)=>Math.round(w.tasks.filter(t=>t.done).length/w.tasks.length*100);
   const toggleTask=(weekNo:number,taskId:string)=>setWeeks(prev=>prev.map(w=>w.week===weekNo?{...w,tasks:w.tasks.map(t=>t.id===taskId?{...t,done:!t.done}:t)}:w));
-  const exportData=()=>{const data={weeks,notes,projects,goal,review,dsaDone,exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearn-backup.json";a.click();URL.revokeObjectURL(url);};
+  const switchRoadmap=(track:"senior"|"ai")=>{if(track===activeRoadmap)return;setActiveRoadmap(track);setWeeks(loadWeeks(track==="senior"?"devlearn-weeks-senior":"devlearn-weeks-ai",track==="senior"?initialWeeks:originalWeeks));setActiveWeek(1);};
+  const exportData=()=>{const data={activeRoadmap,roadmaps:{senior:load("devlearn-weeks-senior",initialWeeks),ai:load("devlearn-weeks-ai",originalWeeks)},weeks,notes,projects,goal,review,dsaDone,exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearn-backup.json";a.click();URL.revokeObjectURL(url);};
   const notify=(msg:string)=>{setToast(msg);window.setTimeout(()=>setToast(""),2400);};
   const signInWithGoogle=async()=>{
     const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+import.meta.env.BASE_URL}});
@@ -765,17 +769,17 @@ export default function App() {
         <div className="section-grid"><section className="panel roadmap-panel"><div className="panel-head"><div><h3>Your roadmap</h3><p>Six months · 24 focused weeks</p></div><button className="text-btn" onClick={()=>setPage("roadmap")}>View all <ArrowUpRight size={14}/></button></div><div className="overall-line"><div className="progress-track"><span style={{width:progress+"%"}}/></div><b>{progress}%</b></div><div className="phase-list">{[1,2,3,4,5,6].map((phase,i)=>{const start=i*4+1;const group=weeks.slice(i*4,i*4+4);const done=group.flatMap(w=>w.tasks).filter(t=>t.done).length;const total=group.flatMap(w=>w.tasks).length;return <button className="phase-row" key={phase} onClick={()=>{setActiveWeek(start);setPage("roadmap")}}><div className="phase-number">{done===total?<Check size={15}/>:String(phase).padStart(2,"0")}</div><div className="phase-info"><b>{weekLabel(start)}</b><span>Weeks {start}–{start+3}</span></div><div className="phase-meter"><div className="progress-track"><span style={{width:(total?done/total*100:0)+"%"}}/></div><small>{done}/{total}</small></div></button>})}</div></section>
         <section className="panel next-panel"><div className="panel-head"><div><h3>Up next</h3><p>Your next unfinished tasks</p></div><span className="tiny-icon"><ArrowUpRight size={15}/></span></div>{nextTasks.length?nextTasks.map(t=><button className="next-task" key={t.id} onClick={()=>{setActiveWeek(t.week);setPage("roadmap")}}><span className="empty-check"/><span><b>{t.title}</b><small>Week {t.week}</small></span><ArrowUpRight size={14}/></button>):<p className="muted">All roadmap tasks complete. Amazing work!</p>}<div className="focus-box"><Lightbulb size={17}/><div><b>Remember</b><span>Three to five focused hours every week beats a perfect plan you never start.</span></div></div></section></div>
       </>}
-      {page==="roadmap"&&<><PageIntro eyebrow="THE LEARNING PATH" title="Your 24-week roadmap" subtitle="Backend depth → system design → AI fundamentals → agents → production engineering → senior-level capstone."/><div className="roadmap-layout"><div className="week-list">{weeks.map(w=><button key={w.week} onClick={()=>setActiveWeek(w.week)} className={activeWeek===w.week?"week-card selected":"week-card"}><div className="week-num">W{String(w.week).padStart(2,"0")}</div><div className="week-meta"><b>{w.title}</b><small>{weekLabel(w.week)}</small><div className="progress-track"><span style={{width:weekProgress(w)+"%"}}/></div></div><div className="week-percent">{weekProgress(w)}%</div></button>)}</div><section className="panel week-detail"><div className="detail-top"><div className="eyebrow">WEEK {String(current.week).padStart(2,"0")} / 24</div><span className="status-tag">{weekProgress(current)===100?"Completed":"In progress"}</span></div><h2>{current.title}</h2><p>{current.focus}</p><div className="detail-progress"><div className="progress-track"><span style={{width:weekProgress(current)+"%"}}/></div><b>{weekProgress(current)}%</b></div><h4>Weekly deliverables</h4><div className="task-list">{current.tasks.map(t=><label className={t.done?"task-row done":"task-row"} key={t.id}><input type="checkbox" checked={t.done} onChange={()=>toggleTask(current.week,t.id)}/><span className="custom-check"><Check size={13}/></span><span>{t.title}</span></label>)}</div><div className="week-nav"><button className="secondary-btn" disabled={activeWeek===1} onClick={()=>setActiveWeek(n=>n-1)}>Previous week</button><button className="primary-btn" disabled={activeWeek===24} onClick={()=>setActiveWeek(n=>n+1)}>Next week <ArrowUpRight size={15}/></button></div>
-          {(() => { const detail=weeklyDetails.find(x=>x.week===current.week); if(!detail)return null; return <div style={{display:"grid",gap:16,marginTop:22}}>
+      {page==="roadmap"&&<><PageIntro eyebrow="THE LEARNING PATH" title={activeRoadmap==="senior"?"Senior Engineer + AI roadmap":"Original AI Engineering roadmap"} subtitle={activeRoadmap==="senior"?"Backend depth → system design → AI fundamentals → agents → production engineering → senior-level capstone.":"Python foundations → LLMs → prompting → tools → embeddings → RAG → evaluation → production AI systems."}/><div className="panel" style={{padding:14,marginBottom:16}}><div className="panel-head"><div><h3 style={{margin:0}}>Learning tracks</h3><p>Each roadmap has its own completion history and progress.</p></div></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className={activeRoadmap==="senior"?"primary-btn":"secondary-btn"} onClick={()=>switchRoadmap("senior")}>Senior Software Engineer + AI</button><button className={activeRoadmap==="ai"?"primary-btn":"secondary-btn"} onClick={()=>switchRoadmap("ai")}>Original AI Engineering</button></div></div><div className="roadmap-layout"><div className="week-list">{weeks.map(w=><button key={w.week} onClick={()=>setActiveWeek(w.week)} className={activeWeek===w.week?"week-card selected":"week-card"}><div className="week-num">W{String(w.week).padStart(2,"0")}</div><div className="week-meta"><b>{w.title}</b><small>{weekLabel(w.week)}</small><div className="progress-track"><span style={{width:weekProgress(w)+"%"}}/></div></div><div className="week-percent">{weekProgress(w)}%</div></button>)}</div><section className="panel week-detail"><div className="detail-top"><div className="eyebrow">WEEK {String(current.week).padStart(2,"0")} / 24</div><span className="status-tag">{weekProgress(current)===100?"Completed":"In progress"}</span></div><h2>{current.title}</h2><p>{current.focus}</p><div className="detail-progress"><div className="progress-track"><span style={{width:weekProgress(current)+"%"}}/></div><b>{weekProgress(current)}%</b></div><h4>Weekly deliverables</h4><div className="task-list">{current.tasks.map(t=><label className={t.done?"task-row done":"task-row"} key={t.id}><input type="checkbox" checked={t.done} onChange={()=>toggleTask(current.week,t.id)}/><span className="custom-check"><Check size={13}/></span><span>{t.title}</span></label>)}</div><div className="week-nav"><button className="secondary-btn" disabled={activeWeek===1} onClick={()=>setActiveWeek(n=>n-1)}>Previous week</button><button className="primary-btn" disabled={activeWeek===24} onClick={()=>setActiveWeek(n=>n+1)}>Next week <ArrowUpRight size={15}/></button></div>
+          {(() => { const detail=(activeRoadmap==="senior"?weeklyDetails:originalWeeklyDetails).find(x=>x.week===current.week); if(!detail)return null; return <div style={{display:"grid",gap:16,marginTop:22}}>
             <section className="panel" style={{padding:18}}>
-              <h3 style={{marginTop:0}}>Your weekly plan · 3–5 hours</h3>
+              <h3 style={{marginTop:0}}>Your weekly plan · {activeRoadmap==="senior"?"3–5":"5"} hours</h3>
               <div style={{display:"flex",gap:10,flexWrap:"wrap",marginBottom:12}}><span className="category-tag">Learn · {detail.hours.learn}h</span><span className="category-tag">Build · {detail.hours.build}h</span><span className="category-tag">Review · {detail.hours.review}h</span></div>
               <b>Tools to use</b><p>{detail.tools.join(" · ")}</p>
               <b>Hands-on coding assignment</b><p>{detail.assignment}</p>
               <b>Definition of done</b><ul>{detail.acceptance.map((x,i)=><li key={i}>{x}</li>)}</ul>
               <b>Expected deliverable</b><p>{detail.deliverable}</p>
             </section>
-            {(() => { const guide=weeklyStudyGuide.find(x=>x.week===current.week); if(!guide)return null; return <section className="panel" style={{padding:18}}>
+            {(() => { const guide=activeRoadmap==="senior"?weeklyStudyGuide.find(x=>x.week===current.week):null; if(!guide)return null; return <section className="panel" style={{padding:18}}>
               <div className="panel-head"><div><span className="eyebrow">CURATED STUDY GUIDE</span><h3 style={{marginTop:5}}>What to study this week</h3><p>{guide.objective}</p></div><span className="category-tag">{guide.estimatedTime}</span></div>
               <b>Recommended order</b><ol style={{paddingLeft:20,lineHeight:1.7,marginTop:8}}>{guide.watchOrder.map((x,i)=><li key={i}>{x}</li>)}</ol>
               <div style={{display:"grid",gap:10,marginTop:12}}>{guide.links.map((link,i)=><a key={i} href={link.url} target="_blank" rel="noreferrer" className="resource-card" style={{padding:12}}><div className="resource-content"><div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}><span className="category-tag">{link.kind}</span><small>{link.duration}</small></div><h3>{link.title}</h3><p>{link.note}</p></div><ExternalLink size={15}/></a>)}</div>
@@ -783,7 +787,7 @@ export default function App() {
             </section>; })()}
             <section className="panel" style={{padding:18}}>
               <h3 style={{marginTop:0}}>Videos, playlists and documentation</h3>
-              <div style={{display:"grid",gap:10}}>{detail.resources.map((r,i)=><a key={i} href={r.url} target="_blank" rel="noreferrer" className="resource-card" style={{padding:12}}><div className="resource-content"><span className="category-tag">{r.kind}</span><h3>{r.title}</h3><p>{r.note}</p></div><ExternalLink size={15}/></a>)}</div>
+              <div style={{display:"grid",gap:10}}>{(activeRoadmap==="senior"?detail.resources:detail.resources).map((r,i)=><a key={i} href={r.url} target="_blank" rel="noreferrer" className="resource-card" style={{padding:12}}><div className="resource-content"><span className="category-tag">{r.kind}</span><h3>{r.title}</h3><p>{r.note}</p></div><ExternalLink size={15}/></a>)}</div>
             </section>
             <section className="panel" style={{padding:18}}>
               <h3 style={{marginTop:0}}>Interview practice for this week</h3>
