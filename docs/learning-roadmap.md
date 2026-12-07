@@ -1,128 +1,82 @@
-# DevLearn — six-month Senior Software Engineer roadmap
+# DevLearn — unified 24-week Software + AI Engineering roadmap
 
-**Target:** Senior Software Engineer with strong technical depth  
-**Direction:** AI Engineering + Full-stack  
-**Experience:** 7 years  
-**Current stack:** React + Node.js + TypeScript  
-**Time:** 3–5 hours per week; four-hour baseline
+**Outcome:** Build the ability to design, implement, evaluate, secure, operate and explain production-grade AI-powered software.
+**Primary stack:** React + TypeScript, Node.js + TypeScript, PostgreSQL, Redis, pgvector and OpenAI API.
+**Supporting stack:** Python, FastAPI, NumPy/Jupyter, Pydantic, Docker, BullMQ, Vitest, Playwright, GitHub Actions and OpenTelemetry.
+**Commitment:** 4–5 hours per week; adjust the pace rather than skipping prerequisites.
 
-## Outcomes
+## Learning order and prerequisites
 
-Demonstrate the ability to design, build, evaluate, secure, deploy and explain AI-powered software systems. Focus on backend depth, distributed-system trade-offs, reliable AI workflows and production operations—not collecting frameworks.
-
-## Recommended stack
-
-React + TypeScript; Next.js when useful; Node.js + TypeScript (Express or NestJS); PostgreSQL; Redis; pgvector; OpenAI API; BullMQ; Zod; Vitest; Playwright; Docker; GitHub Actions; OpenTelemetry. Learn raw model APIs before adding LangChain/LangGraph. Python is optional for specialised AI/data workloads; TypeScript remains the primary product language.
-
-## Creator shortlist
-
-| Creator | Focus | Priority |
+| Weeks | Phase | Why it comes here |
 |---|---|---|
-| Hussein Nasser | Backend internals, networking, databases and production debugging | Primary |
-| Gaurav Sen | System design and distributed systems | Primary |
-| Arpit Bhayani | Backend and database engineering | High |
-| Alex Xu / ByteByteGo | Visual system-design case studies | High |
-| Andrej Karpathy | LLM and neural-network fundamentals | Primary for AI concepts |
-| Harkirat Singh | Practical full-stack and AI engineering | Primary for applied AI |
-| Fireship | Short technology and infrastructure introductions | Supporting |
-| TechWorld with Nana | Docker, CI/CD and DevOps | Supporting |
-| Akshay Saini | JavaScript internals refreshers | Selective |
-| Piyush Garg | Practical backend and full-stack projects | Supporting |
-| Krish Naik | ML/AI support material | Optional |
+| 1–2 | Programming foundations | Establish Python, typed data, testing, async and API concepts before AI tooling |
+| 3–6 | Backend engineering | Build runtime, networking, database, caching and performance foundations |
+| 7–10 | LLM foundations and integration | Learn model behavior, then APIs, prompts and safe tools |
+| 11–14 | Retrieval and knowledge systems | Embeddings and SQL precede RAG, retrieval tuning and durable ingestion |
+| 15–18 | Agents, architecture and product engineering | Safe tools and RAG precede agents, system design, UX and security |
+| 19–24 | Evaluation, operations and capstone | Evaluate before optimizing, then operationalize and ship the integrated system |
 
-## Weekly schedule
+## Weekly curriculum
 
-| Day | Session | Time |
-|---|---|---:|
-| Monday | Focused technical videos | 45 min |
-| Wednesday | Official documentation and notes | 45 min |
-| Friday | Hands-on coding | 60 min |
-| Saturday | Project implementation | 60 min |
-| Sunday | Review and plan next week | 30 min |
-| **Total** | | **4 hours** |
+### Phase 1 — Programming foundations (Weeks 1–2)
 
-If a week is busy, reduce video time before reducing hands-on implementation.
+1. **Python foundations for AI engineering.** Data structures, functions, modules, exceptions, typed models and tests. Build a CLI habit tracker with JSON persistence, validation, eight tests and a README. *Prerequisite: none.*
+2. **Async programming and API foundations.** Coroutines, tasks, cancellation, HTTP clients, FastAPI and request validation. Build a typed async API client with timeouts and bounded retries. *Prerequisite: Week 1 Python basics.*
 
-## Phase 1 — Backend engineering depth (Weeks 1–4)
+### Phase 2 — Backend engineering (Weeks 3–6)
 
-**Primary creator:** Hussein Nasser
+3. **TypeScript, Node.js runtime and event loop.** TypeScript refresh, promises, event-loop phases, libuv, non-blocking I/O and CPU-bound work. Build and benchmark a small API. *Prerequisite: Week 2 async/API concepts.*
+4. **HTTP, networking and resilient APIs.** DNS, TCP/TLS, HTTP lifecycle, keep-alive, timeouts, retries and idempotency. Test transient failures and duplicate requests. *Prerequisite: Weeks 2–3.*
+5. **PostgreSQL and data modelling.** Relational design, constraints, transactions, indexes, EXPLAIN ANALYZE and connection pooling. *Prerequisite: Week 4 API fundamentals and basic SQL.*
+6. **Redis, caching and backend performance.** TTL, invalidation, rate limits, pooling and p50/p95 benchmarking. *Prerequisite: Week 5 relational modelling.*
 
-1. **Week 1 — Node.js runtime and event loop:** event-loop phases, microtasks, libuv, async I/O, CPU-bound work and concurrency. Build a TypeScript task API and measure throughput.
-2. **Week 2 — HTTP, networking and resilient APIs:** DNS, TCP/TLS, HTTP lifecycle, keep-alive, timeouts, retries and idempotency. Add resilience and test duplicate/transient requests.
-3. **Week 3 — PostgreSQL and data modelling:** relational modelling, transactions, indexes, EXPLAIN ANALYZE and connection pooling. Benchmark query plans.
-4. **Week 4 — Redis and backend performance:** caching, invalidation, rate limiting and pooling. Complete a high-performance REST API and benchmark report.
+### Phase 3 — LLM foundations and integration (Weeks 7–10)
 
-**Project:** Task-management REST API with authentication, PostgreSQL, Redis, pagination, rate limiting, tests and before/after p50/p95 latency measurements.
+7. **LLM fundamentals and transformer mental models.** Tokens, context windows, embeddings, attention, transformers, training and inference. Produce a notebook and concise explainer. *Prerequisite: Week 1 Python; vectors are introduced here.*
+8. **LLM APIs, streaming and structured outputs.** Typed backend integration, schema validation, streaming, timeouts, retries, secrets and token/cost logging. *Prerequisite: Weeks 2–4.*
+9. **Prompt engineering and context design.** Version prompts and compare baseline, few-shot and constrained-output strategies on 30 labelled examples. *Prerequisite: Weeks 7–8.*
+10. **Tool calling and secure execution.** Tool schemas, proposal/execute/result loop, allowlists, server-side validation and authorization. Build a read-only assistant. *Prerequisite: Weeks 4 and 8.*
 
-## Phase 2 — System design and architecture (Weeks 5–8)
+### Phase 4 — Retrieval and knowledge systems (Weeks 11–14)
 
-**Primary creators:** Gaurav Sen, Hussein Nasser and Alex Xu / ByteByteGo
+11. **Embeddings and vector search.** Generate embeddings, store vectors in PostgreSQL/pgvector, use similarity search and metadata filters. *Prerequisite: Weeks 5 and 7–8.*
+12. **RAG foundations and grounded answers.** Document parsing, chunking, embeddings, retrieval, citations and insufficient-context behavior. *Prerequisite: Week 11.*
+13. **Advanced retrieval: hybrid search and reranking.** Compare keyword, vector and hybrid retrieval; tune chunking and reranking using a 30-question benchmark. *Prerequisite: Week 12.*
+14. **Reliable ingestion pipelines and background jobs.** Queue-based ingestion, idempotency, retries, dead-letter handling and failure recovery. *Prerequisite: Weeks 4–6 and 12.*
 
-5. **Week 5 — Scalability and load balancing:** stateless services, load balancers, horizontal scaling, CDN and capacity boundaries.
-6. **Week 6 — Queues and event-driven systems:** workers, pub/sub, delivery guarantees, retries, dead-letter queues and backpressure.
-7. **Week 7 — Replication, sharding and consistency:** replicas, partitioning, consistency models, failover and hot partitions.
-8. **Week 8 — System design case studies:** URL shortener, messaging, feed, notification and file-storage design.
+### Phase 5 — Agents, architecture and product engineering (Weeks 15–18)
 
-**Project:** Notification platform with BullMQ workers, Redis, retries/backoff, dead-letter handling, idempotency and delivery status.
+15. **Agent workflows, state and human approval.** Bounded planner/search/summarizer workflows, checkpoints, resumability, step limits and human approval. *Prerequisite: Weeks 10 and 12.*
+16. **System design and distributed systems.** Load balancing, scaling, queues, replication, sharding, consistency, capacity and system-design case studies. *Prerequisite: Weeks 3–6 and 14.*
+17. **AI product experience and full-stack integration.** React streaming chat, cancellation, retries, conversation history, citations, source preview and feedback. *Prerequisite: Weeks 8, 12 and 15.*
+18. **Security, privacy and threat modelling.** Prompt injection, PII, tenant isolation, least privilege, server-side ACLs and tool policies. *Prerequisite: Weeks 10–17.*
 
-## Phase 3 — AI engineering fundamentals (Weeks 9–12)
+### Phase 6 — Evaluation, operations and capstone (Weeks 19–24)
 
-**Primary creators:** Andrej Karpathy and Harkirat Singh
+19. **AI evaluation and quality engineering.** Golden datasets, retrieval relevance, groundedness, regression thresholds, latency/cost and adversarial tests. *Prerequisite: Weeks 9, 12–13 and 18.*
+20. **Model selection, inference and optimization.** Compare hosted and local/open models on the same dataset; quantify quality, latency, throughput, cost and operational complexity. *Prerequisite: Weeks 7–9 and 19.*
+21. **Docker, CI/CD and automated testing.** Containerize services and add lint, typecheck, unit, integration, E2E and build gates. *Prerequisite: backend and security foundations.*
+22. **Observability, reliability and capacity planning.** Logs, metrics, traces, correlation IDs, SLOs, load testing, capacity and cost estimation. *Prerequisite: Weeks 6, 14, 19 and 21.*
+23. **Capstone architecture and production design.** Define requirements, SLOs, schema, API contracts, architecture, ADRs and authentication for an Enterprise AI Knowledge Assistant. *Prerequisite: review Weeks 1–22 and address gaps.*
+24. **Capstone build, integration and hardening.** Implement permission-aware RAG, ingestion, approved tools, human approval, evaluations, audit logs and monitoring. *Prerequisite: Week 23 architecture and earlier working components.*
+25. **Deploy, demonstrate and senior-level review.** Deploy, benchmark, document trade-offs, publish diagrams/ADRs and present a technical walkthrough. *This is the final delivery week.*
 
-9. **Week 9 — LLM fundamentals:** tokens, context windows, transformers, training and inference. Watch Karpathy's Intro to LLMs and write a concise explainer.
-10. **Week 10 — LLM APIs and structured outputs:** TypeScript API integration, streaming, schema validation, prompt versioning, timeouts and token/cost logging.
-11. **Week 11 — Embeddings and vector search:** embeddings, similarity, metadata filters, PostgreSQL and pgvector.
-12. **Week 12 — RAG foundations:** document parsing, chunking, retrieval, grounded generation, citations and insufficient-context handling.
-
-**Project:** Document intelligence prototype that accepts PDFs and answers questions with source/page citations.
-
-## Phase 4 — Advanced AI engineering and agents (Weeks 13–16)
-
-**Primary creator:** Harkirat Singh; use official API docs and Promptfoo for implementation and evaluation.
-
-13. **Week 13 — Tool calling and safe execution:** tool schemas, typed arguments, allowlists, server-side authorisation and the proposal/execute/result loop.
-14. **Week 14 — Agent workflows, state and memory:** bounded workflows, state machines, checkpoints, resumability and human approval.
-15. **Week 15 — Multi-step agents and guardrails:** planner/executor patterns, tool failure, permissions, side-effect controls and execution budgets.
-16. **Week 16 — AI evaluation and reliability:** golden datasets, retrieval and answer metrics, regression testing, prompt injection and safety evaluation.
-
-**Project:** AI productivity agent that can search knowledge and call approved task APIs, with confirmation before write actions, audit logs and at least 20–30 evaluation scenarios.
-
-## Phase 5 — Production-grade engineering (Weeks 17–20)
-
-**Creators:** Fireship, TechWorld with Nana and Hussein Nasser
-
-17. **Week 17 — Docker and containerisation:** package API, worker and dependencies; reproducible local development.
-18. **Week 18 — CI/CD and automated testing:** GitHub Actions, unit/integration/E2E tests and build gates.
-19. **Week 19 — Observability and production debugging:** structured logs, metrics, traces, correlation IDs and request flow across workers.
-20. **Week 20 — Security, latency and cost controls:** authentication, authorisation, secrets, rate limits, AI budgets, provider failures and graceful degradation.
-
-**Deliverable:** Containerised, tested, observable services with security review, latency baseline and cost controls.
-
-## Phase 6 — Senior Engineer capstone (Weeks 21–24)
-
-**Creators:** Hussein Nasser, Harkirat Singh, ByteByteGo and TechWorld with Nana
-
-21. **Week 21 — Capstone foundation:** requirements, SLOs, architecture, PostgreSQL schema, React UI, Node API, authentication and team permissions.
-22. **Week 22 — Document ingestion and RAG:** background ingestion, pgvector, permission-aware retrieval, citations and evaluation cases.
-23. **Week 23 — Agent integration and production controls:** approved tools, evaluation, audit logs, monitoring, cost tracking and security tests.
-24. **Week 24 — Deploy, benchmark and present:** CI/CD, deployment, p50/p95 latency, error rate, cost estimate, README, diagrams, ADRs and a technical walkthrough.
-
-**Capstone:** Enterprise AI Knowledge Assistant for engineering documentation, architecture, APIs and internal processes. Include team permissions, document upload, RAG with citations, safe tool calling, evaluation, audit logs, observability and cost monitoring.
+> The in-app roadmap is the source of truth for the 24 numbered weekly entries. The phase grouping above ends with Weeks 23–24; the final delivery work is included in Week 24's acceptance tasks in the app.
 
 ## Definition of done
 
-- A deployed full-stack application with reproducible setup.
-- Architecture diagram, sequence diagram, API contracts and database schema.
-- Tests for unit, integration, E2E, permissions and prompt injection.
-- Evaluation dataset and retrieval/answer-quality results.
+- Working code or a concrete artifact for every week.
+- Tests and reproducible measurements for important behavior.
+- A short explanation of trade-offs, failure modes and security implications.
+- A deployed capstone with architecture, API contracts, schema and ADRs.
+- Retrieval/answer evaluation, tenant-isolation and prompt-injection tests.
 - p50/p95 latency, error-rate and cost report.
-- ADRs explaining important design choices.
-- Deployment and rollback notes.
-- A concise demo and senior-level technical deep-dive.
+- Setup, deployment and rollback instructions plus a demo.
 
 ## Learning rules
 
-1. Every topic must produce code, a diagram, a benchmark or a technical write-up.
-2. Spend roughly 60% of time implementing and 40% learning/research.
-3. Learn fundamentals before adopting frameworks.
-4. For every system, ask what happens at 10x traffic, on database/provider failure, with incorrect AI output and under a security attack.
+1. Learn concepts in the listed order; do not skip a prerequisite because a later framework makes it look easy.
+2. Spend more time implementing than watching videos.
+3. Learn the raw API and underlying pattern before adopting orchestration frameworks.
+4. Python supports AI exploration; TypeScript remains the main product language.
+5. If a week is not understood, repeat its exercise or use its acceptance criteria as a revision checklist.
