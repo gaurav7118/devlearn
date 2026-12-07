@@ -1,4 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
+import { X } from "lucide-react";
 
 type ModalType = "note" | "project" | null;
 
@@ -47,7 +48,7 @@ export default function WorkspaceModal({
         <div className="modal-head">
           <h3>{modal === "note" ? "Add knowledge note" : "Add a project"}</h3>
           <button className="icon-btn" onClick={() => setModal(null)} aria-label="Close dialog">
-            <span aria-hidden="true">×</span>
+            <X size={17} />
           </button>
         </div>
         {modal === "note" ? (
