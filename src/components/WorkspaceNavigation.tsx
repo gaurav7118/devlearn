@@ -5,8 +5,6 @@ import {
   LayoutDashboard, Menu, Settings, Target, X,
 } from "lucide-react";
 
-type PageId = "overview" | "roadmap" | "knowledge" | "projects" | "resources" | "interview" | "review" | "settings";
-
 const navigation = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "roadmap", label: "Roadmap", icon: GraduationCap },
@@ -25,11 +23,11 @@ const primaryNavigation = [
 ] as const;
 
 interface WorkspaceNavigationProps {
-  page: PageId;
+  page: string;
   goal: string;
   mobileMoreOpen: boolean;
   setMobileMoreOpen: Dispatch<SetStateAction<boolean>>;
-  onNavigate: (page: PageId) => void;
+  onNavigate: (page: string) => void;
 }
 
 export default function WorkspaceNavigation({
