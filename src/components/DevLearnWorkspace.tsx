@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
-import { supabase } from "../lib/supabase";
 import { unifiedWeeks, unifiedWeeklyDetails, unifiedResourceLibrary, unifiedInterviewQuestions, dsaProblems, flagshipArchitecture, unifiedPhaseLabel, curriculumPhases } from "../data/unifiedCurriculum";
 import { projectGuides } from "../data/projectGuides";
 import DashboardPage from "../components/DashboardPage";
@@ -8,12 +6,10 @@ import WorkspaceNavigation from "../components/WorkspaceNavigation";
 import WorkspaceModal from "../components/WorkspaceModal";
 import { useWorkspaceNavigation } from "../hooks/useWorkspaceNavigation";
 import PageIntro from "../components/PageIntro";
-import type { Week, Note, Project, GoalPlan, ProgressSnapshot } from "../types";
-import { starterNotes, starterProjects } from "../data/seedData";
-import { todayKey, defaultGoalPlan, formatDate } from "../lib/date";
-import { loadValue, loadWeeks, loadProjects, persistProgress } from "../lib/progressStorage";
+import type { Week } from "../types";
+import { formatDate } from "../lib/date";
+import { useLearningProgress } from "../hooks/useLearningProgress";
 import { useDailyQuote } from "../hooks/useDailyQuote";
-import { useCloudProgressSync } from "../hooks/useCloudProgressSync";
 import { ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, ChevronLeft, CircleHelp, Cloud, Code2, Download, ExternalLink, FileText, FolderKanban, Github, GraduationCap, Home, LayoutDashboard, Lightbulb, LogOut, Menu, Plus, Search, Settings, Target, Trash2, X } from "lucide-react";
 
 const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"roadmap",label:"Roadmap",icon:GraduationCap},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban},{id:"resources",label:"Resources",icon:FileText},{id:"interview",label:"Interview prep",icon:BrainCircuit},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
@@ -25,80 +21,25 @@ export default function DevLearnWorkspace() {
     mobileMoreOpen,
     setMobileMoreOpen,
   } = useWorkspaceNavigation();
-  const [weeks,setWeeks]=useState<Week[]>(()=>loadWeeks("devlearn-weeks-unified-v1", unifiedWeeks));
-  const [notes,setNotes]=useState<Note[]>(()=>loadValue("devlearn-notes",starterNotes));
-  const [projects,setProjects]=useState<Project[]>(()=>loadProjects());
+  const {
+    weeks, setWeeks, notes, setNotes, projects, setProjects, goal, setGoal,
+    goalPlan, setGoalPlan, review, setReview, dsaDone, setDsaDone,
+    session, authLoading, syncStatus, syncMessage, allTasks, completed,
+    progress, completedWeeks, weeksBehind, projectedDate, nextTasks,
+    toggleTask, setProjectStatus,
+  } = useLearningProgress();
   const [activeWeek,setActiveWeek]=useState(1);
   const [search,setSearch]=useState("");
   const [modal,setModal]=useState<"note"|"project"|null>(null);
-  const [noteTitle,setNoteTitle]=useState(""); const [noteBody,setNoteBody]=useState(""); const [noteCategory,setNoteCategory]=useState("AI Engineering");
-  const [projectName,setProjectName]=useState(""); const [projectDescription,setProjectDescription]=useState(""); const [projectStack,setProjectStack]=useState("");
-  const [goal,setGoal]=useState(()=>loadValue("devlearn-goal","4 hours"));
-  const [goalPlan,setGoalPlan]=useState<GoalPlan>(()=>loadValue("devlearn-goal-plan",defaultGoalPlan()));
-  const [review,setReview]=useState(()=>loadValue("devlearn-review",{wins:"",blockers:"",next:""}));
+  const [noteTitle,setNoteTitle]=useState("");
+  const [noteBody,setNoteBody]=useState("");
+  const [noteCategory,setNoteCategory]=useState("AI Engineering");
+  const [projectName,setProjectName]=useState("");
+  const [projectDescription,setProjectDescription]=useState("");
+  const [projectStack,setProjectStack]=useState("");
   const [toast,setToast]=useState("");
-  const [dsaDone,setDsaDone]=useState<string[]>(()=>loadValue("devlearn-dsa-done",[]));
-  const [session,setSession]=useState<Session|null>(null);
-  const [authLoading,setAuthLoading]=useState(true);
-  const applyProgress = (data: ProgressSnapshot) => {
-    setWeeks(data.weeks); setNotes(data.notes); setProjects(data.projects); setGoal(data.goal);
-    setGoalPlan(data.goalPlan ?? defaultGoalPlan()); setReview(data.review); setDsaDone(data.dsaDone);
-    persistProgress(data);
-  };
-  useEffect(() => {
-    let active = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (active) {
-        setSession(data.session);
-        setAuthLoading(false);
-      }
-    });
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-      setAuthLoading(false);
-    });
-
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-    };
-  }, []);
-
-  const progressSnapshot: ProgressSnapshot = {
-    weeks,
-    notes,
-    projects,
-    goal,
-    goalPlan,
-    review,
-    dsaDone,
-  };
-  const { syncStatus, syncMessage } = useCloudProgressSync(
-    session,
-    progressSnapshot,
-    applyProgress,
-  );
-  useEffect(()=>{localStorage.setItem("devlearn-weeks-unified-v1",JSON.stringify(weeks));},[weeks]);
-  useEffect(()=>{localStorage.setItem("devlearn-notes",JSON.stringify(notes));},[notes]);
-  useEffect(()=>{localStorage.setItem("devlearn-projects",JSON.stringify(projects));},[projects]);
-  useEffect(()=>{localStorage.setItem("devlearn-goal",JSON.stringify(goal));},[goal]);
-  useEffect(()=>{localStorage.setItem("devlearn-goal-plan",JSON.stringify(goalPlan));},[goalPlan]);
-  useEffect(()=>{localStorage.setItem("devlearn-review",JSON.stringify(review));},[review]);
-  useEffect(()=>{localStorage.setItem("devlearn-dsa-done",JSON.stringify(dsaDone));},[dsaDone]);
-  useEffect(()=>{setProjects(prev=>{const ids=new Set(prev.map(p=>p.id));return [...prev,...starterProjects.filter(p=>!ids.has(p.id))];});},[]);
-  const allTasks=weeks.flatMap(w=>w.tasks); const completed=allTasks.filter(t=>t.done).length; const progress=Math.round(completed/allTasks.length*100);
-  const completedWeeks=weeks.filter(w=>w.tasks.length>0&&w.tasks.every(t=>t.done)).length;
-  const elapsedWeeks=Math.max(0,Math.floor((new Date(todayKey()+"T12:00:00").getTime()-new Date(goalPlan.startDate+"T12:00:00").getTime())/(7*86400000)));
-  const weeksBehind=Math.max(0,Math.min(24,elapsedWeeks)-completedWeeks);
-  const projectedDate=(()=>{const d=new Date(goalPlan.targetDate+"T12:00:00");d.setDate(d.getDate()+weeksBehind*7);return d.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});})();
-  
-  const { dailyQuote, refreshQuote } = useDailyQuote();
-  const current=weeks.find(w=>w.week===activeWeek)!;
   const filteredNotes=notes.filter(n=>(n.title+" "+n.body+" "+n.category).toLowerCase().includes(search.toLowerCase()));
-  const weekProgress=(w:Week)=>Math.round(w.tasks.filter(t=>t.done).length/w.tasks.length*100);
-  const toggleTask=(weekNo:number,taskId:string)=>setWeeks(prev=>prev.map(w=>w.week===weekNo?{...w,tasks:w.tasks.map(t=>t.id===taskId?{...t,done:!t.done}:t)}:w));
+  const weekProgress=(week:Week)=>Math.round(week.tasks.filter(task=>task.done).length/week.tasks.length*100);
   const goToWeek=(week:number)=>setActiveWeek(Math.min(24,Math.max(1,week)));
   const exportData=()=>{const data={curriculumVersion:1,weeks,notes,projects,goal,goalPlan,review,dsaDone,exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearn-backup.json";a.click();URL.revokeObjectURL(url);};
   const notify=(msg:string)=>{setToast(msg);window.setTimeout(()=>setToast(""),2400);};
@@ -113,8 +54,24 @@ export default function DevLearnWorkspace() {
   };
   const addNote=()=>{if(!noteTitle.trim())return;setNotes(p=>[{id:crypto.randomUUID(),title:noteTitle.trim(),body:noteBody.trim(),category:noteCategory,date:new Date().toLocaleDateString()},...p]);setNoteTitle("");setNoteBody("");setModal(null);notify("Knowledge note saved");};
   const addProject=()=>{if(!projectName.trim())return;setProjects(p=>[...p,{id:crypto.randomUUID(),name:projectName.trim(),description:projectDescription.trim(),stack:projectStack.trim(),status:"Planned"}]);setProjectName("");setProjectDescription("");setProjectStack("");setModal(null);notify("Project added");};
-  const setProjectStatus=(id:string,status:string)=>setProjects(p=>p.map(x=>x.id===id?{...x,status}:x));
-  const nextTasks=weeks.flatMap(w=>w.tasks.filter(t=>!t.done).map(t=>({...t,week:w.week}))).slice(0,4);
+  const { dailyQuote, refreshQuote } = useDailyQuote();
+  const current=weeks.find(w=>w.week===activeWeek)!;
+  const filteredNotes=notes.filter(n=>(n.title+" "+n.body+" "+n.category).toLowerCase().includes(search.toLowerCase()));
+  const weekProgress=(w:Week)=>Math.round(w.tasks.filter(t=>t.done).length/w.tasks.length*100);
+  const goToWeek=(week:number)=>setActiveWeek(Math.min(24,Math.max(1,week)));
+  const exportData=()=>{const data={curriculumVersion:1,weeks,notes,projects,goal,goalPlan,review,dsaDone,exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearn-backup.json";a.click();URL.revokeObjectURL(url);};
+  const notify=(msg:string)=>{setToast(msg);window.setTimeout(()=>setToast(""),2400);};
+  const signInWithGoogle=async()=>{
+    const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+import.meta.env.BASE_URL}});
+    if(error)notify("Google sign-in failed: "+error.message);
+  };
+  const signOut=async()=>{
+    const {error}=await supabase.auth.signOut();
+    if(error)notify("Sign-out failed: "+error.message);
+    else notify("Signed out. Your local copy is still available.");
+  };
+  const addNote=()=>{if(!noteTitle.trim())return;setNotes(p=>[{id:crypto.randomUUID(),title:noteTitle.trim(),body:noteBody.trim(),category:noteCategory,date:new Date().toLocaleDateString()},...p]);setNoteTitle("");setNoteBody("");setModal(null);notify("Knowledge note saved");};
+  const addProject=()=>{if(!projectName.trim())return;setProjects(p=>[...p,{id:crypto.randomUUID(),name:projectName.trim(),description:projectDescription.trim(),stack:projectStack.trim(),status:"Planned"}]);setProjectName("");setProjectDescription("");setProjectStack("");setModal(null);notify("Project added");};
   const pageTitle = nav.find((item) => item.id === page)?.label ?? "Overview";
   const weekLabel=(n:number)=>unifiedPhaseLabel(n);
   return <div className="app-shell">
