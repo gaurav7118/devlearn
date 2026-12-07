@@ -17,7 +17,7 @@ type Props = {
   goalPlan: GoalPlan;
   projectedDate: string;
   formatDate: (value: string) => string;
-  curriculumPhases: { phase: number; name: string; weeks: string }[];
+  curriculumPhases: ReadonlyArray<{ phase: number; name: string; weeks: string }>;
   weeks: Week[];
   nextTasks: (Week["tasks"][number] & { week: number })[];
   setActiveWeek: (week: number) => void;
