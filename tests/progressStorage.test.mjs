@@ -40,7 +40,7 @@ test("persistProgress writes all local progress keys and readLocalProgress resto
   const values = memoryStorage();
   const snapshot = {
     weeks: unifiedWeeks, notes: [], projects: [], goal: "5 hours",
-    goalPlan: { startDate: "2027-01-04", targetDate: "2027-06-21" },
+    goalPlan: { startDate: "2027-01-04", targetDate: "2027-06-21", started: true },
     review: { wins: "done", blockers: "", next: "continue" }, dsaDone: ["two-sum"],
   };
   persistProgress(snapshot);
@@ -51,7 +51,7 @@ test("persistProgress writes all local progress keys and readLocalProgress resto
 
 test("mergeProgress combines completed tasks, notes, projects and DSA items without duplicates", () => {
   memoryStorage();
-  const base = { weeks: unifiedWeeks, notes: [], projects: [], goal: "4 hours", goalPlan: { startDate: "2027-01-04", targetDate: "2027-06-21" }, review: { wins: "", blockers: "", next: "" }, dsaDone: [] };
+  const base = { weeks: unifiedWeeks, notes: [], projects: [], goal: "4 hours", goalPlan: { startDate: "2027-01-04", targetDate: "2027-06-21", started: true }, review: { wins: "", blockers: "", next: "" }, dsaDone: [] };
   const local = { ...base, weeks: base.weeks.map((week, index) => index === 0 ? { ...week, tasks: week.tasks.map((task, i) => ({ ...task, done: i === 0 })) } : week), notes: [{ id: "n1", title: "Local" }], projects: [{ id: "p1", name: "Local" }], dsaDone: ["a"] };
   const cloud = { ...base, weeks: base.weeks.map((week, index) => index === 0 ? { ...week, tasks: week.tasks.map((task, i) => ({ ...task, done: i === 1 })) } : week), notes: [{ id: "n2", title: "Cloud" }], projects: [{ id: "p2", name: "Cloud" }], dsaDone: ["a", "b"] };
   const merged = mergeProgress(local, cloud);
