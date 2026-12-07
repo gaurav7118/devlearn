@@ -19,9 +19,10 @@ export const formatDate = (value: string): string =>
       })
     : "Not set";
 
-export const createGoalPlan = (startDate = "") => ({
+export const createGoalPlan = (startDate = "", started = false) => ({
   startDate,
-  targetDate: startDate ? addDays(startDate, 24 * 7) : "",
+  targetDate: started && startDate ? addDays(startDate, 24 * 7) : "",
+  started: Boolean(started && startDate),
 });
 
 export const defaultGoalPlan = () => createGoalPlan();
