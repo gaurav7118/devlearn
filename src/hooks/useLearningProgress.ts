@@ -12,7 +12,7 @@ import type { GoalPlan, Note, Project, ProgressSnapshot, Week } from "../types";
 const EMPTY_REVIEW = { wins: "", blockers: "", next: "" };
 const loadGoalPlan = (): GoalPlan => {
   const saved = loadValue<GoalPlan>("devlearn-goal-plan", defaultGoalPlan());
-  return createGoalPlan(saved.startDate || "");
+  return createGoalPlan(saved.startDate || "", saved.started === true);
 };
 
 export function useLearningProgress() {
@@ -29,8 +29,8 @@ export function useLearningProgress() {
   const progressSnapshot = useMemo<ProgressSnapshot>(() => ({ weeks, notes, projects, goal, goalPlan, review, dsaDone }), [weeks, notes, projects, goal, goalPlan, review, dsaDone]);
   const applyProgress = (data: ProgressSnapshot) => {
     setWeeks(data.weeks); setNotes(data.notes); setProjects(data.projects); setGoal(data.goal);
-    setGoalPlan(createGoalPlan(data.goalPlan?.startDate || "")); setReview(data.review); setDsaDone(data.dsaDone);
-    persistProgress({ ...data, goalPlan: createGoalPlan(data.goalPlan?.startDate || "") });
+    setGoalPlan(createGoalPlan(data.goalPlan?.startDate || "", data.goalPlan?.started === true)); setReview(data.review); setDsaDone(data.dsaDone);
+    persistProgress({ ...data, goalPlan: createGoalPlan(data.goalPlan?.startDate || "", data.goalPlan?.started === true) });
   };
 
   useEffect(() => {
@@ -76,12 +76,12 @@ export function useLearningProgress() {
   const progress = allTasks.length ? Math.round((completed / allTasks.length) * 100) : 0;
   const completedWeeks = weeks.filter((week) => week.tasks.length > 0 && week.tasks.every((task) => task.done)).length;
   const weeksBehind = useMemo(() => {
-    if (!goalPlan.startDate) return 0;
+    if (!goalPlan.started || !goalPlan.startDate) return 0;
     const elapsed = Math.max(0, Math.floor((new Date(todayKey() + "T12:00:00").getTime() - new Date(goalPlan.startDate + "T12:00:00").getTime()) / (7 * 86400000)));
     return Math.max(0, Math.min(24, elapsed) - completedWeeks);
   }, [goalPlan.startDate, completedWeeks]);
   const projectedDate = useMemo(() => {
-    if (!goalPlan.targetDate) return "";
+    if (!goalPlan.started || !goalPlan.targetDate) return "";
     const date = new Date(goalPlan.targetDate + "T12:00:00");
     date.setDate(date.getDate() + weeksBehind * 7);
     return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
