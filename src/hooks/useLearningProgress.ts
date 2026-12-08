@@ -29,7 +29,7 @@ export function useLearningProgress() {
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
-  const progressSnapshot = useMemo<ProgressSnapshot>(() => ({ weeks, notes, projects, goal, goalPlan, review, dsaDone, deletedNoteIds, deletedProjectIds, taskUpdatedAt }), [weeks, notes, projects, goal, goalPlan, review, dsaDone]);
+  const progressSnapshot = useMemo<ProgressSnapshot>(() => ({ weeks, notes, projects, goal, goalPlan, review, dsaDone, deletedNoteIds, deletedProjectIds, taskUpdatedAt }), [weeks, notes, projects, goal, goalPlan, review, dsaDone, deletedNoteIds, deletedProjectIds, taskUpdatedAt]);
   const applyProgress = (data: ProgressSnapshot) => {
     setWeeks(data.weeks); setNotes(data.notes); setProjects(data.projects); setGoal(data.goal);
     setGoalPlan(data.goalPlan?.started === true ? createGoalPlan(data.goalPlan.startDate || "", true) : defaultGoalPlan()); setReview(data.review); setDsaDone(data.dsaDone);
