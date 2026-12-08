@@ -112,7 +112,7 @@ export function useLearningProgress() {
 
   return {
     weeks, setWeeks, notes, setNotes, projects, setProjects, goal, setGoal, goalPlan, setGoalPlan, review, setReview, dsaDone, setDsaDone,
-    deleteNote, deleteProject, mergeBackup, taskUpdatedAt,
+    deleteNote, deleteProject, mergeBackup, deletedNoteIds, deletedProjectIds, taskUpdatedAt,
     session, authLoading, syncStatus, syncMessage, allTasks, completed, progress, completedWeeks, weeksBehind, projectedDate, nextTasks,
     toggleTask, setProjectStatus,
   };
