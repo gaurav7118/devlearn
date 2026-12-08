@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { loadValue, loadWeeks, loadProjects, readLocalProgress, persistProgress, mergeProgress, STORAGE_KEYS } =
+const { loadValue, loadWeeks, loadProjects, readLocalProgress, persistProgress, mergeProgress, isProgressSnapshot, STORAGE_KEYS } =
   require("../node_modules/.cache/devlearn-tests/lib/progressStorage.js");
 const { unifiedWeeks } = require("../node_modules/.cache/devlearn-tests/data/unifiedCurriculum.js");
 
@@ -93,4 +93,17 @@ test("deleted notes and projects stay deleted when local and cloud snapshots mer
 test("deleted starter projects are not silently reseeded on this device", () => {
   memoryStorage({ [STORAGE_KEYS.deletedProjectIds]: JSON.stringify(["starter-api"]) });
   assert.equal(loadProjects().some((project) => project.id === "starter-api"), false);
+});
+
+
+test("cloud snapshot validation rejects malformed data before merge", () => {
+  const valid = {
+    weeks: unifiedWeeks, notes: [], projects: [], goal: "4 hours",
+    goalPlan: { startDate: "", targetDate: "", started: false },
+    review: { wins: "", blockers: "", next: "" }, dsaDone: [],
+  };
+  assert.equal(isProgressSnapshot(valid), true);
+  assert.equal(isProgressSnapshot({ ...valid, notes: [{ id: "bad" }] }), false);
+  assert.equal(isProgressSnapshot({ ...valid, weeks: "not-an-array" }), false);
+  assert.equal(isProgressSnapshot(null), false);
 });
