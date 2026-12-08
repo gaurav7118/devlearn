@@ -164,3 +164,9 @@ export function isProgressSnapshot(value: unknown): value is ProgressSnapshot {
     typeof (data.goalPlan as Record<string, unknown>).targetDate !== "string")) return false;
   return true;
 }
+
+export function mergeBackupProgress(backup: ProgressSnapshot, current: ProgressSnapshot): ProgressSnapshot {
+  // A backup is additive: its historical deletion markers must not delete
+  // records that currently exist on this device.
+  return mergeProgress({ ...backup, deletedNoteIds: [], deletedProjectIds: [] }, current);
+}
