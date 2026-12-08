@@ -54,7 +54,7 @@ Never commit provider secrets or a Supabase service-role key to this public repo
 ## Run locally
 
 ```bash
-npm install
+npm ci
 npm run dev
 npm run build
 npm run preview
@@ -94,6 +94,6 @@ Hands-on project guides are defined in `src/data/projectGuides.ts` and include m
 ### Remaining operational checks
 
 - Enable Supabase Auth leaked-password protection in **Authentication → Settings → Password Security**.
-- Generate and commit a reviewed `package-lock.json`, then switch CI and deployment installs from `npm install` to `npm ci`.
+- Keep the committed `package-lock.json` current whenever dependencies change; CI and deployment now use `npm ci`.
 - Test Google sign-in, cross-device restore, offline launch, and backup export on real iOS Safari and desktop browsers before treating a release as fully verified.
 - Confirm GitHub Pages and Supabase project backups/retention settings match the desired recovery point.
