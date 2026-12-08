@@ -107,3 +107,30 @@ test("cloud snapshot validation rejects malformed data before merge", () => {
   assert.equal(isProgressSnapshot({ ...valid, weeks: "not-an-array" }), false);
   assert.equal(isProgressSnapshot(null), false);
 });
+
+ 
+test("latest task timestamp wins even when the newer value is unchecked", () => {
+  memoryStorage();
+  const taskId = unifiedWeeks[0].tasks[0].id;
+  const base = {
+    weeks: unifiedWeeks, notes: [], projects: [], goal: "4 hours",
+    goalPlan: { startDate: "", targetDate: "", started: false },
+    review: { wins: "", blockers: "", next: "" }, dsaDone: [],
+  };
+  const local = {
+    ...base,
+    weeks: base.weeks.map((week, index) => index === 0
+      ? { ...week, tasks: week.tasks.map((task) => task.id === taskId ? { ...task, done: false } : task) }
+      : week),
+    taskUpdatedAt: { [taskId]: "2026-12-08T10:00:00.000Z" },
+  };
+  const cloud = {
+    ...base,
+    weeks: base.weeks.map((week, index) => index === 0
+      ? { ...week, tasks: week.tasks.map((task) => task.id === taskId ? { ...task, done: true } : task) }
+      : week),
+    taskUpdatedAt: { [taskId]: "2026-12-08T09:00:00.000Z" },
+  };
+  const merged = mergeProgress(local, cloud);
+  assert.equal(merged.weeks[0].tasks[0].done, false);
+});
