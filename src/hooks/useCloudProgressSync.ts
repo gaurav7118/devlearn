@@ -123,6 +123,8 @@ export function useCloudProgressSync(
       setSyncMessage(remote
         ? "Cloud and this device were merged."
         : "This device's progress was backed up to your cloud account.");
+      window.clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = window.setTimeout(() => void flushRef.current(), 250);
     }
 
     void loadCloudProgress().catch((error: unknown) => {
@@ -144,7 +146,7 @@ export function useCloudProgressSync(
     return () => window.clearTimeout(syncTimerRef.current);
   }, [
     snapshot.weeks, snapshot.notes, snapshot.projects, snapshot.goal,
-    snapshot.goalPlan, snapshot.review, snapshot.dsaDone,
+    snapshot.goalPlan, snapshot.review, snapshot.dsaDone, snapshot.taskUpdatedAt,
     snapshot.deletedNoteIds, snapshot.deletedProjectIds, session?.user.id,
   ]);
 
