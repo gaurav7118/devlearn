@@ -520,3 +520,46 @@ body,.app-shell { background: var(--dl-bg); color:var(--dl-text); }
 .app-shell[data-theme="light"] .goal-date-fields input[type="date"]::-webkit-calendar-picker-indicator{filter:none}
 .app-shell[data-theme="light"] :focus-visible{outline-color:#287fc4}
 @media(max-width:760px){.app-shell[data-theme="light"] .mobile-more-backdrop{background:rgba(30,48,69,.28)}}
+
+
+/* Semantic color system: status and learning-phase accents */
+:root{
+  --status-success:#22c55e;--status-info:#3b82f6;--status-warning:#f59e0b;--status-danger:#ef4444;
+  --phase-blue:#3b82f6;--phase-violet:#8b5cf6;--phase-teal:#14b8a6;--phase-cyan:#06b6d4;--phase-orange:#f97316;--phase-rose:#e11d48;
+}
+.app-shell[data-theme="light"]{
+  --status-success:#15803d;--status-info:#2563eb;--status-warning:#b7791f;--status-danger:#dc2626;
+  --phase-blue:#2563eb;--phase-violet:#7c3aed;--phase-teal:#0f766e;--phase-cyan:#0e7490;--phase-orange:#c2410c;--phase-rose:#be123c;
+}
+.phase-chip{border:1px solid transparent;font-weight:600}
+.phase-chip.phase-1{color:var(--phase-blue);background:color-mix(in srgb,var(--phase-blue) 12%,transparent);border-color:color-mix(in srgb,var(--phase-blue) 28%,transparent)}
+.phase-chip.phase-2{color:var(--phase-violet);background:color-mix(in srgb,var(--phase-violet) 12%,transparent);border-color:color-mix(in srgb,var(--phase-violet) 28%,transparent)}
+.phase-chip.phase-3{color:var(--phase-teal);background:color-mix(in srgb,var(--phase-teal) 12%,transparent);border-color:color-mix(in srgb,var(--phase-teal) 28%,transparent)}
+.phase-chip.phase-4{color:var(--phase-cyan);background:color-mix(in srgb,var(--phase-cyan) 12%,transparent);border-color:color-mix(in srgb,var(--phase-cyan) 28%,transparent)}
+.phase-chip.phase-5{color:var(--phase-orange);background:color-mix(in srgb,var(--phase-orange) 12%,transparent);border-color:color-mix(in srgb,var(--phase-orange) 28%,transparent)}
+.phase-chip.phase-6{color:var(--phase-rose);background:color-mix(in srgb,var(--phase-rose) 12%,transparent);border-color:color-mix(in srgb,var(--phase-rose) 28%,transparent)}
+.week-card.phase-1 .week-num,.phase-row:nth-child(1) .phase-number{color:var(--phase-blue);background:color-mix(in srgb,var(--phase-blue) 16%,transparent)}
+.week-card.phase-2 .week-num,.phase-row:nth-child(2) .phase-number{color:var(--phase-violet);background:color-mix(in srgb,var(--phase-violet) 16%,transparent)}
+.week-card.phase-3 .week-num,.phase-row:nth-child(3) .phase-number{color:var(--phase-teal);background:color-mix(in srgb,var(--phase-teal) 16%,transparent)}
+.week-card.phase-4 .week-num,.phase-row:nth-child(4) .phase-number{color:var(--phase-cyan);background:color-mix(in srgb,var(--phase-cyan) 16%,transparent)}
+.week-card.phase-5 .week-num,.phase-row:nth-child(5) .phase-number{color:var(--phase-orange);background:color-mix(in srgb,var(--phase-orange) 16%,transparent)}
+.week-card.phase-6 .week-num,.phase-row:nth-child(6) .phase-number{color:var(--phase-rose);background:color-mix(in srgb,var(--phase-rose) 16%,transparent)}
+.week-card.phase-1 .progress-track span{background:var(--phase-blue)}
+.week-card.phase-2 .progress-track span{background:var(--phase-violet)}
+.week-card.phase-3 .progress-track span{background:var(--phase-teal)}
+.week-card.phase-4 .progress-track span{background:var(--phase-cyan)}
+.week-card.phase-5 .progress-track span{background:var(--phase-orange)}
+.week-card.phase-6 .progress-track span{background:var(--phase-rose)}
+.week-card.completed .week-percent{color:var(--status-success);font-weight:700}
+.week-card.selected{box-shadow:inset 3px 0 0 currentColor,0 0 0 1px #3b82f622}
+.project-status-select{font-weight:600}
+.project-card[data-status="planned"] .project-status-select{color:var(--status-warning);border-color:color-mix(in srgb,var(--status-warning) 45%,transparent)}
+.project-card[data-status="in-progress"] .project-status-select{color:var(--status-info);border-color:color-mix(in srgb,var(--status-info) 45%,transparent)}
+.project-card[data-status="completed"] .project-status-select{color:var(--status-success);border-color:color-mix(in srgb,var(--status-success) 45%,transparent)}
+.project-card[data-status="planned"] .project-status-dot{background:var(--status-warning);box-shadow:0 0 0 3px color-mix(in srgb,var(--status-warning) 16%,transparent)}
+.project-card[data-status="in-progress"] .project-status-dot{background:var(--status-info);box-shadow:0 0 0 3px color-mix(in srgb,var(--status-info) 16%,transparent)}
+.project-card[data-status="completed"] .project-status-dot{background:var(--status-success);box-shadow:0 0 0 3px color-mix(in srgb,var(--status-success) 16%,transparent)}
+.status-tag{color:var(--status-info);background:color-mix(in srgb,var(--status-info) 13%,transparent)}
+.week-detail .status-tag:has(+*){border:1px solid color-mix(in srgb,var(--status-info) 24%,transparent)}
+.task-row.done .custom-check{background:var(--status-success);border-color:var(--status-success)}
+.app-shell[data-theme="light"] .project-footer select{background:#fff}
