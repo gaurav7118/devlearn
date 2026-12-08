@@ -34,7 +34,7 @@ export default function DevLearnWorkspace() {
     setMobileMoreOpen,
   } = useWorkspaceNavigation();
   const {
-    weeks, setWeeks, notes, setNotes, projects, setProjects, goal, setGoal,
+    weeks, setWeeks, notes, setNotes, projects, setProjects, goal, setGoal, deleteNote, deleteProject,
     goalPlan, setGoalPlan, review, setReview, dsaDone, setDsaDone,
     session, authLoading, syncStatus, syncMessage, allTasks, completed,
     progress, completedWeeks, weeksBehind, projectedDate, nextTasks,
@@ -53,7 +53,7 @@ export default function DevLearnWorkspace() {
   const filteredNotes=notes.filter(n=>(n.title+" "+n.body+" "+n.category).toLowerCase().includes(search.toLowerCase()));
   const weekProgress=(week:Week)=>Math.round(week.tasks.filter(task=>task.done).length/week.tasks.length*100);
   const goToWeek=(week:number)=>setActiveWeek(Math.min(24,Math.max(1,week)));
-  const exportData=()=>{const data=createBackupPayload({weeks,notes,projects,goal,goalPlan,review,dsaDone},new Date().toISOString());const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearn-backup.json";a.click();URL.revokeObjectURL(url);};
+  const exportData=()=>{const data=createBackupPayload({weeks,notes,projects,goal,goalPlan,review,dsaDone},new Date().toISOString());const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearn-backup.json";document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);};
   const notify=(msg:string)=>{setToast(msg);window.setTimeout(()=>setToast(""),2400);};
   const signInWithGoogle=async()=>{
     const error = await runGoogleSignIn(supabase.auth, window.location.origin+import.meta.env.BASE_URL);
@@ -75,8 +75,8 @@ export default function DevLearnWorkspace() {
       <div className="content">
       {page==="overview"&&<DashboardPage dailyQuote={dailyQuote} refreshQuote={()=>refreshQuote(true)} progress={progress} completed={completed} allTasks={allTasks} goal={goal} projects={projects} completedWeeks={completedWeeks} weeksBehind={weeksBehind} goalPlan={goalPlan} projectedDate={projectedDate} formatDate={formatDate} curriculumPhases={curriculumPhases} weeks={weeks} nextTasks={nextTasks} setActiveWeek={setActiveWeek} setPage={setPage} />}
       {page==="roadmap"&&<RoadmapPage weeks={weeks} activeWeek={activeWeek} setActiveWeek={setActiveWeek} toggleTask={toggleTask} goToWeek={goToWeek} />}
-      {page==="knowledge"&&<KnowledgePage notes={notes} filteredNotes={filteredNotes} search={search} setSearch={setSearch} setNotes={setNotes} onAddNote={()=>setModal("note")} />}
-      {page==="projects"&&<ProjectsPage projects={projects} setProjects={setProjects} setProjectStatus={setProjectStatus} onAddProject={()=>setModal("project")} />}
+      {page==="knowledge"&&<KnowledgePage notes={notes} filteredNotes={filteredNotes} search={search} setSearch={setSearch} onDeleteNote={deleteNote} onAddNote={()=>setModal("note")} />}
+      {page==="projects"&&<ProjectsPage projects={projects} onDeleteProject={deleteProject} setProjectStatus={setProjectStatus} onAddProject={()=>setModal("project")} />}
       {page==="resources"&&<ResourcesPage />}
       {page==="interview"&&<InterviewPage dsaDone={dsaDone} setDsaDone={setDsaDone} />}
       {page==="review"&&<ReviewPage review={review} setReview={setReview} goal={goal} setGoal={setGoal} onSave={()=>notify("Weekly review saved automatically")} />}
