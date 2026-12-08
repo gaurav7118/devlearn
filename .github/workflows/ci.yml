@@ -34,6 +34,13 @@ jobs:
           node-version: 24.22.1
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Export generated lockfile for release review
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: devlearn-generated-package-lock
+          path: package-lock.json
+          if-no-files-found: error
       - name: Run automated tests
         run: npm test
       - name: Check dependency vulnerabilities
