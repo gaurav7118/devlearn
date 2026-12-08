@@ -81,3 +81,19 @@ GitHub Actions builds the Vite app and deploys `dist/` to GitHub Pages. The Vite
 
 
 Hands-on project guides are defined in `src/data/projectGuides.ts` and include milestones, implementation steps, acceptance criteria and optional stretch goals for each starter project.
+
+
+## Production hardening
+
+- The deployment workflow runs the automated test suite, dependency audit and TypeScript/Vite production build before publishing to GitHub Pages.
+- Cloud sync merges local and cloud progress and carries deletion tombstones for notes and projects so deleted items are not reintroduced by a later merge.
+- The Supabase `user_progress` table must keep RLS enabled. SELECT, INSERT and UPDATE policies must restrict every operation to `auth.uid() = user_id`.
+- Never commit a Supabase service-role key or secret key. The browser uses only the publishable key.
+- Export a JSON backup before major app changes and periodically keep a copy outside the device.
+
+### Remaining operational checks
+
+- Enable Supabase Auth leaked-password protection in **Authentication → Settings → Password Security**.
+- Generate and commit a reviewed `package-lock.json`, then switch CI and deployment installs from `npm install` to `npm ci`.
+- Test Google sign-in, cross-device restore, offline launch, and backup export on real iOS Safari and desktop browsers before treating a release as fully verified.
+- Confirm GitHub Pages and Supabase project backups/retention settings match the desired recovery point.
