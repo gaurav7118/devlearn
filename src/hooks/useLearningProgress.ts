@@ -95,7 +95,7 @@ export function useLearningProgress() {
     return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   }, [goalPlan.targetDate, weeksBehind]);
   const nextTasks = useMemo(() => weeks.flatMap((week) => week.tasks.filter((task) => !task.done).map((task) => ({ ...task, week: week.week }))).slice(0, 4), [weeks]);
-  const mergeBackup = (backup: ProgressSnapshot) => applyProgress(mergeProgress(backup, progressSnapshot));
+  const mergeBackup = (backup: ProgressSnapshot) => applyProgress(mergeProgress({ ...backup, deletedNoteIds: [], deletedProjectIds: [] }, progressSnapshot));
   const toggleTask = (weekNumber: number, taskId: string) => {
     setWeeks((current) => toggleWeekTask(current, weekNumber, taskId));
     setTaskUpdatedAt((current) => ({ ...current, [taskId]: new Date().toISOString() }));
