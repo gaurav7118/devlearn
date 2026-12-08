@@ -2,10 +2,10 @@ import type { Dispatch, SetStateAction } from "react";
 import type { Session } from "@supabase/supabase-js";
 import type { GoalPlan } from "../types";
 import PageIntro from "../components/PageIntro";
-import { Cloud, Download, LogOut, Target } from "lucide-react";
+import { Cloud, Download, LogOut, Moon, Sun, Target } from "lucide-react";
 import { createGoalPlan, formatDate } from "../lib/date";
 
-interface SettingsPageProps {
+interface SettingsPageProps {\n  theme: "dark" | "light";\n  setTheme: (theme: "dark" | "light") => void;
   session: Session | null;
   syncStatus: string;
   syncMessage: string;
@@ -20,10 +20,18 @@ interface SettingsPageProps {
 }
 
 export default function SettingsPage(props: SettingsPageProps) {
-  const { session, syncStatus, syncMessage, signOut, signInWithGoogle, goalPlan, setGoalPlan, completedWeeks, weeksBehind, projectedDate, exportData } = props;
+  const { theme, setTheme, session, syncStatus, syncMessage, signOut, signInWithGoogle, goalPlan, setGoalPlan, completedWeeks, weeksBehind, projectedDate, exportData } = props;
   return <>
     <PageIntro eyebrow="PREFERENCES & DATA" title="Settings" subtitle="Manage your account, learning schedule, cloud sync and local backup."/>
     <div className="settings-grid">
+      <section className="panel settings-card">
+        <div className="settings-symbol">{theme==="dark"?<Moon size={20}/>:<Sun size={20}/>}</div><h3>Appearance</h3><p>Choose a comfortable workspace theme. Your preference is saved on this device.</p>
+        <div className="theme-choice-row">
+          <button className={theme==="dark"?"theme-choice selected":"theme-choice"} onClick={()=>setTheme("dark")} aria-pressed={theme==="dark"}><Moon size={17}/><span><b>Dark</b><small>Deep navy · low glare</small></span>{theme==="dark"&&<Check size={16}/>}</button>
+          <button className={theme==="light"?"theme-choice selected":"theme-choice"} onClick={()=>setTheme("light")} aria-pressed={theme==="light"}><Sun size={17}/><span><b>Light</b><small>Soft neutral · bright</small></span>{theme==="light"&&<Check size={16}/>}</button>
+        </div>
+        <div className="setting-note">Use the theme button in the top bar to switch quickly at any time.</div>
+      </section>
       <section className="panel settings-card">
         <div className="settings-symbol"><Target size={20}/></div><h3>Learning profile</h3><p>Senior Software Engineer → AI Engineering</p>
         <div className="setting-row"><span>Experience</span><b>7 years</b></div>
