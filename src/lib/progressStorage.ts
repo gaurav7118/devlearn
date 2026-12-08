@@ -110,3 +110,31 @@ export function persistProgress(progress: ProgressSnapshot): boolean {
   ];
   return entries.reduce((success, [key, value]) => safeSetValue(key, value) && success, true);
 }
+
+
+export function isProgressSnapshot(value: unknown): value is ProgressSnapshot {
+  if (!value || typeof value !== "object") return false;
+  const data = value as Record<string, unknown>;
+  const isStringArray = (items: unknown) => Array.isArray(items) && items.every((item) => typeof item === "string");
+  const isRecord = (item: unknown) => Boolean(item) && typeof item === "object" && !Array.isArray(item);
+  if (!Array.isArray(data.weeks) || !Array.isArray(data.notes) || !Array.isArray(data.projects)) return false;
+  if (typeof data.goal !== "string" || !isRecord(data.review) || !isStringArray(data.dsaDone)) return false;
+  const review = data.review as Record<string, unknown>;
+  if (typeof review.wins !== "string" || typeof review.blockers !== "string" || typeof review.next !== "string") return false;
+  if (!data.weeks.every((week) => {
+    if (!isRecord(week)) return false;
+    const item = week as Record<string, unknown>;
+    return typeof item.week === "number" && typeof item.title === "string" && Array.isArray(item.tasks) &&
+      item.tasks.every((task) => isRecord(task) && typeof (task as Record<string, unknown>).id === "string" &&
+        typeof (task as Record<string, unknown>).title === "string" && typeof (task as Record<string, unknown>).done === "boolean");
+  })) return false;
+  if (!data.notes.every((note) => isRecord(note) && ["id", "title", "category", "body", "date"].every((key) => typeof (note as Record<string, unknown>)[key] === "string"))) return false;
+  if (!data.projects.every((project) => isRecord(project) && ["id", "name", "description", "status", "stack"].every((key) => typeof (project as Record<string, unknown>)[key] === "string"))) return false;
+  if (data.deletedNoteIds !== undefined && !isStringArray(data.deletedNoteIds)) return false;
+  if (data.deletedProjectIds !== undefined && !isStringArray(data.deletedProjectIds)) return false;
+  if (data.goalPlan !== undefined && (!isRecord(data.goalPlan) ||
+    typeof (data.goalPlan as Record<string, unknown>).started !== "boolean" ||
+    typeof (data.goalPlan as Record<string, unknown>).startDate !== "string" ||
+    typeof (data.goalPlan as Record<string, unknown>).targetDate !== "string")) return false;
+  return true;
+}
