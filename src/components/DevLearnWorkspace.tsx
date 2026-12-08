@@ -23,7 +23,9 @@ import { signInWithGoogle as runGoogleSignIn, signOut as runSignOut } from "../l
 import { ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, ChevronLeft, CircleHelp, Cloud, Code2, Download, ExternalLink, FileText, FolderKanban, Github, GraduationCap, Home, LayoutDashboard, Lightbulb, LogOut, Menu, Moon, Plus, Search, Settings, Sun, Target, Trash2, X } from "lucide-react";
 
 const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"roadmap",label:"Roadmap",icon:GraduationCap},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban},{id:"resources",label:"Resources",icon:FileText},{id:"interview",label:"Interview prep",icon:BrainCircuit},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
-export default function DevLearnWorkspace() {\n  const [theme,setTheme]=useState<"dark"|"light">(()=>{try{return localStorage.getItem("devlearn-theme")==="light"?"light":"dark";}catch{return "dark";}});\n  useEffect(()=>{try{localStorage.setItem("devlearn-theme",theme);}catch{}},[theme]);
+export default function DevLearnWorkspace() {
+  const [theme,setTheme]=useState<"dark"|"light">(()=>{try{return localStorage.getItem("devlearn-theme")==="light"?"light":"dark";}catch{return "dark";}});
+  useEffect(()=>{try{localStorage.setItem("devlearn-theme",theme);}catch{}},[theme]);
   const {
     page,
     setPage,
