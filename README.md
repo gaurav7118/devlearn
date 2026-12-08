@@ -1,5 +1,7 @@
 # DevLearn — Unified Software + AI Engineering Learning Workspace
 
+> **Live app:** [https://devlearn.live](https://devlearn.live) · [Open the GitHub repository](https://github.com/gaurav7118/devlearn)
+
 A mobile-first, dark learning tracker with one prerequisite-ordered 24-week curriculum. The path combines programming foundations, backend engineering, LLM application development, retrieval, agents, system design, production operations and a senior-level capstone.
 
 ## The 24-week learning path
@@ -77,7 +79,7 @@ docs/
 .github/workflows/deploy.yml
 ```
 
-GitHub Actions builds the Vite app and deploys `dist/` to GitHub Pages. The Vite base path is configured for `/devlearn/`.
+GitHub Actions builds the Vite app and deploys `dist/` to GitHub Pages. The production site is served from the custom domain [https://devlearn.live](https://devlearn.live), so Vite uses the root base path (`/`). The repository's GitHub Pages project URL is also available at `https://gaurav7118.github.io/devlearn/`.
 
 
 Hands-on project guides are defined in `src/data/projectGuides.ts` and include milestones, implementation steps, acceptance criteria and optional stretch goals for each starter project.
