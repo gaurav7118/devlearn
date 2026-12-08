@@ -12,6 +12,9 @@ export const STORAGE_KEYS = {
   review: "devlearn-review",
   dsaDone: "devlearn-dsa-done",
   dailyQuote: "devlearn-daily-quote",
+  deletedNoteIds: "devlearn-deleted-note-ids",
+  deletedProjectIds: "devlearn-deleted-project-ids",
+  taskUpdatedAt: "devlearn-task-updated-at",
 } as const;
 
 export function loadValue<T>(key: string, fallback: T): T {
@@ -45,10 +48,12 @@ export function loadWeeks(key = "devlearn-weeks", seed: Week[] = unifiedWeeks): 
 
 export function loadProjects(): Project[] {
   const saved = loadValue<Project[]>(STORAGE_KEYS.projects, []);
-  if (saved.length === 0) return starterProjects;
+  const deleted = new Set(loadValue<string[]>(STORAGE_KEYS.deletedProjectIds, []));
   const savedById = new Map(saved.map((project) => [project.id, project]));
-  const seeded = starterProjects.map((project) => ({ ...project, status: savedById.get(project.id)?.status ?? project.status }));
-  const custom = saved.filter((project) => !starterProjects.some((seed) => seed.id === project.id));
+  const seeded = starterProjects
+    .filter((project) => !deleted.has(project.id))
+    .map((project) => ({ ...project, status: savedById.get(project.id)?.status ?? project.status }));
+  const custom = saved.filter((project) => !deleted.has(project.id) && !starterProjects.some((seed) => seed.id === project.id));
   return [...seeded, ...custom];
 }
 
@@ -61,7 +66,18 @@ export function readLocalProgress(): ProgressSnapshot {
     goalPlan: loadValue<GoalPlan>(STORAGE_KEYS.goalPlan, defaultGoalPlan()),
     review: loadValue(STORAGE_KEYS.review, { wins: "", blockers: "", next: "" }),
     dsaDone: loadValue<string[]>(STORAGE_KEYS.dsaDone, []),
+    deletedNoteIds: loadValue<string[]>(STORAGE_KEYS.deletedNoteIds, []),
+    deletedProjectIds: loadValue<string[]>(STORAGE_KEYS.deletedProjectIds, []),
+    taskUpdatedAt: loadValue<Record<string, string>>(STORAGE_KEYS.taskUpdatedAt, {}),
   };
+}
+
+function mergeTimestampMaps(local: Record<string, string> = {}, cloud: Record<string, string> = {}): Record<string, string> {
+  const merged = { ...cloud };
+  Object.entries(local).forEach(([id, timestamp]) => {
+    if (!merged[id] || Date.parse(timestamp) >= Date.parse(merged[id])) merged[id] = timestamp;
+  });
+  return merged;
 }
 
 function mergeById<T extends { id: string }>(preferred: T[], fallback: T[]): T[] {
@@ -74,13 +90,22 @@ export function mergeProgress(local: ProgressSnapshot, cloud: ProgressSnapshot):
   const weeks = unifiedWeeks.map((week) => {
     const localWeek = local.weeks.find((item) => item.week === week.week);
     const cloudWeek = cloud.weeks.find((item) => item.week === week.week);
-    const completedIds = new Set([...(localWeek?.tasks ?? []), ...(cloudWeek?.tasks ?? [])].filter((task) => task.done).map((task) => task.id));
-    return { ...week, tasks: week.tasks.map((task) => ({ ...task, done: completedIds.has(task.id) })) };
+    return { ...week, tasks: week.tasks.map((task) => {
+      const localTask = localWeek?.tasks.find((item) => item.id === task.id);
+      const cloudTask = cloudWeek?.tasks.find((item) => item.id === task.id);
+      const localAt = local.taskUpdatedAt?.[task.id];
+      const cloudAt = cloud.taskUpdatedAt?.[task.id];
+      let done = Boolean(localTask?.done || cloudTask?.done);
+      if (localAt && cloudAt) done = Date.parse(localAt) >= Date.parse(cloudAt) ? Boolean(localTask?.done) : Boolean(cloudTask?.done);
+      else if (localAt) done = Boolean(localTask?.done);
+      else if (cloudAt) done = Boolean(cloudTask?.done);
+      return { ...task, done };
+    }) };
   });
   return {
     weeks,
-    notes: mergeById(local.notes, cloud.notes),
-    projects: mergeById(local.projects, cloud.projects),
+    notes: mergeById(local.notes, cloud.notes).filter((item) => !new Set([...(local.deletedNoteIds ?? []), ...(cloud.deletedNoteIds ?? [])]).has(item.id)),
+    projects: mergeById(local.projects, cloud.projects).filter((item) => !new Set([...(local.deletedProjectIds ?? []), ...(cloud.deletedProjectIds ?? [])]).has(item.id)),
     goal: local.goal || cloud.goal || "4 hours",
     goalPlan: local.goalPlan?.started ? local.goalPlan : cloud.goalPlan?.started ? cloud.goalPlan : defaultGoalPlan(),
     review: {
@@ -89,6 +114,9 @@ export function mergeProgress(local: ProgressSnapshot, cloud: ProgressSnapshot):
       next: local.review.next || cloud.review.next || "",
     },
     dsaDone: [...new Set([...cloud.dsaDone, ...local.dsaDone])],
+    deletedNoteIds: [...new Set([...(cloud.deletedNoteIds ?? []), ...(local.deletedNoteIds ?? [])])],
+    deletedProjectIds: [...new Set([...(cloud.deletedProjectIds ?? []), ...(local.deletedProjectIds ?? [])])],
+    taskUpdatedAt: mergeTimestampMaps(local.taskUpdatedAt, cloud.taskUpdatedAt),
   };
 }
 
@@ -98,6 +126,47 @@ export function persistProgress(progress: ProgressSnapshot): boolean {
     [STORAGE_KEYS.notes, progress.notes], [STORAGE_KEYS.projects, progress.projects],
     [STORAGE_KEYS.goal, progress.goal], [STORAGE_KEYS.goalPlan, progress.goalPlan ?? defaultGoalPlan()],
     [STORAGE_KEYS.review, progress.review], [STORAGE_KEYS.dsaDone, progress.dsaDone],
+    [STORAGE_KEYS.deletedNoteIds, progress.deletedNoteIds ?? []], [STORAGE_KEYS.deletedProjectIds, progress.deletedProjectIds ?? []],
+    [STORAGE_KEYS.taskUpdatedAt, progress.taskUpdatedAt ?? {}],
   ];
   return entries.reduce((success, [key, value]) => safeSetValue(key, value) && success, true);
+}
+
+
+export function isProgressSnapshot(value: unknown): value is ProgressSnapshot {
+  if (!value || typeof value !== "object") return false;
+  const data = value as Record<string, unknown>;
+  const isStringArray = (items: unknown) => Array.isArray(items) && items.every((item) => typeof item === "string");
+  const isRecord = (item: unknown) => Boolean(item) && typeof item === "object" && !Array.isArray(item);
+  if (!Array.isArray(data.weeks) || !Array.isArray(data.notes) || !Array.isArray(data.projects)) return false;
+  if (typeof data.goal !== "string" || !isRecord(data.review) || !isStringArray(data.dsaDone)) return false;
+  const review = data.review as Record<string, unknown>;
+  if (typeof review.wins !== "string" || typeof review.blockers !== "string" || typeof review.next !== "string") return false;
+  if (!data.weeks.every((week) => {
+    if (!isRecord(week)) return false;
+    const item = week as Record<string, unknown>;
+    return typeof item.week === "number" && typeof item.title === "string" && Array.isArray(item.tasks) &&
+      item.tasks.every((task) => isRecord(task) && typeof (task as Record<string, unknown>).id === "string" &&
+        typeof (task as Record<string, unknown>).title === "string" && typeof (task as Record<string, unknown>).done === "boolean");
+  })) return false;
+  if (!data.notes.every((note) => isRecord(note) && ["id", "title", "category", "body", "date"].every((key) => typeof (note as Record<string, unknown>)[key] === "string"))) return false;
+  if (!data.projects.every((project) => isRecord(project) && ["id", "name", "description", "status", "stack"].every((key) => typeof (project as Record<string, unknown>)[key] === "string"))) return false;
+  if (data.deletedNoteIds !== undefined && !isStringArray(data.deletedNoteIds)) return false;
+  if (data.deletedProjectIds !== undefined && !isStringArray(data.deletedProjectIds)) return false;
+  if (data.taskUpdatedAt !== undefined) {
+    if (!isRecord(data.taskUpdatedAt)) return false;
+    const timestamps = data.taskUpdatedAt as Record<string, unknown>;
+    if (!Object.values(timestamps).every((item) => typeof item === "string")) return false;
+  }
+  if (data.goalPlan !== undefined && (!isRecord(data.goalPlan) ||
+    typeof (data.goalPlan as Record<string, unknown>).started !== "boolean" ||
+    typeof (data.goalPlan as Record<string, unknown>).startDate !== "string" ||
+    typeof (data.goalPlan as Record<string, unknown>).targetDate !== "string")) return false;
+  return true;
+}
+
+export function mergeBackupProgress(backup: ProgressSnapshot, current: ProgressSnapshot): ProgressSnapshot {
+  // A backup is additive: its historical deletion markers must not delete
+  // records that currently exist on this device.
+  return mergeProgress({ ...backup, deletedNoteIds: [], deletedProjectIds: [] }, current);
 }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { toggleWeekTask, createNote, createProject, createBackupPayload } =
+const { toggleWeekTask, createNote, createProject, createBackupPayload, parseBackupPayload } =
   require("../node_modules/.cache/devlearn-tests/lib/workspaceActions.js");
 
 test("task completion toggles only the selected task", () => {
@@ -28,4 +28,25 @@ test("backup payload includes progress and export timestamp", () => {
   assert.equal(payload.curriculumVersion, 1);
   assert.equal(payload.goalPlan.startDate, "2027-01-04");
   assert.equal(payload.exportedAt, "2026-12-08T00:00:00.000Z");
+});
+
+
+test("backup parser accepts a valid exported snapshot and normalizes optional metadata", () => {
+  const payload = createBackupPayload({
+    weeks: [{ week: 1, title: "One", focus: "", tasks: [{ id: "t1", title: "Task", done: true }] }],
+    notes: [], projects: [], goal: "4 hours",
+    goalPlan: { startDate: "", targetDate: "", started: false },
+    review: { wins: "", blockers: "", next: "" }, dsaDone: [],
+  }, "2026-12-08T00:00:00.000Z");
+  const parsed = parseBackupPayload(JSON.stringify(payload));
+  assert.deepEqual(parsed.deletedNoteIds, []);
+  assert.deepEqual(parsed.deletedProjectIds, []);
+  assert.deepEqual(parsed.taskUpdatedAt, {});
+  assert.equal(parsed.weeks[0].tasks[0].done, true);
+});
+
+test("backup parser rejects unsupported or malformed backup files", () => {
+  assert.throws(() => parseBackupPayload("{"), /valid JSON/);
+  assert.throws(() => parseBackupPayload(JSON.stringify({ curriculumVersion: 9 })), /not supported/);
+  assert.throws(() => parseBackupPayload(JSON.stringify({ curriculumVersion: 1, weeks: [] })), /incomplete/);
 });

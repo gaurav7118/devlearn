@@ -12,4 +12,7 @@ export type ProgressSnapshot = {
   goalPlan?: GoalPlan;
   review: { wins: string; blockers: string; next: string };
   dsaDone: string[];
+  deletedNoteIds?: string[];
+  deletedProjectIds?: string[];
+  taskUpdatedAt?: Record<string, string>;
 };

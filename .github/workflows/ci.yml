@@ -10,9 +10,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Download source archive
         env:
@@ -26,9 +31,9 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 24.22.1
       - name: Install dependencies
-        run: npm install
+        run: npm ci --no-audit --no-fund
       - name: Run automated tests
         run: npm test
       - name: Check dependency vulnerabilities

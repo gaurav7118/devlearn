@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 import { unifiedWeeks } from "../data/unifiedCurriculum";
 import { starterNotes, starterProjects } from "../data/seedData";
 import { createGoalPlan, defaultGoalPlan, todayKey } from "../lib/date";
-import { loadValue, loadWeeks, loadProjects, persistProgress, safeSetValue } from "../lib/progressStorage";
+import { loadValue, loadWeeks, loadProjects, mergeBackupProgress, persistProgress, safeSetValue } from "../lib/progressStorage";
 import { useCloudProgressSync } from "./useCloudProgressSync";
 import { toggleWeekTask } from "../lib/workspaceActions";
 import type { GoalPlan, Note, Project, ProgressSnapshot, Week } from "../types";
@@ -23,13 +23,17 @@ export function useLearningProgress() {
   const [goalPlan, setGoalPlan] = useState<GoalPlan>(loadGoalPlan);
   const [review, setReview] = useState(() => loadValue("devlearn-review", EMPTY_REVIEW));
   const [dsaDone, setDsaDone] = useState<string[]>(() => loadValue("devlearn-dsa-done", []));
+  const [deletedNoteIds, setDeletedNoteIds] = useState<string[]>(() => loadValue("devlearn-deleted-note-ids", []));
+  const [deletedProjectIds, setDeletedProjectIds] = useState<string[]>(() => loadValue("devlearn-deleted-project-ids", []));
+  const [taskUpdatedAt, setTaskUpdatedAt] = useState<Record<string, string>>(() => loadValue("devlearn-task-updated-at", {}));
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
-  const progressSnapshot = useMemo<ProgressSnapshot>(() => ({ weeks, notes, projects, goal, goalPlan, review, dsaDone }), [weeks, notes, projects, goal, goalPlan, review, dsaDone]);
+  const progressSnapshot = useMemo<ProgressSnapshot>(() => ({ weeks, notes, projects, goal, goalPlan, review, dsaDone, deletedNoteIds, deletedProjectIds, taskUpdatedAt }), [weeks, notes, projects, goal, goalPlan, review, dsaDone, deletedNoteIds, deletedProjectIds, taskUpdatedAt]);
   const applyProgress = (data: ProgressSnapshot) => {
     setWeeks(data.weeks); setNotes(data.notes); setProjects(data.projects); setGoal(data.goal);
     setGoalPlan(data.goalPlan?.started === true ? createGoalPlan(data.goalPlan.startDate || "", true) : defaultGoalPlan()); setReview(data.review); setDsaDone(data.dsaDone);
+    setDeletedNoteIds(data.deletedNoteIds ?? []); setDeletedProjectIds(data.deletedProjectIds ?? []); setTaskUpdatedAt(data.taskUpdatedAt ?? {});
     persistProgress({ ...data, goalPlan: data.goalPlan?.started === true ? createGoalPlan(data.goalPlan.startDate || "", true) : defaultGoalPlan() });
   };
 
@@ -64,12 +68,16 @@ export function useLearningProgress() {
   useEffect(() => { safeSetValue("devlearn-goal-plan", goalPlan); }, [goalPlan]);
   useEffect(() => { safeSetValue("devlearn-review", review); }, [review]);
   useEffect(() => { safeSetValue("devlearn-dsa-done", dsaDone); }, [dsaDone]);
+  useEffect(() => { safeSetValue("devlearn-deleted-note-ids", deletedNoteIds); }, [deletedNoteIds]);
+  useEffect(() => { safeSetValue("devlearn-deleted-project-ids", deletedProjectIds); }, [deletedProjectIds]);
+  useEffect(() => { safeSetValue("devlearn-task-updated-at", taskUpdatedAt); }, [taskUpdatedAt]);
   useEffect(() => {
     setProjects((current) => {
       const existingIds = new Set(current.map((project) => project.id));
-      return [...current, ...starterProjects.filter((project) => !existingIds.has(project.id))];
+      const deletedIds = new Set(deletedProjectIds);
+      return [...current, ...starterProjects.filter((project) => !existingIds.has(project.id) && !deletedIds.has(project.id))];
     });
-  }, []);
+  }, [deletedProjectIds]);
 
   const allTasks = useMemo(() => weeks.flatMap((week) => week.tasks), [weeks]);
   const completed = allTasks.filter((task) => task.done).length;
@@ -87,11 +95,24 @@ export function useLearningProgress() {
     return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   }, [goalPlan.targetDate, weeksBehind]);
   const nextTasks = useMemo(() => weeks.flatMap((week) => week.tasks.filter((task) => !task.done).map((task) => ({ ...task, week: week.week }))).slice(0, 4), [weeks]);
-  const toggleTask = (weekNumber: number, taskId: string) => setWeeks((current) => toggleWeekTask(current, weekNumber, taskId));
+  const mergeBackup = (backup: ProgressSnapshot) => applyProgress(mergeBackupProgress(backup, progressSnapshot));
+  const toggleTask = (weekNumber: number, taskId: string) => {
+    setWeeks((current) => toggleWeekTask(current, weekNumber, taskId));
+    setTaskUpdatedAt((current) => ({ ...current, [taskId]: new Date().toISOString() }));
+  };
   const setProjectStatus = (id: string, status: string) => setProjects((current) => current.map((project) => project.id === id ? { ...project, status } : project));
+  const deleteNote = (id: string) => {
+    setNotes((current) => current.filter((note) => note.id !== id));
+    setDeletedNoteIds((current) => current.includes(id) ? current : [...current, id]);
+  };
+  const deleteProject = (id: string) => {
+    setProjects((current) => current.filter((project) => project.id !== id));
+    setDeletedProjectIds((current) => current.includes(id) ? current : [...current, id]);
+  };
 
   return {
     weeks, setWeeks, notes, setNotes, projects, setProjects, goal, setGoal, goalPlan, setGoalPlan, review, setReview, dsaDone, setDsaDone,
+    deleteNote, deleteProject, mergeBackup, deletedNoteIds, deletedProjectIds, taskUpdatedAt,
     session, authLoading, syncStatus, syncMessage, allTasks, completed, progress, completedWeeks, weeksBehind, projectedDate, nextTasks,
     toggleTask, setProjectStatus,
   };

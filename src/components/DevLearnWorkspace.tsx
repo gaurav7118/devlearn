@@ -18,7 +18,7 @@ import type { Week } from "../types";
 import { formatDate } from "../lib/date";
 import { useLearningProgress } from "../hooks/useLearningProgress";
 import { useDailyQuote } from "../hooks/useDailyQuote";
-import { createBackupPayload, createNote, createProject } from "../lib/workspaceActions";
+import { createBackupPayload, createNote, createProject, parseBackupPayload } from "../lib/workspaceActions";
 import { signInWithGoogle as runGoogleSignIn, signOut as runSignOut } from "../lib/authActions";
 import { ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, ChevronLeft, CircleHelp, Cloud, Code2, Download, ExternalLink, FileText, FolderKanban, Github, GraduationCap, Home, LayoutDashboard, Lightbulb, LogOut, Menu, Moon, Plus, Search, Settings, Sun, Target, Trash2, X } from "lucide-react";
 
@@ -34,7 +34,7 @@ export default function DevLearnWorkspace() {
     setMobileMoreOpen,
   } = useWorkspaceNavigation();
   const {
-    weeks, setWeeks, notes, setNotes, projects, setProjects, goal, setGoal,
+    weeks, setWeeks, notes, setNotes, projects, setProjects, goal, setGoal, deleteNote, deleteProject, mergeBackup, deletedNoteIds, deletedProjectIds, taskUpdatedAt,
     goalPlan, setGoalPlan, review, setReview, dsaDone, setDsaDone,
     session, authLoading, syncStatus, syncMessage, allTasks, completed,
     progress, completedWeeks, weeksBehind, projectedDate, nextTasks,
@@ -53,7 +53,7 @@ export default function DevLearnWorkspace() {
   const filteredNotes=notes.filter(n=>(n.title+" "+n.body+" "+n.category).toLowerCase().includes(search.toLowerCase()));
   const weekProgress=(week:Week)=>Math.round(week.tasks.filter(task=>task.done).length/week.tasks.length*100);
   const goToWeek=(week:number)=>setActiveWeek(Math.min(24,Math.max(1,week)));
-  const exportData=()=>{const data=createBackupPayload({weeks,notes,projects,goal,goalPlan,review,dsaDone},new Date().toISOString());const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearn-backup.json";a.click();URL.revokeObjectURL(url);};
+  const exportData=()=>{const data=createBackupPayload({weeks,notes,projects,goal,goalPlan,review,dsaDone,deletedNoteIds,deletedProjectIds,taskUpdatedAt},new Date().toISOString());const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearn-backup.json";document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);};
   const notify=(msg:string)=>{setToast(msg);window.setTimeout(()=>setToast(""),2400);};
   const signInWithGoogle=async()=>{
     const error = await runGoogleSignIn(supabase.auth, window.location.origin+import.meta.env.BASE_URL);
@@ -62,6 +62,15 @@ export default function DevLearnWorkspace() {
   const signOut=async()=>{
     const error = await runSignOut(supabase.auth);
     if(error)notify("Sign-out failed: "+error); else notify("Signed out. Your local copy is still available.");
+  };
+  const importBackup=async(file:File)=>{
+    if(file.size>10*1024*1024){notify("Backup file is larger than 10 MB.");return;}
+    try{
+      const backup=parseBackupPayload(await file.text());
+      if(!window.confirm("Merge this backup with your current DevLearn data? Existing items will be kept; duplicate items will use the imported version where applicable."))return;
+      mergeBackup(backup);
+      notify("Backup merged successfully");
+    }catch(error){notify("Backup import failed: "+(error instanceof Error?error.message:"Invalid backup file"));}
   };
   const addNote=()=>{if(!noteTitle.trim())return;setNotes(p=>[createNote({id:crypto.randomUUID(),title:noteTitle,body:noteBody,category:noteCategory,date:new Date().toLocaleDateString()}),...p]);setNoteTitle("");setNoteBody("");setModal(null);notify("Knowledge note saved");};
   const addProject=()=>{if(!projectName.trim())return;setProjects(p=>[...p,createProject({id:crypto.randomUUID(),name:projectName,description:projectDescription,stack:projectStack})]);setProjectName("");setProjectDescription("");setProjectStack("");setModal(null);notify("Project added");};
@@ -75,12 +84,12 @@ export default function DevLearnWorkspace() {
       <div className="content">
       {page==="overview"&&<DashboardPage dailyQuote={dailyQuote} refreshQuote={()=>refreshQuote(true)} progress={progress} completed={completed} allTasks={allTasks} goal={goal} projects={projects} completedWeeks={completedWeeks} weeksBehind={weeksBehind} goalPlan={goalPlan} projectedDate={projectedDate} formatDate={formatDate} curriculumPhases={curriculumPhases} weeks={weeks} nextTasks={nextTasks} setActiveWeek={setActiveWeek} setPage={setPage} />}
       {page==="roadmap"&&<RoadmapPage weeks={weeks} activeWeek={activeWeek} setActiveWeek={setActiveWeek} toggleTask={toggleTask} goToWeek={goToWeek} />}
-      {page==="knowledge"&&<KnowledgePage notes={notes} filteredNotes={filteredNotes} search={search} setSearch={setSearch} setNotes={setNotes} onAddNote={()=>setModal("note")} />}
-      {page==="projects"&&<ProjectsPage projects={projects} setProjects={setProjects} setProjectStatus={setProjectStatus} onAddProject={()=>setModal("project")} />}
+      {page==="knowledge"&&<KnowledgePage notes={notes} filteredNotes={filteredNotes} search={search} setSearch={setSearch} onDeleteNote={deleteNote} onAddNote={()=>setModal("note")} />}
+      {page==="projects"&&<ProjectsPage projects={projects} onDeleteProject={deleteProject} setProjectStatus={setProjectStatus} onAddProject={()=>setModal("project")} />}
       {page==="resources"&&<ResourcesPage />}
       {page==="interview"&&<InterviewPage dsaDone={dsaDone} setDsaDone={setDsaDone} />}
       {page==="review"&&<ReviewPage review={review} setReview={setReview} goal={goal} setGoal={setGoal} onSave={()=>notify("Weekly review saved automatically")} />}
-      {page==="settings"&&<SettingsPage theme={theme} setTheme={setTheme} session={session} syncStatus={syncStatus} syncMessage={syncMessage} signOut={signOut} signInWithGoogle={signInWithGoogle} goalPlan={goalPlan} setGoalPlan={setGoalPlan} completedWeeks={completedWeeks} weeksBehind={weeksBehind} projectedDate={projectedDate} exportData={exportData} />}
+      {page==="settings"&&<SettingsPage theme={theme} setTheme={setTheme} session={session} syncStatus={syncStatus} syncMessage={syncMessage} signOut={signOut} signInWithGoogle={signInWithGoogle} goalPlan={goalPlan} setGoalPlan={setGoalPlan} completedWeeks={completedWeeks} weeksBehind={weeksBehind} projectedDate={projectedDate} exportData={exportData} importBackup={importBackup} />}
 
       </div><footer className="footer"><span>DEVLEARN <i>·</i> BUILT FOR CONSISTENT GROWTH</span><span>React · TypeScript · Local-first</span></footer>
     </main>
