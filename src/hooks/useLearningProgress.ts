@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 import { unifiedWeeks } from "../data/unifiedCurriculum";
 import { starterNotes, starterProjects } from "../data/seedData";
 import { createGoalPlan, defaultGoalPlan, todayKey } from "../lib/date";
-import { loadValue, loadWeeks, loadProjects, mergeBackupProgress, mergeProgress, persistProgress, safeSetValue } from "../lib/progressStorage";
+import { loadValue, loadWeeks, loadProjects, mergeBackupProgress, persistProgress, safeSetValue } from "../lib/progressStorage";
 import { useCloudProgressSync } from "./useCloudProgressSync";
 import { toggleWeekTask } from "../lib/workspaceActions";
 import type { GoalPlan, Note, Project, ProgressSnapshot, Week } from "../types";
