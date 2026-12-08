@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { unifiedWeeks, unifiedWeeklyDetails, unifiedResourceLibrary, unifiedInterviewQuestions, dsaProblems, flagshipArchitecture, unifiedPhaseLabel, curriculumPhases } from "../data/unifiedCurriculum";
 import { projectGuides } from "../data/projectGuides";
@@ -20,10 +20,10 @@ import { useLearningProgress } from "../hooks/useLearningProgress";
 import { useDailyQuote } from "../hooks/useDailyQuote";
 import { createBackupPayload, createNote, createProject } from "../lib/workspaceActions";
 import { signInWithGoogle as runGoogleSignIn, signOut as runSignOut } from "../lib/authActions";
-import { ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, ChevronLeft, CircleHelp, Cloud, Code2, Download, ExternalLink, FileText, FolderKanban, Github, GraduationCap, Home, LayoutDashboard, Lightbulb, LogOut, Menu, Plus, Search, Settings, Target, Trash2, X } from "lucide-react";
+import { ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, ChevronLeft, CircleHelp, Cloud, Code2, Download, ExternalLink, FileText, FolderKanban, Github, GraduationCap, Home, LayoutDashboard, Lightbulb, LogOut, Menu, Moon, Plus, Search, Settings, Sun, Target, Trash2, X } from "lucide-react";
 
 const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"roadmap",label:"Roadmap",icon:GraduationCap},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban},{id:"resources",label:"Resources",icon:FileText},{id:"interview",label:"Interview prep",icon:BrainCircuit},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
-export default function DevLearnWorkspace() {
+export default function DevLearnWorkspace() {\n  const [theme,setTheme]=useState<"dark"|"light">(()=>{try{return localStorage.getItem("devlearn-theme")==="light"?"light":"dark";}catch{return "dark";}});\n  useEffect(()=>{try{localStorage.setItem("devlearn-theme",theme);}catch{}},[theme]);
   const {
     page,
     setPage,
@@ -67,9 +67,9 @@ export default function DevLearnWorkspace() {
   const current=weeks.find((week)=>week.week===activeWeek) ?? weeks[0];
   const pageTitle = nav.find((item) => item.id === page)?.label ?? "Overview";
   const weekLabel=(n:number)=>unifiedPhaseLabel(n);
-  return <div className="app-shell">
+  return <div className="app-shell" data-theme={theme}>
     <WorkspaceNavigation page={page} goal={goal} mobileMoreOpen={mobileMoreOpen} setMobileMoreOpen={setMobileMoreOpen} onNavigate={goToPage} />
-    <main className="main"><header className="topbar"><div className="crumb">{page!=="overview"&&<button className="back-to-home" onClick={()=>goToPage("overview")} aria-label="Back to overview"><ChevronLeft size={17}/><span>Back</span></button>}<span className="crumb-context">Workspace <i>/</i> {pageTitle}</span></div><div className="top-actions"><div className="week-pill"><span className="live-dot"/> Unified 24-week plan</div><span className={"sync-pill "+syncStatus} title={syncMessage}><Cloud size={14}/>{syncStatus==="local"?"Local only":syncStatus==="syncing"?"Syncing…":syncStatus==="synced"?"Synced":syncStatus==="offline"?"Offline":"Sync issue"}</span>{authLoading?null:session?<button className="auth-action" onClick={signOut} title={session.user.email||"Sign out"}><LogOut size={15}/><span>Sign out</span></button>:<button className="auth-action" onClick={signInWithGoogle}><Cloud size={15}/><span>Sign in to sync</span></button>}<button className="icon-btn" title="Export backup" onClick={exportData}><Download size={17}/></button><div className="avatar small">G</div></div></header>
+    <main className="main"><header className="topbar"><div className="crumb">{page!=="overview"&&<button className="back-to-home" onClick={()=>goToPage("overview")} aria-label="Back to overview"><ChevronLeft size={17}/><span>Back</span></button>}<span className="crumb-context">Workspace <i>/</i> {pageTitle}</span></div><div className="top-actions"><button className="theme-toggle" onClick={()=>setTheme(current=>current==="dark"?"light":"dark")} aria-label={theme==="dark"?"Switch to light theme":"Switch to dark theme"} title={theme==="dark"?"Switch to light theme":"Switch to dark theme"}>{theme==="dark"?<Sun size={16}/>:<Moon size={16}/>}<span>{theme==="dark"?"Light":"Dark"}</span></button><div className="week-pill"><span className="live-dot"/> Unified 24-week plan</div><span className={"sync-pill "+syncStatus} title={syncMessage}><Cloud size={14}/>{syncStatus==="local"?"Local only":syncStatus==="syncing"?"Syncing…":syncStatus==="synced"?"Synced":syncStatus==="offline"?"Offline":"Sync issue"}</span>{authLoading?null:session?<button className="auth-action" onClick={signOut} title={session.user.email||"Sign out"}><LogOut size={15}/><span>Sign out</span></button>:<button className="auth-action" onClick={signInWithGoogle}><Cloud size={15}/><span>Sign in to sync</span></button>}<button className="icon-btn" title="Export backup" onClick={exportData}><Download size={17}/></button><div className="avatar small">G</div></div></header>
       <div className="content">
       {page==="overview"&&<DashboardPage dailyQuote={dailyQuote} refreshQuote={()=>refreshQuote(true)} progress={progress} completed={completed} allTasks={allTasks} goal={goal} projects={projects} completedWeeks={completedWeeks} weeksBehind={weeksBehind} goalPlan={goalPlan} projectedDate={projectedDate} formatDate={formatDate} curriculumPhases={curriculumPhases} weeks={weeks} nextTasks={nextTasks} setActiveWeek={setActiveWeek} setPage={setPage} />}
       {page==="roadmap"&&<RoadmapPage weeks={weeks} activeWeek={activeWeek} setActiveWeek={setActiveWeek} toggleTask={toggleTask} goToWeek={goToWeek} />}
@@ -78,7 +78,7 @@ export default function DevLearnWorkspace() {
       {page==="resources"&&<ResourcesPage />}
       {page==="interview"&&<InterviewPage dsaDone={dsaDone} setDsaDone={setDsaDone} />}
       {page==="review"&&<ReviewPage review={review} setReview={setReview} goal={goal} setGoal={setGoal} onSave={()=>notify("Weekly review saved automatically")} />}
-      {page==="settings"&&<SettingsPage session={session} syncStatus={syncStatus} syncMessage={syncMessage} signOut={signOut} signInWithGoogle={signInWithGoogle} goalPlan={goalPlan} setGoalPlan={setGoalPlan} completedWeeks={completedWeeks} weeksBehind={weeksBehind} projectedDate={projectedDate} exportData={exportData} />}
+      {page==="settings"&&<SettingsPage theme={theme} setTheme={setTheme} session={session} syncStatus={syncStatus} syncMessage={syncMessage} signOut={signOut} signInWithGoogle={signInWithGoogle} goalPlan={goalPlan} setGoalPlan={setGoalPlan} completedWeeks={completedWeeks} weeksBehind={weeksBehind} projectedDate={projectedDate} exportData={exportData} />}
 
       </div><footer className="footer"><span>DEVLEARN <i>·</i> BUILT FOR CONSISTENT GROWTH</span><span>React · TypeScript · Local-first</span></footer>
     </main>
