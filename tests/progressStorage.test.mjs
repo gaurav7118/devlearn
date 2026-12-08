@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { loadValue, loadWeeks, loadProjects, readLocalProgress, persistProgress, mergeProgress, isProgressSnapshot, STORAGE_KEYS } =
+const { loadValue, loadWeeks, loadProjects, readLocalProgress, persistProgress, mergeProgress, mergeBackupProgress, isProgressSnapshot, STORAGE_KEYS } =
   require("../node_modules/.cache/devlearn-tests/lib/progressStorage.js");
 const { unifiedWeeks } = require("../node_modules/.cache/devlearn-tests/data/unifiedCurriculum.js");
 
@@ -133,4 +133,27 @@ test("latest task timestamp wins even when the newer value is unchecked", () => 
   };
   const merged = mergeProgress(local, cloud);
   assert.equal(merged.weeks[0].tasks[0].done, false);
+});
+
+
+test("backup merge does not apply old deletion markers to current notes or projects", () => {
+  const base = {
+    weeks: unifiedWeeks, notes: [], projects: [], goal: "4 hours",
+    goalPlan: { startDate: "", targetDate: "", started: false },
+    review: { wins: "", blockers: "", next: "" }, dsaDone: [],
+  };
+  const backup = {
+    ...base,
+    notes: [{ id: "n1", title: "Restored", category: "General", body: "Backup copy", date: "2026-12-08" }],
+    deletedNoteIds: ["n2"],
+    deletedProjectIds: ["p2"],
+  };
+  const current = {
+    ...base,
+    notes: [{ id: "n2", title: "Keep current", category: "General", body: "Current copy", date: "2026-12-08" }],
+    projects: [{ id: "p2", name: "Keep current", description: "Current", status: "In progress", stack: "TS" }],
+  };
+  const merged = mergeBackupProgress(backup, current);
+  assert.deepEqual(merged.notes.map((item) => item.id).sort(), ["n1", "n2"]);
+  assert.deepEqual(merged.projects.map((item) => item.id), ["p2"]);
 });
