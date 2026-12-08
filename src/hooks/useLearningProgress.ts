@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 import { unifiedWeeks } from "../data/unifiedCurriculum";
 import { starterNotes, starterProjects } from "../data/seedData";
 import { createGoalPlan, defaultGoalPlan, todayKey } from "../lib/date";
-import { loadValue, loadWeeks, loadProjects, persistProgress, safeSetValue } from "../lib/progressStorage";
+import { loadValue, loadWeeks, loadProjects, mergeProgress, persistProgress, safeSetValue } from "../lib/progressStorage";
 import { useCloudProgressSync } from "./useCloudProgressSync";
 import { toggleWeekTask } from "../lib/workspaceActions";
 import type { GoalPlan, Note, Project, ProgressSnapshot, Week } from "../types";
@@ -95,6 +95,7 @@ export function useLearningProgress() {
     return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   }, [goalPlan.targetDate, weeksBehind]);
   const nextTasks = useMemo(() => weeks.flatMap((week) => week.tasks.filter((task) => !task.done).map((task) => ({ ...task, week: week.week }))).slice(0, 4), [weeks]);
+  const mergeBackup = (backup: ProgressSnapshot) => applyProgress(mergeProgress(backup, progressSnapshot));
   const toggleTask = (weekNumber: number, taskId: string) => {
     setWeeks((current) => toggleWeekTask(current, weekNumber, taskId));
     setTaskUpdatedAt((current) => ({ ...current, [taskId]: new Date().toISOString() }));
@@ -111,7 +112,7 @@ export function useLearningProgress() {
 
   return {
     weeks, setWeeks, notes, setNotes, projects, setProjects, goal, setGoal, goalPlan, setGoalPlan, review, setReview, dsaDone, setDsaDone,
-    deleteNote, deleteProject, taskUpdatedAt,
+    deleteNote, deleteProject, mergeBackup, taskUpdatedAt,
     session, authLoading, syncStatus, syncMessage, allTasks, completed, progress, completedWeeks, weeksBehind, projectedDate, nextTasks,
     toggleTask, setProjectStatus,
   };
