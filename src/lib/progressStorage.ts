@@ -12,6 +12,8 @@ export const STORAGE_KEYS = {
   review: "devlearn-review",
   dsaDone: "devlearn-dsa-done",
   dailyQuote: "devlearn-daily-quote",
+  deletedNoteIds: "devlearn-deleted-note-ids",
+  deletedProjectIds: "devlearn-deleted-project-ids",
 } as const;
 
 export function loadValue<T>(key: string, fallback: T): T {
@@ -45,10 +47,12 @@ export function loadWeeks(key = "devlearn-weeks", seed: Week[] = unifiedWeeks): 
 
 export function loadProjects(): Project[] {
   const saved = loadValue<Project[]>(STORAGE_KEYS.projects, []);
-  if (saved.length === 0) return starterProjects;
+  const deleted = new Set(loadValue<string[]>(STORAGE_KEYS.deletedProjectIds, []));
   const savedById = new Map(saved.map((project) => [project.id, project]));
-  const seeded = starterProjects.map((project) => ({ ...project, status: savedById.get(project.id)?.status ?? project.status }));
-  const custom = saved.filter((project) => !starterProjects.some((seed) => seed.id === project.id));
+  const seeded = starterProjects
+    .filter((project) => !deleted.has(project.id))
+    .map((project) => ({ ...project, status: savedById.get(project.id)?.status ?? project.status }));
+  const custom = saved.filter((project) => !deleted.has(project.id) && !starterProjects.some((seed) => seed.id === project.id));
   return [...seeded, ...custom];
 }
 
@@ -61,6 +65,8 @@ export function readLocalProgress(): ProgressSnapshot {
     goalPlan: loadValue<GoalPlan>(STORAGE_KEYS.goalPlan, defaultGoalPlan()),
     review: loadValue(STORAGE_KEYS.review, { wins: "", blockers: "", next: "" }),
     dsaDone: loadValue<string[]>(STORAGE_KEYS.dsaDone, []),
+    deletedNoteIds: loadValue<string[]>(STORAGE_KEYS.deletedNoteIds, []),
+    deletedProjectIds: loadValue<string[]>(STORAGE_KEYS.deletedProjectIds, []),
   };
 }
 
@@ -79,8 +85,8 @@ export function mergeProgress(local: ProgressSnapshot, cloud: ProgressSnapshot):
   });
   return {
     weeks,
-    notes: mergeById(local.notes, cloud.notes),
-    projects: mergeById(local.projects, cloud.projects),
+    notes: mergeById(local.notes, cloud.notes).filter((item) => !new Set([...(local.deletedNoteIds ?? []), ...(cloud.deletedNoteIds ?? [])]).has(item.id)),
+    projects: mergeById(local.projects, cloud.projects).filter((item) => !new Set([...(local.deletedProjectIds ?? []), ...(cloud.deletedProjectIds ?? [])]).has(item.id)),
     goal: local.goal || cloud.goal || "4 hours",
     goalPlan: local.goalPlan?.started ? local.goalPlan : cloud.goalPlan?.started ? cloud.goalPlan : defaultGoalPlan(),
     review: {
@@ -89,6 +95,8 @@ export function mergeProgress(local: ProgressSnapshot, cloud: ProgressSnapshot):
       next: local.review.next || cloud.review.next || "",
     },
     dsaDone: [...new Set([...cloud.dsaDone, ...local.dsaDone])],
+    deletedNoteIds: [...new Set([...(cloud.deletedNoteIds ?? []), ...(local.deletedNoteIds ?? [])])],
+    deletedProjectIds: [...new Set([...(cloud.deletedProjectIds ?? []), ...(local.deletedProjectIds ?? [])])],
   };
 }
 
@@ -98,6 +106,7 @@ export function persistProgress(progress: ProgressSnapshot): boolean {
     [STORAGE_KEYS.notes, progress.notes], [STORAGE_KEYS.projects, progress.projects],
     [STORAGE_KEYS.goal, progress.goal], [STORAGE_KEYS.goalPlan, progress.goalPlan ?? defaultGoalPlan()],
     [STORAGE_KEYS.review, progress.review], [STORAGE_KEYS.dsaDone, progress.dsaDone],
+    [STORAGE_KEYS.deletedNoteIds, progress.deletedNoteIds ?? []], [STORAGE_KEYS.deletedProjectIds, progress.deletedProjectIds ?? []],
   ];
   return entries.reduce((success, [key, value]) => safeSetValue(key, value) && success, true);
 }
