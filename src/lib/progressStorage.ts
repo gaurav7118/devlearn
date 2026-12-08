@@ -153,7 +153,11 @@ export function isProgressSnapshot(value: unknown): value is ProgressSnapshot {
   if (!data.projects.every((project) => isRecord(project) && ["id", "name", "description", "status", "stack"].every((key) => typeof (project as Record<string, unknown>)[key] === "string"))) return false;
   if (data.deletedNoteIds !== undefined && !isStringArray(data.deletedNoteIds)) return false;
   if (data.deletedProjectIds !== undefined && !isStringArray(data.deletedProjectIds)) return false;
-  if (data.taskUpdatedAt !== undefined && (!isRecord(data.taskUpdatedAt) || !Object.values(data.taskUpdatedAt).every((item) => typeof item === "string"))) return false;
+  if (data.taskUpdatedAt !== undefined) {
+    if (!isRecord(data.taskUpdatedAt)) return false;
+    const timestamps = data.taskUpdatedAt as Record<string, unknown>;
+    if (!Object.values(timestamps).every((item) => typeof item === "string")) return false;
+  }
   if (data.goalPlan !== undefined && (!isRecord(data.goalPlan) ||
     typeof (data.goalPlan as Record<string, unknown>).started !== "boolean" ||
     typeof (data.goalPlan as Record<string, unknown>).startDate !== "string" ||
