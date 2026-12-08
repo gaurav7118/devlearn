@@ -72,6 +72,14 @@ export function readLocalProgress(): ProgressSnapshot {
   };
 }
 
+function mergeTimestampMaps(local: Record<string, string> = {}, cloud: Record<string, string> = {}): Record<string, string> {
+  const merged = { ...cloud };
+  Object.entries(local).forEach(([id, timestamp]) => {
+    if (!merged[id] || Date.parse(timestamp) >= Date.parse(merged[id])) merged[id] = timestamp;
+  });
+  return merged;
+}
+
 function mergeById<T extends { id: string }>(preferred: T[], fallback: T[]): T[] {
   const items = new Map<string, T>();
   [...fallback, ...preferred].forEach((item) => items.set(item.id, { ...items.get(item.id), ...item }));
@@ -108,7 +116,7 @@ export function mergeProgress(local: ProgressSnapshot, cloud: ProgressSnapshot):
     dsaDone: [...new Set([...cloud.dsaDone, ...local.dsaDone])],
     deletedNoteIds: [...new Set([...(cloud.deletedNoteIds ?? []), ...(local.deletedNoteIds ?? [])])],
     deletedProjectIds: [...new Set([...(cloud.deletedProjectIds ?? []), ...(local.deletedProjectIds ?? [])])],
-    taskUpdatedAt: { ...(cloud.taskUpdatedAt ?? {}), ...(local.taskUpdatedAt ?? {}) },
+    taskUpdatedAt: mergeTimestampMaps(local.taskUpdatedAt, cloud.taskUpdatedAt),
   };
 }
 
@@ -145,6 +153,7 @@ export function isProgressSnapshot(value: unknown): value is ProgressSnapshot {
   if (!data.projects.every((project) => isRecord(project) && ["id", "name", "description", "status", "stack"].every((key) => typeof (project as Record<string, unknown>)[key] === "string"))) return false;
   if (data.deletedNoteIds !== undefined && !isStringArray(data.deletedNoteIds)) return false;
   if (data.deletedProjectIds !== undefined && !isStringArray(data.deletedProjectIds)) return false;
+  if (data.taskUpdatedAt !== undefined && (!isRecord(data.taskUpdatedAt) || !Object.values(data.taskUpdatedAt).every((item) => typeof item === "string"))) return false;
   if (data.goalPlan !== undefined && (!isRecord(data.goalPlan) ||
     typeof (data.goalPlan as Record<string, unknown>).started !== "boolean" ||
     typeof (data.goalPlan as Record<string, unknown>).startDate !== "string" ||
