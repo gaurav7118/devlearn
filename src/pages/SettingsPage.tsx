@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type { Session } from "@supabase/supabase-js";
 import type { GoalPlan } from "../types";
 import PageIntro from "../components/PageIntro";
-import { Check, Cloud, Download, LogOut, Moon, Sun, Target } from "lucide-react";
+import { Check, Cloud, Download, LogOut, Moon, Sun, Target, Upload } from "lucide-react";
 import { createGoalPlan, formatDate } from "../lib/date";
 
 interface SettingsPageProps {
@@ -19,10 +19,11 @@ interface SettingsPageProps {
   weeksBehind: number;
   projectedDate: string;
   exportData: () => void;
+  importBackup: (file: File) => void;
 }
 
 export default function SettingsPage(props: SettingsPageProps) {
-  const { theme, setTheme, session, syncStatus, syncMessage, signOut, signInWithGoogle, goalPlan, setGoalPlan, completedWeeks, weeksBehind, projectedDate, exportData } = props;
+  const { theme, setTheme, session, syncStatus, syncMessage, signOut, signInWithGoogle, goalPlan, setGoalPlan, completedWeeks, weeksBehind, projectedDate, exportData, importBackup } = props;
   return <>
     <PageIntro eyebrow="PREFERENCES & DATA" title="Settings" subtitle="Manage your account, learning schedule, cloud sync and local backup."/>
     <div className="settings-grid">
@@ -76,8 +77,17 @@ export default function SettingsPage(props: SettingsPageProps) {
       <section className="panel settings-card">
         <div className="settings-symbol"><Download size={20}/></div><h3>Data & backup</h3>
         <p>Export all your progress, notes, projects and review as a JSON file.</p>
-        <button className="primary-btn" onClick={exportData}><Download size={16}/> Export backup</button>
-        <div className="setting-note">Keep an occasional JSON backup as an extra safety net.</div>
+        <div className="backup-actions">
+          <button className="primary-btn" onClick={exportData}><Download size={16}/> Export backup</button>
+          <label className="secondary-btn backup-import"><Upload size={15}/> Import & merge backup
+            <input type="file" accept="application/json,.json" onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) importBackup(file);
+              event.currentTarget.value = "";
+            }}/>
+          </label>
+        </div>
+        <div className="setting-note">Import merges valid backup data with your current workspace; it does not delete existing notes, projects or progress. Keep a copy of your JSON backup outside this device.</div>
       </section>
     </div>
   </>;
