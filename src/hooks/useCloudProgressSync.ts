@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
-import { mergeProgress, readLocalProgress } from "../lib/progressStorage";
+import { isProgressSnapshot, mergeProgress, readLocalProgress } from "../lib/progressStorage";
 import type { ProgressSnapshot } from "../types";
 
 type SyncStatus = "local" | "syncing" | "synced" | "offline" | "error";
@@ -97,7 +97,12 @@ export function useCloudProgressSync(
       }
 
       const latestLocal = mergeProgress(local, snapshotRef.current);
-      const remote = data?.data as ProgressSnapshot | undefined;
+      if (data?.data !== undefined && !isProgressSnapshot(data.data)) {
+        setSyncStatus("error");
+        setSyncMessage("Cloud data has an unsupported format. Your local progress was left untouched.");
+        return;
+      }
+      const remote = isProgressSnapshot(data?.data) ? data.data : undefined;
       const merged = remote ? mergeProgress(latestLocal, remote) : latestLocal;
       onApplyRef.current(merged);
 
@@ -154,8 +159,11 @@ export function useCloudProgressSync(
         const { data, error } = await supabase.from("user_progress")
           .select("data").eq("user_id", userId).maybeSingle();
         if (error) throw error;
-        if (data?.data) {
-          const merged = mergeProgress(snapshotRef.current, data.data as ProgressSnapshot);
+        if (data?.data !== undefined && !isProgressSnapshot(data.data)) {
+          throw new Error("Cloud data has an unsupported format. Local progress was left untouched.");
+        }
+        if (isProgressSnapshot(data?.data)) {
+          const merged = mergeProgress(snapshotRef.current, data.data);
           onApplyRef.current(merged);
           const { error: saveError } = await supabase.from("user_progress").upsert(
             { user_id: userId, data: merged, updated_at: new Date().toISOString() },
