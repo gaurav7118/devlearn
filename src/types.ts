@@ -14,4 +14,5 @@ export type ProgressSnapshot = {
   dsaDone: string[];
   deletedNoteIds?: string[];
   deletedProjectIds?: string[];
+  taskUpdatedAt?: Record<string, string>;
 };
