@@ -563,3 +563,10 @@ body,.app-shell { background: var(--dl-bg); color:var(--dl-text); }
 .week-detail .status-tag:has(+*){border:1px solid color-mix(in srgb,var(--status-info) 24%,transparent)}
 .task-row.done .custom-check{background:var(--status-success);border-color:var(--status-success)}
 .app-shell[data-theme="light"] .project-footer select{background:#fff}
+
+
+/* Backup controls */
+.backup-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.backup-import{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.backup-import input{display:none}
+@media(max-width:480px){.backup-actions>*{width:100%;justify-content:center}}
