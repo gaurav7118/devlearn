@@ -23,13 +23,16 @@ export function useLearningProgress() {
   const [goalPlan, setGoalPlan] = useState<GoalPlan>(loadGoalPlan);
   const [review, setReview] = useState(() => loadValue("devlearn-review", EMPTY_REVIEW));
   const [dsaDone, setDsaDone] = useState<string[]>(() => loadValue("devlearn-dsa-done", []));
+  const [deletedNoteIds, setDeletedNoteIds] = useState<string[]>(() => loadValue("devlearn-deleted-note-ids", []));
+  const [deletedProjectIds, setDeletedProjectIds] = useState<string[]>(() => loadValue("devlearn-deleted-project-ids", []));
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
-  const progressSnapshot = useMemo<ProgressSnapshot>(() => ({ weeks, notes, projects, goal, goalPlan, review, dsaDone }), [weeks, notes, projects, goal, goalPlan, review, dsaDone]);
+  const progressSnapshot = useMemo<ProgressSnapshot>(() => ({ weeks, notes, projects, goal, goalPlan, review, dsaDone, deletedNoteIds, deletedProjectIds }), [weeks, notes, projects, goal, goalPlan, review, dsaDone]);
   const applyProgress = (data: ProgressSnapshot) => {
     setWeeks(data.weeks); setNotes(data.notes); setProjects(data.projects); setGoal(data.goal);
     setGoalPlan(data.goalPlan?.started === true ? createGoalPlan(data.goalPlan.startDate || "", true) : defaultGoalPlan()); setReview(data.review); setDsaDone(data.dsaDone);
+    setDeletedNoteIds(data.deletedNoteIds ?? []); setDeletedProjectIds(data.deletedProjectIds ?? []);
     persistProgress({ ...data, goalPlan: data.goalPlan?.started === true ? createGoalPlan(data.goalPlan.startDate || "", true) : defaultGoalPlan() });
   };
 
@@ -64,12 +67,15 @@ export function useLearningProgress() {
   useEffect(() => { safeSetValue("devlearn-goal-plan", goalPlan); }, [goalPlan]);
   useEffect(() => { safeSetValue("devlearn-review", review); }, [review]);
   useEffect(() => { safeSetValue("devlearn-dsa-done", dsaDone); }, [dsaDone]);
+  useEffect(() => { safeSetValue("devlearn-deleted-note-ids", deletedNoteIds); }, [deletedNoteIds]);
+  useEffect(() => { safeSetValue("devlearn-deleted-project-ids", deletedProjectIds); }, [deletedProjectIds]);
   useEffect(() => {
     setProjects((current) => {
       const existingIds = new Set(current.map((project) => project.id));
-      return [...current, ...starterProjects.filter((project) => !existingIds.has(project.id))];
+      const deletedIds = new Set(deletedProjectIds);
+      return [...current, ...starterProjects.filter((project) => !existingIds.has(project.id) && !deletedIds.has(project.id))];
     });
-  }, []);
+  }, [deletedProjectIds]);
 
   const allTasks = useMemo(() => weeks.flatMap((week) => week.tasks), [weeks]);
   const completed = allTasks.filter((task) => task.done).length;
@@ -89,9 +95,18 @@ export function useLearningProgress() {
   const nextTasks = useMemo(() => weeks.flatMap((week) => week.tasks.filter((task) => !task.done).map((task) => ({ ...task, week: week.week }))).slice(0, 4), [weeks]);
   const toggleTask = (weekNumber: number, taskId: string) => setWeeks((current) => toggleWeekTask(current, weekNumber, taskId));
   const setProjectStatus = (id: string, status: string) => setProjects((current) => current.map((project) => project.id === id ? { ...project, status } : project));
+  const deleteNote = (id: string) => {
+    setNotes((current) => current.filter((note) => note.id !== id));
+    setDeletedNoteIds((current) => current.includes(id) ? current : [...current, id]);
+  };
+  const deleteProject = (id: string) => {
+    setProjects((current) => current.filter((project) => project.id !== id));
+    setDeletedProjectIds((current) => current.includes(id) ? current : [...current, id]);
+  };
 
   return {
     weeks, setWeeks, notes, setNotes, projects, setProjects, goal, setGoal, goalPlan, setGoalPlan, review, setReview, dsaDone, setDsaDone,
+    deleteNote, deleteProject,
     session, authLoading, syncStatus, syncMessage, allTasks, completed, progress, completedWeeks, weeksBehind, projectedDate, nextTasks,
     toggleTask, setProjectStatus,
   };
