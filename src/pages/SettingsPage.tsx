@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type { Session } from "@supabase/supabase-js";
 import type { GoalPlan } from "../types";
 import PageIntro from "../components/PageIntro";
-import { Cloud, Download, LogOut, Moon, Sun, Target } from "lucide-react";
+import { Check, Cloud, Download, LogOut, Moon, Sun, Target } from "lucide-react";
 import { createGoalPlan, formatDate } from "../lib/date";
 
 interface SettingsPageProps {\n  theme: "dark" | "light";\n  setTheme: (theme: "dark" | "light") => void;
