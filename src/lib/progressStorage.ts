@@ -14,6 +14,7 @@ export const STORAGE_KEYS = {
   dailyQuote: "devlearn-daily-quote",
   deletedNoteIds: "devlearn-deleted-note-ids",
   deletedProjectIds: "devlearn-deleted-project-ids",
+  taskUpdatedAt: "devlearn-task-updated-at",
 } as const;
 
 export function loadValue<T>(key: string, fallback: T): T {
@@ -67,6 +68,7 @@ export function readLocalProgress(): ProgressSnapshot {
     dsaDone: loadValue<string[]>(STORAGE_KEYS.dsaDone, []),
     deletedNoteIds: loadValue<string[]>(STORAGE_KEYS.deletedNoteIds, []),
     deletedProjectIds: loadValue<string[]>(STORAGE_KEYS.deletedProjectIds, []),
+    taskUpdatedAt: loadValue<Record<string, string>>(STORAGE_KEYS.taskUpdatedAt, {}),
   };
 }
 
@@ -80,8 +82,17 @@ export function mergeProgress(local: ProgressSnapshot, cloud: ProgressSnapshot):
   const weeks = unifiedWeeks.map((week) => {
     const localWeek = local.weeks.find((item) => item.week === week.week);
     const cloudWeek = cloud.weeks.find((item) => item.week === week.week);
-    const completedIds = new Set([...(localWeek?.tasks ?? []), ...(cloudWeek?.tasks ?? [])].filter((task) => task.done).map((task) => task.id));
-    return { ...week, tasks: week.tasks.map((task) => ({ ...task, done: completedIds.has(task.id) })) };
+    return { ...week, tasks: week.tasks.map((task) => {
+      const localTask = localWeek?.tasks.find((item) => item.id === task.id);
+      const cloudTask = cloudWeek?.tasks.find((item) => item.id === task.id);
+      const localAt = local.taskUpdatedAt?.[task.id];
+      const cloudAt = cloud.taskUpdatedAt?.[task.id];
+      let done = Boolean(localTask?.done || cloudTask?.done);
+      if (localAt && cloudAt) done = Date.parse(localAt) >= Date.parse(cloudAt) ? Boolean(localTask?.done) : Boolean(cloudTask?.done);
+      else if (localAt) done = Boolean(localTask?.done);
+      else if (cloudAt) done = Boolean(cloudTask?.done);
+      return { ...task, done };
+    }) };
   });
   return {
     weeks,
@@ -97,6 +108,7 @@ export function mergeProgress(local: ProgressSnapshot, cloud: ProgressSnapshot):
     dsaDone: [...new Set([...cloud.dsaDone, ...local.dsaDone])],
     deletedNoteIds: [...new Set([...(cloud.deletedNoteIds ?? []), ...(local.deletedNoteIds ?? [])])],
     deletedProjectIds: [...new Set([...(cloud.deletedProjectIds ?? []), ...(local.deletedProjectIds ?? [])])],
+    taskUpdatedAt: { ...(cloud.taskUpdatedAt ?? {}), ...(local.taskUpdatedAt ?? {}) },
   };
 }
 
@@ -107,6 +119,7 @@ export function persistProgress(progress: ProgressSnapshot): boolean {
     [STORAGE_KEYS.goal, progress.goal], [STORAGE_KEYS.goalPlan, progress.goalPlan ?? defaultGoalPlan()],
     [STORAGE_KEYS.review, progress.review], [STORAGE_KEYS.dsaDone, progress.dsaDone],
     [STORAGE_KEYS.deletedNoteIds, progress.deletedNoteIds ?? []], [STORAGE_KEYS.deletedProjectIds, progress.deletedProjectIds ?? []],
+    [STORAGE_KEYS.taskUpdatedAt, progress.taskUpdatedAt ?? {}],
   ];
   return entries.reduce((success, [key, value]) => safeSetValue(key, value) && success, true);
 }
