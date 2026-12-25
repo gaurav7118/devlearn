@@ -15,6 +15,8 @@ const args = [
   "src/types.ts",
   "src/data/unifiedCurriculum.ts",
   "src/data/seedData.ts",
+  "src/lib/pathEngine.ts",
+  "src/data/skillGraph.ts",
 ];
 
 const result = spawnSync("npx", ["tsc", ...args], { stdio: "inherit", shell: process.platform === "win32" });
