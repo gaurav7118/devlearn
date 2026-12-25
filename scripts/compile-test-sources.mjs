@@ -16,6 +16,7 @@ const args = [
   "src/data/unifiedCurriculum.ts",
   "src/data/seedData.ts",
   "src/lib/pathEngine.ts",
+  "src/lib/learnerPathStorage.ts",
   "src/data/skillGraph.ts",
 ];
 

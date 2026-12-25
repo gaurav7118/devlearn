@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 const VALID_PAGES = new Set([
   "",
   "overview",
+  "mypath",
   "roadmap",
   "knowledge",
   "projects",
