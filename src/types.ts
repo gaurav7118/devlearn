@@ -16,3 +16,111 @@ export type ProgressSnapshot = {
   deletedProjectIds?: string[];
   taskUpdatedAt?: Record<string, string>;
 };
+
+// --- Custom learning paths (Phase 1) ---
+// Domain-agnostic by design: DevLearn starts with AI engineering, but the
+// graph/engine must extend to any development track (web, DSA, DevOps, ...)
+// by adding graph data + a goal definition, not by rewriting the engine.
+// So goals/domains/tracks are string ids resolved against data registries,
+// never closed unions the engine switches on.
+export type ExperienceBand = "student" | "0-2" | "2-5" | "5+";
+export type CurrentRole = "backend" | "frontend" | "fullstack" | "data" | "devops" | "student" | "other";
+export type SkillRating = "none" | "basic" | "comfortable" | "strong";
+export type LearningStyle = "projects" | "videos" | "docs" | "mixed";
+/** "core" = job-ready core (default); "depth" = full graph for deeper understanding. */
+export type DepthPreference = "core" | "depth";
+
+export type LearnerProfile = {
+  version: 1;
+  experienceBand: ExperienceBand;
+  currentRole: CurrentRole;
+  stack: string[];
+  ratings: Record<string, SkillRating>;
+  /** Goal definition id, e.g. "ai-engineer-job". Resolved against the graph's goal registry. */
+  goal: string;
+  timelineMonths: number;
+  weeklyHours: number;
+  studyDays?: number[];
+  learningStyle: LearningStyle;
+  /** Resources are free-only in v1; kept so the profile schema need not change later. */
+  freeOnly: boolean;
+  depthPreference: DepthPreference;
+  /** Optional explicit template id from the goal definition; defaults by depthPreference. */
+  templateId?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ResourceKind = "video" | "docs" | "course" | "article" | "exercise";
+export type SkillResource = { title: string; url: string; kind: ResourceKind; free: boolean; hours?: number };
+
+export type Skill = {
+  /** Stable kebab-case id. Never reused or renamed; renaming a title is fine. */
+  id: string;
+  title: string;
+  /** Domain/track this skill belongs to, e.g. "ai-engineering". */
+  domain: string;
+  /** Phase id within the domain, e.g. "rag". Order comes from the graph's phase list. */
+  phase: string;
+  difficulty: 1 | 2 | 3;
+  estimatedHours: number;
+  prerequisites: string[];
+  /** Goal definition ids that need this skill. */
+  goalTags: string[];
+  /** Stack variants, e.g. ["typescript"] or ["python"]; absent = stack-agnostic. */
+  stackTags?: string[];
+  /** If set, this skill substitutes for the named skill on its stack track. */
+  variantOf?: string;
+  /** Onboarding rating key ("python" | "apis" | "databases" | "cloud" | "ml-basics") for skipping. */
+  ratingKey?: string;
+  /** First to be trimmed when a timeline does not fit. */
+  optional?: boolean;
+  /** In the job-ready core. Non-core skills form the explicit depth track. */
+  core: boolean;
+  resources: SkillResource[];
+  projectId?: string;
+  legacyTaskIds?: string[];
+};
+
+export type ProofProject = {
+  id: string;
+  title: string;
+  domain: string;
+  /** Placed after the last selected skill of this phase. */
+  afterPhase: string;
+  estimatedHours: number;
+  goalTags: string[];
+  core: boolean;
+  scope: string;
+};
+
+export type GoalTemplate = {
+  id: string;
+  title: string;
+  description: string;
+  depth: DepthPreference;
+  /** If set, selection starts from exactly these skills (plus prerequisite closure). */
+  includeSkillIds?: string[];
+  /** Phases deferred to a later stage (recorded as trimmed/deferred, never silently dropped). */
+  deferPhases?: string[];
+  /** If set, only these projects are placed. */
+  projectIds?: string[];
+};
+
+/** A goal pack: everything the engine needs to serve one goal, as data. */
+export type GoalDefinition = {
+  id: string;
+  title: string;
+  domain: string;
+  description: string;
+  templates: GoalTemplate[];
+};
+
+export type SkillGraph = {
+  version: string;
+  /** Phase ids in teaching order; labels for UI. */
+  phases: { id: string; title: string; domain: string }[];
+  skills: Skill[];
+  projects: ProofProject[];
+  goals: GoalDefinition[];
+};
