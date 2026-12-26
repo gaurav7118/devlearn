@@ -104,6 +104,32 @@ export const speedTipFor = (
   return "";
 };
 
+export type PresentedResource = {
+  resource: SkillResource;
+  /** First in the ordered list — the recommended primary. */
+  recommended: boolean;
+  levelLabel: string;
+  speedTip: string;
+};
+
+/**
+ * A skill's resources ordered for the learner, with display labels
+ * attached. Shared by Roadmap and the dashboard Today card so both
+ * surfaces show the same pick-one options in the same order with the
+ * same labels — Today just collapses everything after the primary.
+ */
+export const presentedResources = (
+  resources: SkillResource[],
+  learningStyle: LearningStyle,
+  context: LearnerContext = {},
+): PresentedResource[] =>
+  orderResources(resources, learningStyle, context).map((resource, index) => ({
+    resource,
+    recommended: index === 0,
+    levelLabel: levelLabel(resource, context),
+    speedTip: speedTipFor(resource, context),
+  }));
+
 export type PartLabel = { part: number; total: number };
 
 /**

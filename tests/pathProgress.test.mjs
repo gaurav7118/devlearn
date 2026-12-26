@@ -130,6 +130,36 @@ test("today focus gathers next incomplete skills to about one week, capped at th
   assert.equal(started.projectStarted, true);
 });
 
+test("today focus carries ordered alternatives for the More options expandable", () => {
+  const multi = {
+    ...graph,
+    skills: graph.skills.map((item) =>
+      item.id === "a"
+        ? {
+            ...item,
+            resources: [
+              { title: "deep article", url: "https://example.com/deep", kind: "article", free: true, level: "deep" },
+              { title: "core video", url: "https://example.com/core", kind: "video", free: true, hours: 3, level: "core", publishedYear: 2025 },
+              { title: "basics docs", url: "https://example.com/basics", kind: "docs", free: true, level: "basics" },
+            ],
+          }
+        : item,
+    ),
+  };
+  const focus = todayFocus(path, {}, {}, multi, profile);
+  // Student: basics first as primary, then core, then deep — same order
+  // Roadmap shows; alternatives exclude the primary.
+  assert.equal(focus.items[0].resource.title, "basics docs");
+  assert.deepEqual(
+    focus.items[0].alternatives.map((alt) => alt.resource.title),
+    ["core video", "deep article"],
+  );
+  assert.equal(focus.items[0].alternatives[0].recommended, false);
+  assert.equal(focus.items[0].alternatives[1].levelLabel, "Deep");
+  // Single-resource skills have no expandable to show.
+  assert.deepEqual(focus.items[1].alternatives, []);
+});
+
 test("progress counts skills+projects, hours, week and phase", () => {
   const progress = pathProgress(
     path,

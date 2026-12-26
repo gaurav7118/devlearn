@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  ArrowUpRight, CalendarDays, Check, Clock3, ExternalLink, Flame,
+  ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, ExternalLink, Flame,
   FolderKanban, RefreshCw, Route, Sparkles,
 } from "lucide-react";
 import { SKILL_GRAPH } from "../data/skillGraph";
@@ -61,6 +61,9 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
     target: "done" | "known";
   } | null>(null);
   const [notice, setNotice] = useState("");
+  // Alternatives stay collapsed by default — Today shows one clear
+  // recommendation; the full pick-one list is one quiet tap away.
+  const [expandedOptions, setExpandedOptions] = useState<ReadonlySet<string>>(new Set());
 
   const today = new Date().toISOString().slice(0, 10);
 
@@ -226,12 +229,72 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                     <a href={item.resource.url} target="_blank" rel="noreferrer" onClick={() => setOpenedResources(markResourceOpened(item.skill.id))}>
                       {item.resource.title} <ExternalLink size={12} />
                       <span>
+                        Recommended ·{" "}
                         {item.resourceLevelLabel ? `${item.resourceLevelLabel} · ` : ""}
                         {item.resource.kind}
                         {item.resource.publishedYear ? ` · ${item.resource.publishedYear}` : ""}
-                        {item.speedTip ? ` · ${item.speedTip}` : ""} · free
+                        {item.speedTip ? ` · ${item.speedTip}` : ""}
+                        {item.resource.hours ? ` · ~${item.resource.hours}h` : ""}
+                        {item.resource.shared ? " · shared reference, continue where you left off" : ""} · free
                       </span>
                     </a>
+                  )}
+                  {item.alternatives.length > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        className="today-more-options"
+                        aria-expanded={expandedOptions.has(item.skill.id)}
+                        aria-controls={`today-options-${item.skill.id}`}
+                        onClick={() =>
+                          setExpandedOptions((current) => {
+                            const next = new Set(current);
+                            if (next.has(item.skill.id)) next.delete(item.skill.id);
+                            else next.add(item.skill.id);
+                            return next;
+                          })
+                        }
+                      >
+                        More options ({item.alternatives.length})
+                        <ChevronDown
+                          size={13}
+                          className={expandedOptions.has(item.skill.id) ? "rotated" : ""}
+                        />
+                      </button>
+                      {expandedOptions.has(item.skill.id) && (
+                        <div id={`today-options-${item.skill.id}`}>
+                          <p className="mypath-pickone">
+                            Pick one — options, not a checklist. All free.
+                          </p>
+                          <ul className="mypath-resources today-alternatives">
+                            {item.alternatives.map(({ resource, levelLabel, speedTip }) => (
+                              <li key={resource.url}>
+                                <a
+                                  href={resource.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  onClick={() =>
+                                    setOpenedResources(markResourceOpened(item.skill.id))
+                                  }
+                                >
+                                  {resource.title} <ExternalLink size={12} />
+                                </a>
+                                <span>
+                                  {levelLabel ? `${levelLabel} · ` : ""}
+                                  {resource.kind}
+                                  {resource.publishedYear ? ` · ${resource.publishedYear}` : ""}
+                                  {speedTip ? ` · ${speedTip}` : ""}
+                                  {resource.shared
+                                    ? " · shared reference, continue where you left off"
+                                    : ""}{" "}
+                                  · free
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </>
                   )}
                   <button
                     type="button"

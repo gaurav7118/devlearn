@@ -2,7 +2,7 @@ import type { LearnerProfile, Skill, SkillGraph, SkillResource } from "../types"
 import type { GeneratedPath } from "./pathEngine";
 import type { ProjectCompletions, SkillCompletions, SkillState } from "./learnerPathStorage";
 import { skillStateOf } from "./learnerPathStorage";
-import { levelLabel, orderResources, speedTipFor } from "./pathPresentation";
+import { presentedResources, type PresentedResource } from "./pathPresentation";
 
 /**
  * Progress logic for the dashboard "Today" home (Phase 2b).
@@ -218,6 +218,11 @@ export type TodayFocusItem = {
   resource?: SkillResource;
   resourceLevelLabel: string;
   speedTip: string;
+  /**
+   * Remaining pick-one options in the same level-aware order Roadmap
+   * shows, for the Today card's collapsed "More options" expandable.
+   */
+  alternatives: PresentedResource[];
 };
 
 export type TodayFocus = {
@@ -258,13 +263,15 @@ export const todayFocus = (
       experienceBand: profile.experienceBand,
       rating: skill.ratingKey ? profile.ratings[skill.ratingKey] : undefined,
     };
-    const resource = orderResources(skill.resources, profile.learningStyle, context)[0];
+    const presented = presentedResources(skill.resources, profile.learningStyle, context);
+    const primary = presented[0];
     items.push({
       skill,
       hours,
-      resource,
-      resourceLevelLabel: resource ? levelLabel(resource, context) : "",
-      speedTip: resource ? speedTipFor(resource, context) : "",
+      resource: primary?.resource,
+      resourceLevelLabel: primary?.levelLabel ?? "",
+      speedTip: primary?.speedTip ?? "",
+      alternatives: presented.slice(1),
     });
     focusHours = round1(focusHours + hours);
   }
