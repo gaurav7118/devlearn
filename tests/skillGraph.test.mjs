@@ -25,10 +25,10 @@ test("skill ids are unique, stable kebab-case, with hours and free resources", (
   assert.ok(GRAPH_VERSION.length > 0);
 });
 
-test("both v1 goals are defined as data with core and depth templates", () => {
+test("all goals are defined as data with core and depth templates", () => {
   assert.deepEqual(
     GOAL_DEFINITIONS.map((goal) => goal.id),
-    ["ai-engineer-job", "genai-at-work"],
+    ["ai-engineer-job", "genai-at-work", "ai-interview-prep"],
   );
   for (const goal of GOAL_DEFINITIONS) {
     const depths = goal.templates.map((template) => template.depth).sort();

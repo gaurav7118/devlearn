@@ -141,6 +141,16 @@ export type GoalTemplate = {
   deferPhases?: string[];
   /** If set, only these projects are placed. */
   projectIds?: string[];
+  /**
+   * Revision template (e.g. interview sprint): listed skills only —
+   * prerequisites outside the list are assumed background (shown as
+   * revisit badges, not scheduled) and hours scale by experience,
+   * because revising is faster than learning from scratch. Freshers
+   * get full hours and an honest overflow instead of a fake sprint.
+   */
+  revisionMode?: boolean;
+  /** Extra hours scale for deeper revision templates. Default 1. */
+  revisionScale?: number;
 };
 
 /** A goal pack: everything the engine needs to serve one goal, as data. */

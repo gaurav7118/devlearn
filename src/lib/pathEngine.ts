@@ -173,6 +173,17 @@ type Selection = {
   skipped: SkippedSkill[];
   deferred: TrimmedItem[];
   hoursBySkill: Map<string, number>;
+  /** Project hours scale (revision templates polish a project, not build from zero). */
+  projectHoursMultiplier: number;
+};
+
+/** Revision is faster than learning: scale by experience, freshers full hours. */
+const revisionMultiplier = (profile: LearnerProfile, template: GoalTemplate): number => {
+  if (!template.revisionMode) return 1;
+  const byExperience: Record<string, number> = {
+    student: 1, "0-2": 0.85, "2-5": 0.45, "5+": 0.4,
+  };
+  return (byExperience[profile.experienceBand] ?? 1) * (template.revisionScale ?? 1);
 };
 
 /**
@@ -248,6 +259,9 @@ const selectSkills = (
       const prerequisite = byId.get(resolveId(prerequisiteId));
       if (!prerequisite || completed.has(prerequisite.id) || skippedIds.has(prerequisite.id)) continue;
       if (!onTrack(prerequisite)) continue;
+      // Revision templates schedule listed skills only; other prerequisites
+      // are assumed background and surface as revisit badges in the UI.
+      if (template.revisionMode && !template.includeSkillIds?.includes(prerequisite.id)) continue;
       if (template.depth === "core" && !prerequisite.core && !template.includeSkillIds) continue;
       consider(prerequisite);
     }
@@ -272,12 +286,13 @@ const selectSkills = (
     }
   }
 
+  const revision = revisionMultiplier(profile, template);
   const hoursBySkill = new Map<string, number>();
   for (const skill of selected.values()) {
-    const multiplier = ratingOf(skill) === "basic" ? BASIC_RATING_MULTIPLIER : 1;
+    const multiplier = (ratingOf(skill) === "basic" ? BASIC_RATING_MULTIPLIER : 1) * revision;
     hoursBySkill.set(skill.id, round1(skill.estimatedHours * multiplier));
   }
-  return { skills: selected, skipped, deferred, hoursBySkill };
+  return { skills: selected, skipped, deferred, hoursBySkill, projectHoursMultiplier: revision };
 };
 
 /** ORDER: topological sort, tie-break by phase order, then difficulty, then id. */
@@ -330,6 +345,7 @@ const packWeeks = (
   projects: ProofProject[],
   weeklyHours: number,
   startDate: string,
+  projectHoursMultiplier = 1,
 ): PathWeek[] => {
   const items: PathItem[] = [];
   const lastIndexOfPhase = new Map<string, number>();
@@ -342,11 +358,11 @@ const packWeeks = (
   orderedSkills.forEach((skill, index) => {
     items.push({ kind: "skill", id: skill.id, hours: hoursBySkill.get(skill.id) ?? skill.estimatedHours });
     for (const project of projectsAfterIndex.get(index) ?? []) {
-      items.push({ kind: "project", id: project.id, hours: project.estimatedHours });
+      items.push({ kind: "project", id: project.id, hours: round1(project.estimatedHours * projectHoursMultiplier) });
     }
   });
   if (orderedSkills.length === 0) {
-    for (const project of projects) items.push({ kind: "project", id: project.id, hours: project.estimatedHours });
+    for (const project of projects) items.push({ kind: "project", id: project.id, hours: round1(project.estimatedHours * projectHoursMultiplier) });
   }
 
   const weeks: PathWeek[] = [];
@@ -411,7 +427,7 @@ export const generatePath = (
   const totalOf = (skills: Skill[], projectList: ProofProject[]): number =>
     round1(
       skills.reduce((sum, skill) => sum + (selection.hoursBySkill.get(skill.id) ?? skill.estimatedHours), 0) +
-        projectList.reduce((sum, project) => sum + project.estimatedHours, 0),
+        projectList.reduce((sum, project) => sum + project.estimatedHours * selection.projectHoursMultiplier, 0),
     );
 
   const capacityHours = round1(profile.timelineMonths * WEEKS_PER_MONTH * weeklyHours);
@@ -478,11 +494,18 @@ export const generatePath = (
         : "You have slack in this timeline: finish early, or add optional skills and projects.",
     );
   }
+  if (template.revisionMode) {
+    messages.push(
+      profile.experienceBand === "student" || profile.experienceBand === "0-2"
+        ? "Interview sprint assumes working AI experience; at your stage the hours are full learning hours, so the timeline is honest rather than compressed."
+        : "Revision pace: hours assume you are revising topics you have used before, not learning them from scratch. Skip anything you already know.",
+    );
+  }
   if (selection.skipped.length > 0) {
     messages.push(`Skipped ${selection.skipped.length} skill(s) based on your ratings — see the skipped list for reasons.`);
   }
 
-  const weeks = packWeeks(ordered, selection.hoursBySkill, projects, weeklyHours, startDate);
+  const weeks = packWeeks(ordered, selection.hoursBySkill, projects, weeklyHours, startDate, selection.projectHoursMultiplier);
   return {
     version: 1,
     graphVersion: graph.version,
