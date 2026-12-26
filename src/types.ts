@@ -52,12 +52,20 @@ export type LearnerProfile = {
 };
 
 export type ResourceKind = "video" | "docs" | "course" | "article" | "exercise";
+/**
+ * Resource level for level-aware ordering: freshers start from "basics"
+ * (long foundational courses are fine), experienced learners are never
+ * pushed basics first — they are demoted to a labelled refresher.
+ * Untagged resources are treated as "core".
+ */
+export type ResourceLevel = "basics" | "core" | "deep";
 export type SkillResource = {
   title: string;
   url: string;
   kind: ResourceKind;
   free: boolean;
   hours?: number;
+  level?: ResourceLevel;
   /**
    * Explicitly shared reference (e.g. a course hub continued across skills).
    * Duplicate URLs across skills are only allowed when every occurrence is

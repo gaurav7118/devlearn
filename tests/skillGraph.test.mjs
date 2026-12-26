@@ -91,3 +91,24 @@ test("every proof project carries a full brief", () => {
     assert.ok(project.brief.definitionOfDone.length >= 1, project.id);
   }
 });
+
+test("video curation: most skills have a free video, levels are valid", () => {
+  const withVideo = SKILLS.filter((skill) =>
+    skill.resources.some((resource) => resource.kind === "video"),
+  );
+  assert.ok(withVideo.length >= 65, `${withVideo.length} skills with video`);
+  for (const skill of SKILLS) {
+    for (const resource of skill.resources) {
+      if (resource.level !== undefined) {
+        assert.ok(["basics", "core", "deep"].includes(resource.level), skill.id);
+      }
+      if (resource.kind === "video") assert.ok(resource.hours > 0, skill.id);
+    }
+  }
+  // No-pick skills stay video-free rather than forcing a weak pick;
+  // react-chat-ui keeps docs primary (Pocock video lives on llm-apis-typescript).
+  for (const id of ["notebooks-colab", "cicd-ai-apps", "data-privacy-compliance", "resume-linkedin", "react-chat-ui"]) {
+    const skill = SKILLS.find((item) => item.id === id);
+    assert.ok(skill && !skill.resources.some((r) => r.kind === "video"), id);
+  }
+});
