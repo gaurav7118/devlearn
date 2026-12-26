@@ -140,3 +140,21 @@ test("resource freshness: videos carry year + last-checked, volatile topics stay
     }
   }
 });
+
+test("interview sprint and depth skills carry descriptive interview briefs", () => {
+  const goal = GOAL_DEFINITIONS.find((item) => item.id === "ai-interview-prep");
+  const byId = new Map(SKILLS.map((skill) => [skill.id, skill]));
+  for (const template of goal.templates) {
+    for (const skillId of template.includeSkillIds) {
+      const brief = byId.get(skillId)?.interviewBrief;
+      assert.ok(brief, `${template.id}: ${skillId} missing interviewBrief`);
+      assert.ok(brief.asked.length > 20, skillId);
+      assert.ok(brief.exampleQuestions.length >= 4, skillId);
+      assert.ok(brief.answerFramework.length >= 3, skillId);
+      assert.ok(brief.mustKnow.length >= 3, skillId);
+      assert.ok(brief.traps.length >= 2, skillId);
+      assert.ok(brief.practiceChecklist.length >= 3, skillId);
+      assert.ok(brief.selfValidation.length > 10, skillId);
+    }
+  }
+});

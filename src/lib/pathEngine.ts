@@ -1,5 +1,6 @@
 import type {
   DepthPreference,
+  InterviewRound,
   GoalDefinition,
   GoalTemplate,
   LearnerProfile,
@@ -187,6 +188,96 @@ const revisionMultiplier = (profile: LearnerProfile, template: GoalTemplate): nu
 };
 
 /**
+ * Interview weighting (deterministic, documented):
+ * - Each sprint skill maps to the interview round(s) it prepares for.
+ * - Rounds the learner does not expect: 0.6x hours (light revision).
+ * - Weakest rounds: 1.6x hours (more depth where it hurts).
+ * - Company type emphasis: big tech DSA + system design 1.4x;
+ *   AI-first startup RAG/agents/project deep-dive 1.35x; service
+ *   fundamentals/theory + behavioural 1.25x; product startup balanced
+ *   with project deep-dive 1.2x.
+ * - Target role: ML engineer theory 1.3x; AI-heavy backend system
+ *   design + DSA 1.2x; GenAI RAG/agents 1.2x.
+ * Multipliers compose, capped at 2.2x, floored at 0.4x.
+ */
+export const SKILL_ROUNDS: Record<string, InterviewRound[]> = {
+  "dsa-interview": ["dsa"],
+  "ml-llm-interview": ["ml-llm-theory"],
+  "transformers-intuition": ["ml-llm-theory"],
+  "llm-apis": ["ml-llm-theory", "project-deep-dive"],
+  "prompt-design": ["ml-llm-theory", "project-deep-dive"],
+  "structured-outputs": ["ml-llm-theory", "project-deep-dive"],
+  "context-engineering": ["ml-llm-theory", "system-design"],
+  embeddings: ["ml-llm-theory", "system-design"],
+  "retrieval-quality": ["ml-llm-theory", "system-design", "project-deep-dive"],
+  "rag-evaluation": ["ml-llm-theory", "project-deep-dive"],
+  "advanced-rag": ["ml-llm-theory", "system-design", "project-deep-dive"],
+  "tool-use-agents": ["system-design", "project-deep-dive"],
+  "agent-frameworks": ["system-design", "project-deep-dive"],
+  "evals-fundamentals": ["ml-llm-theory", "project-deep-dive"],
+  "guardrails-safety": ["ml-llm-theory", "system-design"],
+  "cost-latency": ["system-design"],
+  "ai-system-design": ["system-design"],
+  "system-design-interview": ["system-design"],
+  "portfolio-projects": ["project-deep-dive", "behavioural"],
+  "resume-linkedin": ["behavioural"],
+  "job-search-india": ["behavioural"],
+};
+
+export const interviewWeight = (profile: LearnerProfile, skillId: string): number => {
+  const interview = profile.interview;
+  if (!interview || profile.goal !== "ai-interview-prep") return 1;
+  const rounds = SKILL_ROUNDS[skillId] ?? [];
+  if (rounds.length === 0) return 1;
+  let weight = 1;
+  if (!rounds.some((round) => interview.rounds.includes(round))) weight *= 0.6;
+  if (rounds.some((round) => interview.weakestRounds.includes(round))) weight *= 1.6;
+  const has = (round: InterviewRound) => rounds.includes(round);
+  switch (interview.companyType) {
+    case "big-tech":
+      if (has("dsa") || has("system-design")) weight *= 1.4;
+      break;
+    case "ai-startup":
+      if (has("project-deep-dive")) weight *= 1.35;
+      break;
+    case "service":
+      if (has("ml-llm-theory") || has("behavioural")) weight *= 1.25;
+      break;
+    case "product-startup":
+      if (has("project-deep-dive")) weight *= 1.2;
+      break;
+  }
+  switch (interview.targetRole) {
+    case "ml-engineer":
+      if (has("ml-llm-theory")) weight *= 1.3;
+      break;
+    case "ai-backend":
+      if (has("system-design") || has("dsa")) weight *= 1.2;
+      break;
+    case "genai":
+      if (has("project-deep-dive")) weight *= 1.2;
+      break;
+    case "ai-engineer":
+      break;
+  }
+  return Math.min(2.2, Math.max(0.4, weight));
+};
+
+/** Weeks until interview from profile creation; null when not interview prep. */
+export const interviewCountdownWeeks = (
+  profile: LearnerProfile,
+  today: string,
+): number | null => {
+  if (!profile.interview) return null;
+  const start = profile.createdAt.slice(0, 10);
+  const elapsedDays = Math.floor(
+    (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000,
+  );
+  if (Number.isNaN(elapsedDays)) return profile.interview.weeksUntilInterview;
+  return Math.max(0, profile.interview.weeksUntilInterview - Math.floor(elapsedDays / 7));
+};
+
+/**
  * SELECT -> SKIP -> CLOSE.
  * Stack variants: on the TypeScript track, python-tagged skills are excluded
  * and `variantOf` substitutes take their place (prerequisites pointing at the
@@ -289,20 +380,51 @@ const selectSkills = (
   const revision = revisionMultiplier(profile, template);
   const hoursBySkill = new Map<string, number>();
   for (const skill of selected.values()) {
-    const multiplier = (ratingOf(skill) === "basic" ? BASIC_RATING_MULTIPLIER : 1) * revision;
+    const multiplier =
+      (ratingOf(skill) === "basic" ? BASIC_RATING_MULTIPLIER : 1) *
+      revision *
+      interviewWeight(profile, skill.id);
     hoursBySkill.set(skill.id, round1(skill.estimatedHours * multiplier));
+  }
+  // Interview weighting redistributes the sprint, it does not inflate it:
+  // weak/company-critical rounds get a bigger share, strong rounds less,
+  // total stays at the unweighted revision total so timelines stay honest.
+  if (profile.interview && profile.goal === "ai-interview-prep") {
+    let baseTotal = 0;
+    let weightedTotal = 0;
+    for (const skill of selected.values()) {
+      const base =
+        skill.estimatedHours *
+        (ratingOf(skill) === "basic" ? BASIC_RATING_MULTIPLIER : 1) *
+        revision;
+      baseTotal += base;
+      weightedTotal += hoursBySkill.get(skill.id) ?? base;
+    }
+    if (weightedTotal > 0) {
+      const scale = baseTotal / weightedTotal;
+      for (const [id, hours] of hoursBySkill) {
+        hoursBySkill.set(id, Math.max(0.5, round1(hours * scale)));
+      }
+    }
   }
   return { skills: selected, skipped, deferred, hoursBySkill, projectHoursMultiplier: revision };
 };
 
 /** ORDER: topological sort, tie-break by phase order, then difficulty, then id. */
-const orderSkills = (skills: Map<string, Skill>, graph: SkillGraph): Skill[] => {
+const orderSkills = (
+  skills: Map<string, Skill>,
+  graph: SkillGraph,
+  profile?: LearnerProfile,
+): Skill[] => {
   const phaseIndex = new Map(graph.phases.map((phase, index) => [phase.id, index]));
   const remaining = new Map(skills);
   const ordered: Skill[] = [];
   const placed = new Set<string>();
   const compare = (a: Skill, b: Skill): number =>
     (phaseIndex.get(a.phase) ?? 99) - (phaseIndex.get(b.phase) ?? 99) ||
+    // Interview prep: heavier-weighted (weak/company-critical) skills
+    // surface earlier within their phase; prerequisites still rule.
+    (profile ? interviewWeight(profile, b.id) - interviewWeight(profile, a.id) : 0) ||
     a.difficulty - b.difficulty ||
     a.id.localeCompare(b.id);
   while (remaining.size > 0) {
@@ -416,7 +538,7 @@ export const generatePath = (
     );
   }
 
-  let ordered = orderSkills(selection.skills, graph);
+  let ordered = orderSkills(selection.skills, graph, profile);
   let projects = selectProjects(
     graph,
     goal,
@@ -499,6 +621,15 @@ export const generatePath = (
       profile.experienceBand === "student" || profile.experienceBand === "0-2"
         ? "Interview sprint assumes working AI experience; at your stage the hours are full learning hours, so the timeline is honest rather than compressed."
         : "Revision pace: hours assume you are revising topics you have used before, not learning them from scratch. Skip anything you already know.",
+    );
+  }
+  if (profile.interview && profile.goal === "ai-interview-prep") {
+    const { targetRole, companyType, weeksUntilInterview, weakestRounds } = profile.interview;
+    messages.push(
+      `Personalised for ${targetRole.replace(/-/g, " ")} interviews at a ${companyType.replace(/-/g, " ")} in ~${weeksUntilInterview} weeks` +
+        (weakestRounds.length
+          ? `; extra weight on your weakest round(s): ${weakestRounds.join(", ").replace(/-/g, " ")}.`
+          : "."),
     );
   }
   if (selection.skipped.length > 0) {

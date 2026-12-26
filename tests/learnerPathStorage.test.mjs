@@ -21,6 +21,9 @@ const {
   emptyProjectCompletion,
   isProjectReadyToComplete,
   projectCompletionButtonLabel,
+  parseInterviewProfile,
+  parseInterviewPractice,
+  toggleInterviewPracticeItem,
 } = require("../node_modules/.cache/devlearn-tests/lib/learnerPathStorage.js");
 const { generatePath } = require("../node_modules/.cache/devlearn-tests/lib/pathEngine.js");
 const { SKILL_GRAPH } = require("../node_modules/.cache/devlearn-tests/data/skillGraph.js");
@@ -191,4 +194,46 @@ test("undo snapshot restores exact previous skill states", () => {
   const knownToo = setSkillState(next, "git", "done", "2026-12-26T01:00:00Z");
   assert.equal(knownToo.git.state, "done");
   assert.equal(previous.git.state, "known");
+});
+
+test("interview answers: step gating, profile build, parse round-trip, back-compat", () => {
+  const answers = {
+    ...emptyAnswers(), step: 5, goal: "ai-interview-prep",
+    experienceBand: "2-5", currentRole: "backend", stack: ["python"],
+    ratings: {}, weeklyHours: 8, depthPreference: "core",
+    interviewTargetRole: "ai-engineer", interviewCompanyType: "big-tech",
+    interviewWeeks: 6, interviewRounds: ["dsa", "system-design"],
+    interviewWeakestRounds: ["dsa", "behavioural"], // behavioural not expected: filtered
+  };
+  assert.equal(isStepComplete(answers, 2), true);
+  assert.equal(isStepComplete(answers, 3), true);
+  assert.equal(isStepComplete({ ...answers, interviewRounds: [] }, 3), false);
+  assert.equal(isOnboardingComplete(answers), true);
+  const profile = buildProfile(answers, "2027-01-04T00:00:00.000Z");
+  assert.equal(profile.interview.companyType, "big-tech");
+  assert.deepEqual(profile.interview.weakestRounds, ["dsa"]);
+  assert.ok(Math.abs(profile.timelineMonths - 6 / 4.33) < 0.01);
+  const parsed = parseLearnerProfile(JSON.stringify(profile));
+  assert.deepEqual(parsed.interview, profile.interview);
+  const restored = answersFromProfile(parsed);
+  assert.equal(restored.interviewTargetRole, "ai-engineer");
+  assert.deepEqual(restored.interviewRounds, ["dsa", "system-design"]);
+  // Old profiles without interview still parse; malformed interview dropped.
+  const legacy = { ...profile }; delete legacy.interview;
+  assert.equal(parseLearnerProfile(JSON.stringify(legacy)).interview, undefined);
+  assert.equal(parseInterviewProfile({ targetRole: "nope" }), null);
+  assert.equal(parseInterviewProfile(null), null);
+  // Autosave round-trip keeps interview answers.
+  const autosaved = parseOnboardingAnswers(JSON.stringify(answers));
+  assert.equal(autosaved.interviewCompanyType, "big-tech");
+  assert.equal(autosaved.interviewWeeks, 6);
+});
+
+test("interview practice checklist toggles and parses defensively", () => {
+  let practice = toggleInterviewPracticeItem({}, "dsa-interview", "Timed set");
+  assert.deepEqual(practice, { "dsa-interview": ["Timed set"] });
+  practice = toggleInterviewPracticeItem(practice, "dsa-interview", "Timed set");
+  assert.deepEqual(practice, {});
+  assert.deepEqual(parseInterviewPractice('{"a":["x","x",1],"b":"no"}'), { a: ["x"] });
+  assert.deepEqual(parseInterviewPractice("nope"), {});
 });

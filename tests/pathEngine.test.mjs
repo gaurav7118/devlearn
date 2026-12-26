@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { generatePath, replanPath } = require("../node_modules/.cache/devlearn-tests/lib/pathEngine.js");
+const { generatePath, replanPath, interviewWeight, interviewCountdownWeeks } = require("../node_modules/.cache/devlearn-tests/lib/pathEngine.js");
 const { SKILL_GRAPH, SKILLS } = require("../node_modules/.cache/devlearn-tests/data/skillGraph.js");
 
 const START = "2027-01-04";
@@ -280,4 +280,33 @@ test("interview prep: depth template is deeper and longer than the sprint", () =
   assert.ok(depth.skillIds.includes("advanced-rag"));
   assert.ok(depth.skillIds.includes("agent-frameworks"));
   assert.ok(depth.totalHours > sprint.totalHours);
+});
+
+test("interview profile: big-tech vs AI-startup weighting differs, weak round gets more", () => {
+  const base = {
+    experienceBand: "5+", currentRole: "backend", stack: ["python"],
+    ratings: { python: "strong", apis: "strong" },
+    goal: "ai-interview-prep", timelineMonths: 1.38, weeklyHours: 8,
+  };
+  const bigTech = profile({ ...base, interview: {
+    targetRole: "ai-engineer", companyType: "big-tech", weeksUntilInterview: 6,
+    rounds: ["dsa", "system-design", "ml-llm-theory"], weakestRounds: ["dsa"],
+  }});
+  const aiStartup = profile({ ...base, interview: {
+    targetRole: "genai", companyType: "ai-startup", weeksUntilInterview: 6,
+    rounds: ["project-deep-dive", "ml-llm-theory"], weakestRounds: ["project-deep-dive"],
+  }});
+  // DSA: weak + big-tech heavy vs not-expected light at AI startup.
+  assert.ok(interviewWeight(bigTech, "dsa-interview") > 2);
+  assert.ok(interviewWeight(aiStartup, "dsa-interview") < 1);
+  // Project deep-dive topics heavier for AI startup.
+  assert.ok(interviewWeight(aiStartup, "tool-use-agents") > interviewWeight(bigTech, "tool-use-agents"));
+  const bigPath = generatePath(bigTech, SKILL_GRAPH, { startDate: START });
+  const startupPath = generatePath(aiStartup, SKILL_GRAPH, { startDate: START });
+  const hoursOf = (path, id) => path.weeks.flatMap((w) => w.items).filter((i) => i.id === id).reduce((a, i) => a + i.hours, 0);
+  assert.ok(hoursOf(bigPath, "dsa-interview") > hoursOf(startupPath, "dsa-interview"));
+  assert.ok(hoursOf(startupPath, "portfolio-projects") > hoursOf(bigPath, "portfolio-projects"));
+  assert.ok(bigPath.messages.some((m) => m.includes("Personalised for ai engineer")));
+  assert.equal(interviewCountdownWeeks(bigTech, "2027-01-18"), 4);
+  assert.equal(interviewCountdownWeeks(profile(), START), null);
 });
