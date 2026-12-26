@@ -55,6 +55,8 @@ Never commit provider secrets or a Supabase service-role key to this public repo
 
 ## Run locally
 
+Requires Node.js 24.22.1. With nvm, run `nvm install && nvm use` from the repository root.
+
 ```bash
 npm ci
 npm run dev
