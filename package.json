@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "test": "node scripts/compile-test-sources.mjs && node --test tests/*.test.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:freshness": "node scripts/check-resource-freshness.mjs"
   },
   "dependencies": {
     "lucide-react": "0.468.0",

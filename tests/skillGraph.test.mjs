@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { VOLATILE_SKILLS } from "../scripts/resource-freshness.config.mjs";
 
 const require = createRequire(import.meta.url);
 const { SKILL_GRAPH, SKILLS, PROJECTS, GOAL_DEFINITIONS, GRAPH_VERSION } =
@@ -110,5 +111,32 @@ test("video curation: most skills have a free video, levels are valid", () => {
   for (const id of ["notebooks-colab", "cicd-ai-apps", "data-privacy-compliance", "resume-linkedin", "react-chat-ui"]) {
     const skill = SKILLS.find((item) => item.id === id);
     assert.ok(skill && !skill.resources.some((r) => r.kind === "video"), id);
+  }
+});
+
+test("resource freshness: videos carry year + last-checked, volatile topics stay current", () => {
+  // Fast-moving topics (LLM APIs, agents, frameworks, tools, cloud, job
+  // market): a stale video here teaches dead APIs/UIs and loses learner
+  // trust, so every video on these skills must be from 2024 or later.
+  // Evergreen topics (Git, HTTP, SQL, maths, regex, CS fundamentals) are
+  // deliberately absent — older is fine there if still accurate/best.
+  // VOLATILE_SKILLS: shared with the monthly checker via
+  // scripts/resource-freshness.config.mjs (single source of truth).
+  for (const skill of SKILLS) {
+    for (const resource of skill.resources) {
+      if (resource.kind !== "video") continue;
+      assert.match(resource.lastChecked ?? "", /^\d{4}-\d{2}$/,
+        `${skill.id}: ${resource.title} needs lastChecked`);
+      // Ongoing channel hubs have no single publish year; everything else does.
+      const isOngoingHub = resource.url.includes("youtube.com/@");
+      if (!isOngoingHub) {
+        assert.ok(Number.isInteger(resource.publishedYear),
+          `${skill.id}: ${resource.title} needs publishedYear`);
+      }
+      if (VOLATILE_SKILLS.has(skill.id)) {
+        assert.ok(resource.publishedYear >= 2024,
+          `${skill.id}: ${resource.title} (${resource.publishedYear}) is stale for a fast-moving topic`);
+      }
+    }
   }
 });

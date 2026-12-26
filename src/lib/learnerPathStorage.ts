@@ -20,6 +20,7 @@ export const ONBOARDING_KEY = "devlearn.onboarding.v1";
 export const PROFILE_KEY = "devlearn.profile.v1";
 export const PATH_KEY = "devlearn.path.v1";
 export const PROJECT_COMPLETIONS_KEY = "devlearn.projectCompletions.v1";
+export const SKILL_COMPLETIONS_KEY = "devlearn.skillCompletions.v1";
 
 export const RATING_KEYS = ["python", "apis", "databases", "cloud", "ml-basics"] as const;
 export type RatingKey = (typeof RATING_KEYS)[number];
@@ -377,6 +378,82 @@ export const parseProjectCompletions = (raw: string | null): ProjectCompletions 
   return completions;
 };
 
+// --- Skill completion (local only; Supabase sync is Phase 2c) ---
+
+export type SkillState = "todo" | "done" | "known";
+
+export type SkillCompletion = {
+  skillId: string;
+  /** ISO timestamp when marked done/known. */
+  completedAt: string;
+  /**
+   * "done" = completed through learning; "known" = skipped because the
+   * learner already knows it. Absent in records written before this
+   * field existed — those are "done" (backward compatible).
+   */
+  state?: "done" | "known";
+};
+
+export type SkillCompletions = Record<string, SkillCompletion>;
+
+export const parseSkillCompletions = (raw: string | null): SkillCompletions => {
+  if (!raw) return {};
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (!isRecord(data)) return {};
+  const completions: SkillCompletions = {};
+  for (const [skillId, value] of Object.entries(data)) {
+    if (!isRecord(value)) continue;
+    if (typeof value.completedAt !== "string" || value.completedAt === "") continue;
+    if (value.state !== undefined && value.state !== "done" && value.state !== "known") continue;
+    completions[skillId] = {
+      skillId,
+      completedAt: value.completedAt,
+      state: value.state === "known" ? "known" : "done",
+    };
+  }
+  return completions;
+};
+
+/** State of one skill from its record; no record = still to do. */
+export const skillStateOf = (
+  completions: SkillCompletions,
+  skillId: string,
+): SkillState => {
+  const record = completions[skillId];
+  if (!record) return "todo";
+  return record.state === "known" ? "known" : "done";
+};
+
+/**
+ * Move one skill between todo / done / known. Pure: returns a new
+ * record. "todo" removes the record (undo / learn it anyway), so a
+ * known skill can always come back onto the path.
+ */
+export const setSkillState = (
+  completions: SkillCompletions,
+  skillId: string,
+  state: SkillState,
+  now: string,
+): SkillCompletions => {
+  const next = { ...completions };
+  if (state === "todo") delete next[skillId];
+  else next[skillId] = { skillId, completedAt: now, state };
+  return next;
+};
+
+/** Toggle one skill's completion. Pure: returns a new record. */
+export const toggleSkillCompletion = (
+  completions: SkillCompletions,
+  skillId: string,
+  now: string,
+): SkillCompletions =>
+  setSkillState(completions, skillId, completions[skillId] ? "todo" : "done", now);
+
 // --- localStorage wrappers (guarded; storage may be unavailable) ---
 
 const read = (key: string): string | null => {
@@ -419,6 +496,12 @@ export const loadProjectCompletions = (): ProjectCompletions =>
 
 export const saveProjectCompletions = (completions: ProjectCompletions): boolean =>
   write(PROJECT_COMPLETIONS_KEY, JSON.stringify(completions));
+
+export const loadSkillCompletions = (): SkillCompletions =>
+  parseSkillCompletions(read(SKILL_COMPLETIONS_KEY));
+
+export const saveSkillCompletions = (completions: SkillCompletions): boolean =>
+  write(SKILL_COMPLETIONS_KEY, JSON.stringify(completions));
 
 export const saveProfileAndPath = (profile: LearnerProfile, path: GeneratedPath): boolean => {
   const profileOk = write(PROFILE_KEY, JSON.stringify(profile));

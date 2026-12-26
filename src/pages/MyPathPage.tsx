@@ -4,7 +4,15 @@ import {
   ExternalLink, Flag, FolderKanban, Gauge, Route, Sparkles,
 } from "lucide-react";
 import { SKILL_GRAPH } from "../data/skillGraph";
-import { generatePath, type GeneratedPath } from "../lib/pathEngine";
+import { generatePath, replanPath, type GeneratedPath } from "../lib/pathEngine";
+import {
+  dynamicTimeline,
+  dynamicWeekDates,
+  matchesSkillFilter,
+  pathProgress,
+  skillState,
+  type SkillFilter,
+} from "../lib/pathProgress";
 import {
   RATING_KEYS,
   answersFromProfile,
@@ -13,6 +21,9 @@ import {
   isProjectReadyToComplete,
   isStudentAnswers,
   loadProjectCompletions,
+  loadSkillCompletions,
+  saveSkillCompletions,
+  setSkillState,
   relevantRatingKeys,
   reconcileAnswers,
   saveProjectCompletions,
@@ -29,6 +40,8 @@ import {
   type OnboardingAnswers,
   type ProjectCompletion,
   type ProjectCompletions,
+  type SkillCompletions,
+  type SkillState,
   type RatingKey,
 } from "../lib/learnerPathStorage";
 import {
@@ -169,13 +182,25 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
   };
 
   const regenerate = () => {
-    if (!savedProfile) return;
+    if (!savedProfile || !savedPath) return;
     const profile = { ...savedProfile, updatedAt: new Date().toISOString() };
-    const path = generatePath(profile, SKILL_GRAPH);
+    // Re-plan from today pinning completed work — regenerating must never
+    // reschedule skills/projects already finished or marked known.
+    const completedProjectIds = Object.values(loadProjectCompletions())
+      .filter((item) => item.completedAt)
+      .map((item) => item.projectId);
+    const path = replanPath(
+      savedPath,
+      Object.keys(loadSkillCompletions()),
+      profile,
+      SKILL_GRAPH,
+      new Date().toISOString().slice(0, 10),
+      { completedProjectIds },
+    );
     if (saveProfileAndPath(profile, path)) {
       setSavedProfile(profile);
       setSavedPath(path);
-      setNotice("Path regenerated from your saved answers.");
+      setNotice("Path re-planned from today — finished and known work stays pinned.");
     }
   };
 
@@ -183,7 +208,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
     return (
       <PathView
         learningStyle={savedProfile.learningStyle}
-        learner={{ experienceBand: savedProfile.experienceBand, ratings: savedProfile.ratings }}
+        learner={{ experienceBand: savedProfile.experienceBand, ratings: savedProfile.ratings, studyDays: savedProfile.studyDays }}
         path={savedPath}
         heading="Your custom path"
         saved
@@ -200,7 +225,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
     return (
       <PathView
         learningStyle={preview.profile.learningStyle}
-        learner={{ experienceBand: preview.profile.experienceBand, ratings: preview.profile.ratings }}
+        learner={{ experienceBand: preview.profile.experienceBand, ratings: preview.profile.ratings, studyDays: preview.profile.studyDays }}
         path={preview.path}
         heading="Your path is ready"
         notice={notice}
@@ -529,7 +554,7 @@ function PathView({
   path: GeneratedPath;
   heading: string;
   learningStyle: LearningStyle;
-  learner: { experienceBand: ExperienceBand; ratings: Record<string, SkillRating> };
+  learner: { experienceBand: ExperienceBand; ratings: Record<string, SkillRating>; studyDays?: number[] };
   saved?: boolean;
   notice: string;
   signedIn: boolean;
@@ -550,9 +575,27 @@ function PathView({
   }, [path]);
   const labels = useMemo(() => partLabels(path), [path]);
   const [completions, setCompletions] = useState<ProjectCompletions>(() => loadProjectCompletions());
-  const completedProjects = path.projectIds.filter(
-    (id) => completions[id]?.completedAt,
-  ).length;
+  const [skillCompletions, setSkillCompletions] = useState<SkillCompletions>(() =>
+    loadSkillCompletions(),
+  );
+  const today = new Date().toISOString().slice(0, 10);
+  const progress = pathProgress(path, skillCompletions, completions, SKILL_GRAPH, today);
+  const timeline = dynamicTimeline(path, progress, today, learner.studyDays);
+  const weekDates = useMemo(
+    () => new Map(
+      dynamicWeekDates(path, skillCompletions, completions, today, learner.studyDays)
+        .map((item) => [item.weekIndex, item]),
+    ),
+    [path, skillCompletions, completions, today, learner.studyDays],
+  );
+  const completedProjects = progress.projectsDone;
+
+  const [skillFilter, setSkillFilter] = useState<SkillFilter>("all");
+  const changeSkillState = (skillId: string, state: SkillState) => {
+    const next = setSkillState(skillCompletions, skillId, state, new Date().toISOString());
+    setSkillCompletions(next);
+    saveSkillCompletions(next);
+  };
 
   const updateCompletion = (completion: ProjectCompletion) => {
     const next = { ...completions, [completion.projectId]: completion };
@@ -569,11 +612,19 @@ function PathView({
       </p>
 
       <div className="mypath-headline" role="list" aria-label="Path summary">
-        <div role="listitem"><CalendarDays size={16} /><b>{path.totalWeeks} weeks</b><span>until {formatDate(path.estimatedEndDate)}</span></div>
-        <div role="listitem"><Clock3 size={16} /><b>{path.weeklyHours} hrs/week</b><span>{path.totalHours} hours total</span></div>
-        <div role="listitem"><Route size={16} /><b>{path.skillIds.length} skills</b><span>{phases.length} phases</span></div>
-        <div role="listitem"><FolderKanban size={16} /><b>{path.projectIds.length} projects</b><span>{saved ? `${completedProjects} of ${path.projectIds.length} complete` : "proof of skill"}</span></div>
+        <div role="listitem"><CalendarDays size={16} /><b>{saved && !progress.allDone ? `~${timeline.remainingWeeks} weeks left` : `${path.totalWeeks} weeks`}</b><span>{saved && !progress.allDone ? `finish ~${formatDate(timeline.projectedFinishDate)}${timeline.projectedFinishDate !== timeline.plannedFinishDate ? ` (planned ${formatDate(timeline.plannedFinishDate)})` : ""}` : `until ${formatDate(path.estimatedEndDate)}`}</span></div>
+        <div role="listitem"><Clock3 size={16} /><b>{path.weeklyHours} hrs/week</b><span>{saved ? `${timeline.remainingHours}h left of ${progress.hoursTotal}h` : `${path.totalHours} hours total`}</span></div>
+        <div role="listitem"><Route size={16} /><b>{progress.skillsTotal} skills</b><span>{saved ? `${progress.skillsDone} done${progress.skillsKnown > 0 ? ` · ${progress.skillsKnown} known` : ""} · ${progress.percent}% of path` : `${phases.length} phases`}</span></div>
+        <div role="listitem"><FolderKanban size={16} /><b>{progress.projectsTotal} projects</b><span>{saved ? `${completedProjects} of ${progress.projectsTotal} complete` : "proof of skill"}</span></div>
       </div>
+
+      {saved && !progress.allDone && timeline.pace !== "on-track" && (
+        <p className="today-pace" role="status">
+          {timeline.pace === "ahead"
+            ? `You're ~${Math.abs(timeline.paceWeeks)} ${Math.abs(timeline.paceWeeks) === 1 ? "week" : "weeks"} ahead — remaining weeks below have pulled forward automatically.`
+            : `Dates below have shifted with your pace — finish ~${formatDate(timeline.projectedFinishDate)}. No catching-up debt; re-plan from the dashboard anytime to repack the weeks.`}
+        </p>
+      )}
 
       {!path.fitsTimeline && (
         <div className="mypath-honest" role="note">
@@ -633,15 +684,52 @@ function PathView({
       </ol>
 
       <h2 className="mypath-section">Week by week</h2>
+      {saved && (
+        <div className="mypath-filter" role="group" aria-label="Filter skills">
+          {([
+            ["all", "All"],
+            ["remaining", "Remaining"],
+            ["done", `Done (${progress.skillsDone})`],
+            ["known", `Known (${progress.skillsKnown})`],
+          ] as [SkillFilter, string][]).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={skillFilter === value ? "mypath-chip selected" : "mypath-chip"}
+              aria-pressed={skillFilter === value}
+              onClick={() => setSkillFilter(value)}
+            >
+              {label}
+            </button>
+          ))}
+          <span>Done and known skills stay here with their resources — revisit anytime.</span>
+        </div>
+      )}
       <div className="mypath-weeks">
-        {path.weeks.map((week) => (
+        {path.weeks
+          .map((week) => ({
+            week,
+            items: week.items.filter((item) =>
+              item.kind === "project"
+                ? skillFilter === "all" || skillFilter === "remaining"
+                : matchesSkillFilter(skillState(path, skillCompletions, item.id), skillFilter),
+            ),
+          }))
+          .filter(({ items }) => items.length > 0)
+          .map(({ week, items }) => (
           <article className="mypath-week" key={week.weekIndex}>
             <header>
               <b>Week {week.weekIndex + 1}</b>
-              <span>{formatDate(week.startDate)} · {week.hours}h</span>
+              <span>
+                {saved
+                  ? weekDates.get(week.weekIndex)?.resolved
+                    ? "Done / known ✓"
+                    : `from ${formatDate(weekDates.get(week.weekIndex)?.startDate ?? week.startDate)} · ${weekDates.get(week.weekIndex)?.remainingHours ?? week.hours}h left`
+                  : `${formatDate(week.startDate)} · ${week.hours}h`}
+              </span>
             </header>
             <ul>
-              {week.items.map((item) => {
+              {items.map((item) => {
                 const label = labels.get(`${week.weekIndex}:${item.kind}:${item.id}`);
                 return item.kind === "project" ? (
                   <li key={`p-${item.id}-${week.weekIndex}`}>
@@ -662,6 +750,8 @@ function PathView({
                       partText={partLabelText(label)}
                       learningStyle={learningStyle}
                       learner={learner}
+                      state={saved ? skillState(path, skillCompletions, item.id) : "todo"}
+                      onChangeState={saved ? (state) => changeSkillState(item.id, state) : undefined}
                     />
                   </li>
                 );
@@ -670,6 +760,17 @@ function PathView({
           </article>
         ))}
       </div>
+
+      {saved && skillFilter !== "all" &&
+        !path.skillIds.some((id) => matchesSkillFilter(skillState(path, skillCompletions, id), skillFilter)) && (
+          <p className="mypath-notice" role="status">
+            Nothing here yet — {skillFilter === "known"
+              ? "use “I know this — skip” on a skill you already know."
+              : skillFilter === "done"
+                ? "mark a skill done and it will appear here."
+                : "everything on this path is done or known."}
+          </p>
+        )}
 
       {path.skipped.length > 0 && (
         <>
@@ -845,12 +946,16 @@ function SkillRow({
   partText,
   learningStyle,
   learner,
+  state = "todo",
+  onChangeState,
 }: {
   skillId: string;
   hours: number;
   partText: string;
   learningStyle: LearningStyle;
   learner: { experienceBand: ExperienceBand; ratings: Record<string, SkillRating> };
+  state?: SkillState;
+  onChangeState?: (state: SkillState) => void;
 }) {
   const [open, setOpen] = useState(false);
   const skill = skillById.get(skillId);
@@ -860,22 +965,73 @@ function SkillRow({
     rating: skill.ratingKey ? learner.ratings[skill.ratingKey] : undefined,
   };
   const resources = orderResources(skill.resources, learningStyle, context);
+  const badge = state === "done" ? " · ✓ Done" : state === "known" ? " · Known ✓" : "";
   return (
-    <div className="mypath-skill">
-      <button
-        type="button"
-        className="mypath-skill-head"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <span>
-          <b>{skill.title}{partText ? ` · ${partText}` : ""}</b>
-          <small>{phaseTitle.get(skill.phase) ?? skill.phase} · {hours}h</small>
-        </span>
-        <ChevronDown size={15} className={open ? "rotated" : ""} />
-      </button>
+    <div className={`mypath-skill ${state}`}>
+      <div className="mypath-skill-row">
+        {onChangeState && (
+          <button
+            type="button"
+            className={state === "todo" ? "today-check" : `today-check ${state}`}
+            aria-pressed={state !== "todo"}
+            aria-label={
+              state === "todo"
+                ? `Mark ${skill.title} done`
+                : `Move ${skill.title} back to my path`
+            }
+            onClick={() => onChangeState(state === "todo" ? "done" : "todo")}
+          >
+            {state === "todo" ? <span className="empty-check" /> : <Check size={14} />}
+          </button>
+        )}
+        <button
+          type="button"
+          className="mypath-skill-head"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <span>
+            <b>{skill.title}{partText ? ` · ${partText}` : ""}{badge}</b>
+            <small>{phaseTitle.get(skill.phase) ?? skill.phase} · {hours}h</small>
+          </span>
+          <ChevronDown size={15} className={open ? "rotated" : ""} />
+        </button>
+      </div>
       {open && (
         <>
+          {onChangeState && (
+            <div className="mypath-skill-actions">
+              {state === "todo" && (
+                <>
+                  <button type="button" className="mypath-chip" onClick={() => onChangeState("done")}>
+                    Mark done
+                  </button>
+                  <button type="button" className="mypath-chip" onClick={() => onChangeState("known")}>
+                    I know this — skip
+                  </button>
+                </>
+              )}
+              {state === "done" && (
+                <>
+                  <span>Done — resources stay here to revisit anytime.</span>
+                  <button type="button" className="mypath-chip" onClick={() => onChangeState("todo")}>
+                    Move back to my path
+                  </button>
+                </>
+              )}
+              {state === "known" && (
+                <>
+                  <span>Skipped — you know this. Resources stay here to revisit anytime.</span>
+                  <button type="button" className="mypath-chip" onClick={() => onChangeState("todo")}>
+                    Learn it anyway
+                  </button>
+                  <button type="button" className="mypath-chip" onClick={() => onChangeState("done")}>
+                    Mark done instead
+                  </button>
+                </>
+              )}
+            </div>
+          )}
           <p className="mypath-pickone">Pick one — options, not a checklist. All free.</p>
           <ul className="mypath-resources">
             {resources.map((resource, index) => (
@@ -887,6 +1043,7 @@ function SkillRow({
                   {index === 0 ? "Recommended · " : ""}
                   {levelLabel(resource, context) ? `${levelLabel(resource, context)} · ` : ""}
                   {resource.kind}
+                  {resource.publishedYear ? ` · ${resource.publishedYear}` : ""}
                   {speedTipFor(resource, context) ? ` · ${speedTipFor(resource, context)}` : ""}
                   {index === 0 && resource.hours ? ` · ~${resource.hours}h` : ""}
                   {resource.shared ? " · shared reference, continue where you left off" : ""} · free
