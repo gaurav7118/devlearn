@@ -1,4 +1,5 @@
 import type { GoalDefinition, ProofProject, Skill, SkillGraph } from "../types";
+import { INTERVIEW_BRIEFS } from "./interviewBriefs";
 
 /**
  * DevLearn skill graph — AI engineering domain (v1 content).
@@ -162,6 +163,12 @@ export const SKILLS: Skill[] = [
   { id: "genai-at-work-shipping", title: "Shipping GenAI at work: stakeholders, rollout, metrics", domain: "ai-engineering", phase: "career", difficulty: 2, estimatedHours: 4, prerequisites: ["evals-fundamentals", "guardrails-safety"], goalTags: ["genai-at-work"], core: true,
     resources: [{ title: "AI Engineering with Chip Huyen (The Pragmatic Engineer)", url: "https://www.youtube.com/watch?v=98o_L3jlixw", kind: "video", free: true, hours: 1, level: "core", publishedYear: 2025, lastChecked: "2026-12" }, { title: "Chip Huyen article", url: "https://huyenchip.com/2023/04/11/llm-engineering.html", shared: true, kind: "article", free: true, hours: 2 }, { title: "Eugene Yan — LLM Patterns", url: "https://eugeneyan.com/writing/llm-patterns/", shared: true, kind: "article", free: true, hours: 2 }] },
 ];
+
+// Descriptive interview prep briefs attach to their skills (goal-gated in UI).
+for (const skill of SKILLS) {
+  const brief = INTERVIEW_BRIEFS[skill.id];
+  if (brief) skill.interviewBrief = brief;
+}
 
 export const PROJECTS: ProofProject[] = [
   { id: "proj-ml-model", title: "Trained Model", domain: "ai-engineering", afterPhase: "ml-foundations", estimatedHours: 12, goalTags: ["ai-engineer-job"], core: false, scope: "Train/fine-tune end-to-end (classical ML, small NN, or LoRA), data card, metrics vs baseline, hosted demo.", brief: {"whatToBuild": "Train one model end to end on a real dataset and prove it beats a simple baseline. The point is the full loop: data, training, honest metrics, and a demo someone else can try.", "exampleIdeas": ["Predict house prices / rent in your city from public listings data", "Classify support tickets or product reviews by category", "Forecast daily sales or electricity use for a small shop"], "mustHaves": ["Dataset documented: source, size, known biases (data card in README)", "Train/test split with no leakage; baseline model reported", "Metrics vs baseline in a table, with failure examples", "Hosted demo or notebook that runs top to bottom", "README: how to run, results, limitations"], "stretchGoals": ["Hyperparameter tuning with cross-validation", "Error analysis by subgroup (e.g. city, category)", "Export model behind a small API"], "techHints": ["scikit-learn or PyTorch from the ML phase", "pandas for data work", "Gradio/Hugging Face Spaces for the demo"], "definitionOfDone": ["A stranger can clone the repo and reproduce your headline metric", "You can explain why your model beats the baseline — and where it fails"]} },

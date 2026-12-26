@@ -4,7 +4,7 @@ import {
   FolderKanban, RefreshCw, Route, Sparkles,
 } from "lucide-react";
 import { SKILL_GRAPH } from "../data/skillGraph";
-import { replanPath, type GeneratedPath } from "../lib/pathEngine";
+import { interviewCountdownWeeks, replanPath, type GeneratedPath } from "../lib/pathEngine";
 import {
   loadProjectCompletions,
   loadSavedPath,
@@ -182,6 +182,13 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
         </button>
       </div>
 
+      {profile.interview && path.goalId === "ai-interview-prep" && !progress.allDone && (
+        <p className="today-pace" role="status">
+          Interview countdown: ~{interviewCountdownWeeks(profile, today) ?? profile.interview.weeksUntilInterview}{" "}
+          weeks to your {profile.interview.targetRole.replace(/-/g, " ")} interviews (
+          {profile.interview.companyType.replace(/-/g, " ")}).
+        </p>
+      )}
       <div className="today-progress" aria-label="Path progress">
         <div className="progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent} aria-label={`${progress.percent}% of path complete`}>
           <span style={{ width: `${progress.percent}%` }} />
