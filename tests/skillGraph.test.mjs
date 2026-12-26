@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { VOLATILE_SKILLS } from "../scripts/resource-freshness.config.mjs";
 
 const require = createRequire(import.meta.url);
 const { SKILL_GRAPH, SKILLS, PROJECTS, GOAL_DEFINITIONS, GRAPH_VERSION } =
@@ -119,21 +120,8 @@ test("resource freshness: videos carry year + last-checked, volatile topics stay
   // trust, so every video on these skills must be from 2024 or later.
   // Evergreen topics (Git, HTTP, SQL, maths, regex, CS fundamentals) are
   // deliberately absent — older is fine there if still accurate/best.
-  const VOLATILE_SKILLS = new Set([
-    "hf-ecosystem", "llm-landscape", "llm-apis", "llm-apis-typescript",
-    "prompt-design", "structured-outputs", "streaming-ux",
-    "context-engineering", "multimodal-basics", "open-models-local",
-    "llm-app-frameworks", "rapid-prototyping", "embeddings",
-    "vector-databases", "document-ingestion", "retrieval-quality",
-    "rag-evaluation", "advanced-rag", "tool-use-agents",
-    "agent-frameworks", "agent-memory-planning", "multi-agent",
-    "mcp-tools", "agent-evaluation", "computer-use-code-agents",
-    "evals-fundamentals", "guardrails-safety", "cost-latency",
-    "observability", "cloud-basics", "fine-tuning-basics",
-    "inference-serving", "ai-system-design", "portfolio-projects",
-    "ml-llm-interview", "system-design-interview", "job-search-india",
-    "genai-at-work-shipping",
-  ]);
+  // VOLATILE_SKILLS: shared with the monthly checker via
+  // scripts/resource-freshness.config.mjs (single source of truth).
   for (const skill of SKILLS) {
     for (const resource of skill.resources) {
       if (resource.kind !== "video") continue;
