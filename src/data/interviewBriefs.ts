@@ -439,6 +439,7 @@ export const INTERVIEW_BRIEFS: Record<string, InterviewBrief> = {
     practiceChecklist: [
       "Write a 90-second and a 5-minute version of your project story; practise both out loud.",
       "Add to the README: architecture diagram, eval results table, cost/latency numbers, known limitations.",
+      "Flagship-repo artefacts worth having before a deep-dive: architecture diagram, ADRs, API contracts, database schema, evaluation dataset, security tests, performance report, CI/CD and a deployment runbook — a clean monorepo split (web / api / shared types / llm-client / prompts / rag) makes each one easy to show.",
       "Prepare three failure stories: bug, wrong approach, and a metric that surprised you — each with what changed.",
       "Have a stranger clone and run your repo from the README alone; fix every place they get stuck.",
     ],
@@ -482,6 +483,7 @@ export const INTERVIEW_BRIEFS: Record<string, InterviewBrief> = {
     ],
     practiceChecklist: [
       "Solve 2 problems per pattern (about 16 total) timed at 30 minutes, speaking your reasoning out loud.",
+      "Classic set to draw from: Two Sum, Group Anagrams, Longest Substring Without Repeating Characters, Valid Parentheses, Binary Search in Rotated Sorted Array, Merge Two Sorted Lists, Lowest Common Ancestor of a BST, Number of Islands, Course Schedule, Climbing Stairs — patterns over counts, one or two a week.",
       "Redo every problem you failed 3 days later from a blank editor; track patterns, not problem counts.",
       "Practise the first 3 minutes separately: clarify, brute force, pattern name — before touching the keyboard.",
       "Do two full 45-minute mocks with a peer or recording, including testing and complexity at the end.",
@@ -544,6 +546,8 @@ export const INTERVIEW_BRIEFS: Record<string, InterviewBrief> = {
       "Design a news feed for 5 million daily users; where does fan-out happen?",
       "Design a file-upload service for 2 GB videos with resumable uploads.",
       "Design a job scheduler that runs user tasks reliably exactly once-ish. What does 'exactly once' really cost?",
+      "Monolith or microservices for an AI product at your stage? What signal would make you split, and what does idempotency buy you when you do?",
+      "Your LLM feature starts returning wrong answers in production. Lead the incident: detection, mitigation, root cause, and what you change so it cannot recur silently.",
     ],
     answerFramework: [
       "Spend the first 5 minutes on functional + non-functional requirements and scale numbers; write assumptions where the interviewer can see them.",
