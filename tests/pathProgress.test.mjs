@@ -5,13 +5,15 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const {
   activityDates,
+  matchesSkillFilter,
+  skillState,
   pathProgress,
   scheduleStatus,
   todayFocus,
   weekStartOf,
   weeklyStreak,
 } = require("../node_modules/.cache/devlearn-tests/lib/pathProgress.js");
-const { parseSkillCompletions, toggleSkillCompletion } =
+const { parseSkillCompletions, setSkillState, skillStateOf, toggleSkillCompletion } =
   require("../node_modules/.cache/devlearn-tests/lib/learnerPathStorage.js");
 
 const skill = (id, phase, hours, resources = []) => ({
@@ -198,4 +200,65 @@ test("behind-schedule needs >1 week shortfall after week 2, never in week 1", ()
     "2026-12-23",
   );
   assert.equal(scheduleStatus(path, onTrack, "2026-12-23").behind, false);
+});
+
+const known = (id, at) => ({ [id]: { skillId: id, completedAt: at, state: "known" } });
+
+test("skill states: todo/done/known transitions, undo, back-compat parsing", () => {
+  // Records written before the state field existed parse as done.
+  const legacy = parseSkillCompletions(JSON.stringify({ a: { completedAt: "2026-12-08T10:00:00.000Z" } }));
+  assert.equal(skillStateOf(legacy, "a"), "done");
+  assert.equal(skillStateOf(legacy, "b"), "todo");
+  // Invalid state values are rejected, not guessed.
+  assert.deepEqual(
+    parseSkillCompletions(JSON.stringify({ a: { completedAt: "2026-12-08T10:00:00.000Z", state: "skipped" } })),
+    {},
+  );
+  const skipped = setSkillState({}, "a", "known", "2026-12-09T10:00:00.000Z");
+  assert.equal(skillStateOf(skipped, "a"), "known");
+  const learned = setSkillState(skipped, "a", "done", "2026-12-10T10:00:00.000Z");
+  assert.equal(skillStateOf(learned, "a"), "done");
+  const back = setSkillState(learned, "a", "todo", "2026-12-11T10:00:00.000Z");
+  assert.deepEqual(back, {}); // learn it anyway / undo removes the record
+  assert.equal(skillStateOf(skipped, "a"), "known"); // pure: original untouched
+});
+
+test("known counts toward progress and hours, distinguished from done", () => {
+  const progress = pathProgress(
+    path,
+    { ...done("a", "2026-12-08T10:00:00.000Z"), ...known("b", "2026-12-09T10:00:00.000Z") },
+    {},
+    graph,
+    "2026-12-16",
+  );
+  assert.equal(progress.skillsDone, 1);
+  assert.equal(progress.skillsKnown, 1);
+  assert.equal(progress.percent, 40); // (1 done + 1 known) / 5 items
+  assert.equal(progress.hoursDone, 7); // a 3h + b 4h
+  assert.equal(progress.currentPhaseId, "build"); // focus moved past known b
+});
+
+test("today focus excludes known skills and moves to the next", () => {
+  const focus = todayFocus(path, known("a", "2026-12-08T10:00:00.000Z"), {}, graph, profile);
+  assert.deepEqual(focus.items.map((item) => item.skill.id), ["b", "c"]);
+});
+
+test("known does not feed the streak; done does", () => {
+  assert.deepEqual(activityDates(known("a", "2026-12-08T10:00:00.000Z"), {}), []);
+  assert.deepEqual(
+    activityDates(done("a", "2026-12-08T10:00:00.000Z"), {}),
+    ["2026-12-08T10:00:00.000Z"],
+  );
+});
+
+test("skill filter matches states for revisit views", () => {
+  assert.equal(matchesSkillFilter("known", "known"), true);
+  assert.equal(matchesSkillFilter("known", "remaining"), false);
+  assert.equal(matchesSkillFilter("todo", "remaining"), true);
+  assert.equal(matchesSkillFilter("done", "all"), true);
+  assert.equal(skillState(path, known("a", "2026-12-08T10:00:00.000Z"), "a"), "known");
+  // Pinned by a re-plan with no record = legacy done; known record wins.
+  const replanned = { ...path, completedSkillIds: ["a", "b"] };
+  assert.equal(skillState(replanned, {}, "a"), "done");
+  assert.equal(skillState(replanned, known("b", "2026-12-08T10:00:00.000Z"), "b"), "known");
 });

@@ -1,6 +1,7 @@
 import type { LearnerProfile, Skill, SkillGraph, SkillResource } from "../types";
 import type { GeneratedPath } from "./pathEngine";
-import type { ProjectCompletions, SkillCompletions } from "./learnerPathStorage";
+import type { ProjectCompletions, SkillCompletions, SkillState } from "./learnerPathStorage";
+import { skillStateOf } from "./learnerPathStorage";
 import { levelLabel, orderResources, speedTipFor } from "./pathPresentation";
 
 /**
@@ -55,19 +56,28 @@ export const weeklyStreak = (activityDates: string[], today: string): number => 
   return streak;
 };
 
-/** All completion timestamps (skills + projects) for streak/activity. */
+/**
+ * Completion timestamps for streak/activity. "Known" (skipped) skills
+ * count toward progress but NOT the streak — the streak stays a record
+ * of actual learning weeks, so skipping basics cannot inflate it.
+ */
 export const activityDates = (
   skillCompletions: SkillCompletions,
   projectCompletions: ProjectCompletions,
 ): string[] => [
-  ...Object.values(skillCompletions).map((item) => item.completedAt),
+  ...Object.values(skillCompletions)
+    .filter((item) => item.state !== "known")
+    .map((item) => item.completedAt),
   ...Object.values(projectCompletions)
     .map((item) => item.completedAt)
     .filter((value) => value !== ""),
 ];
 
 export type PathProgress = {
+  /** Completed through learning. */
   skillsDone: number;
+  /** Skipped because already known; counts toward progress/hours. */
+  skillsKnown: number;
   skillsTotal: number;
   projectsDone: number;
   projectsTotal: number;
@@ -93,11 +103,38 @@ const skillHoursInPath = (path: GeneratedPath): Map<string, number> => {
   return hours;
 };
 
-export const isSkillDone = (
+/**
+ * Three-state skill status. A record decides done vs known; a skill
+ * pinned by a re-plan with no record is legacy "done". Known skills
+ * stay in the plan view with resources accessible — skipping never
+ * deletes anything, it just moves the focus forward.
+ */
+export const skillState = (
   path: GeneratedPath,
   skillCompletions: SkillCompletions,
   skillId: string,
-): boolean => Boolean(skillCompletions[skillId]) || path.completedSkillIds.includes(skillId);
+): SkillState => {
+  const state = skillStateOf(skillCompletions, skillId);
+  if (state !== "todo") return state;
+  return path.completedSkillIds.includes(skillId) ? "done" : "todo";
+};
+
+/** Done or known — either way the skill no longer needs scheduling. */
+export const isSkillResolved = (
+  path: GeneratedPath,
+  skillCompletions: SkillCompletions,
+  skillId: string,
+): boolean => skillState(path, skillCompletions, skillId) !== "todo";
+
+/** @deprecated Use isSkillResolved; kept for existing callers. */
+export const isSkillDone = isSkillResolved;
+
+export type SkillFilter = "all" | "remaining" | "done" | "known";
+
+export const matchesSkillFilter = (state: SkillState, filter: SkillFilter): boolean =>
+  filter === "all" ||
+  (filter === "remaining" && state === "todo") ||
+  filter === state;
 
 export const isProjectDone = (
   path: GeneratedPath,
@@ -116,12 +153,13 @@ export const pathProgress = (
 ): PathProgress => {
   const skillIds = [...new Set([...path.completedSkillIds, ...path.skillIds])];
   const projectIds = [...new Set([...path.completedProjectIds, ...path.projectIds])];
-  const skillsDone = skillIds.filter((id) => isSkillDone(path, skillCompletions, id)).length;
+  const skillsDone = skillIds.filter((id) => skillState(path, skillCompletions, id) === "done").length;
+  const skillsKnown = skillIds.filter((id) => skillState(path, skillCompletions, id) === "known").length;
   const projectsDone = projectIds.filter((id) =>
     isProjectDone(path, projectCompletions, id),
   ).length;
   const total = skillIds.length + projectIds.length;
-  const done = skillsDone + projectsDone;
+  const done = skillsDone + skillsKnown + projectsDone;
 
   const inPathHours = skillHoursInPath(path);
   const skillById = new Map(graph.skills.map((skill) => [skill.id, skill]));
@@ -158,6 +196,7 @@ export const pathProgress = (
 
   return {
     skillsDone,
+    skillsKnown,
     skillsTotal: skillIds.length,
     projectsDone,
     projectsTotal: projectIds.length,

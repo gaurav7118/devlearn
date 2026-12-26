@@ -380,10 +380,18 @@ export const parseProjectCompletions = (raw: string | null): ProjectCompletions 
 
 // --- Skill completion (local only; Supabase sync is Phase 2c) ---
 
+export type SkillState = "todo" | "done" | "known";
+
 export type SkillCompletion = {
   skillId: string;
-  /** ISO timestamp when marked complete. */
+  /** ISO timestamp when marked done/known. */
   completedAt: string;
+  /**
+   * "done" = completed through learning; "known" = skipped because the
+   * learner already knows it. Absent in records written before this
+   * field existed — those are "done" (backward compatible).
+   */
+  state?: "done" | "known";
 };
 
 export type SkillCompletions = Record<string, SkillCompletion>;
@@ -401,9 +409,41 @@ export const parseSkillCompletions = (raw: string | null): SkillCompletions => {
   for (const [skillId, value] of Object.entries(data)) {
     if (!isRecord(value)) continue;
     if (typeof value.completedAt !== "string" || value.completedAt === "") continue;
-    completions[skillId] = { skillId, completedAt: value.completedAt };
+    if (value.state !== undefined && value.state !== "done" && value.state !== "known") continue;
+    completions[skillId] = {
+      skillId,
+      completedAt: value.completedAt,
+      state: value.state === "known" ? "known" : "done",
+    };
   }
   return completions;
+};
+
+/** State of one skill from its record; no record = still to do. */
+export const skillStateOf = (
+  completions: SkillCompletions,
+  skillId: string,
+): SkillState => {
+  const record = completions[skillId];
+  if (!record) return "todo";
+  return record.state === "known" ? "known" : "done";
+};
+
+/**
+ * Move one skill between todo / done / known. Pure: returns a new
+ * record. "todo" removes the record (undo / learn it anyway), so a
+ * known skill can always come back onto the path.
+ */
+export const setSkillState = (
+  completions: SkillCompletions,
+  skillId: string,
+  state: SkillState,
+  now: string,
+): SkillCompletions => {
+  const next = { ...completions };
+  if (state === "todo") delete next[skillId];
+  else next[skillId] = { skillId, completedAt: now, state };
+  return next;
 };
 
 /** Toggle one skill's completion. Pure: returns a new record. */
@@ -411,12 +451,8 @@ export const toggleSkillCompletion = (
   completions: SkillCompletions,
   skillId: string,
   now: string,
-): SkillCompletions => {
-  const next = { ...completions };
-  if (next[skillId]) delete next[skillId];
-  else next[skillId] = { skillId, completedAt: now };
-  return next;
-};
+): SkillCompletions =>
+  setSkillState(completions, skillId, completions[skillId] ? "todo" : "done", now);
 
 // --- localStorage wrappers (guarded; storage may be unavailable) ---
 

@@ -12,7 +12,7 @@ import {
   loadSkillCompletions,
   saveProfileAndPath,
   saveSkillCompletions,
-  toggleSkillCompletion,
+  setSkillState,
   type ProjectCompletions,
   type SkillCompletions,
 } from "../lib/learnerPathStorage";
@@ -85,10 +85,13 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
   const { progress, focus, schedule, streak } = derived;
   const focusProject = focus.projectId ? projectById.get(focus.projectId) : undefined;
 
-  const toggleSkill = (skillId: string) => {
-    const next = toggleSkillCompletion(skillCompletions, skillId, new Date().toISOString());
+  const markSkill = (skillId: string, state: "done" | "known") => {
+    const next = setSkillState(skillCompletions, skillId, state, new Date().toISOString());
     setSkillCompletions(next);
     saveSkillCompletions(next);
+    if (state === "known") {
+      setNotice("Marked as known — progress updated. It stays in My Path if you want to revisit it.");
+    }
   };
 
   const previewReplan = () => {
@@ -112,7 +115,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
     setProfile(nextProfile);
     setPath(replanPreview);
     setReplanPreview(null);
-    setNotice("Plan reshuffled from today. Everything you finished stays finished.");
+    setNotice("Plan reshuffled from today. Everything finished or known stays pinned.");
   };
 
   return (
@@ -141,7 +144,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
         <b>{progress.percent}%</b>
       </div>
       <div className="today-stats">
-        <span><Check size={13} /> {progress.skillsDone}/{progress.skillsTotal} skills</span>
+        <span><Check size={13} /> {progress.skillsDone} done{progress.skillsKnown > 0 ? ` · ${progress.skillsKnown} known` : ""} / {progress.skillsTotal} skills</span>
         <span><FolderKanban size={13} /> {progress.projectsDone}/{progress.projectsTotal} projects</span>
         <span><Clock3 size={13} /> {progress.hoursDone}h of {progress.hoursTotal}h</span>
         <span>
@@ -171,8 +174,8 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                 <button
                   type="button"
                   className="today-check"
-                  aria-label={`Mark ${item.skill.title} complete`}
-                  onClick={() => toggleSkill(item.skill.id)}
+                  aria-label={`Mark ${item.skill.title} done`}
+                  onClick={() => markSkill(item.skill.id, "done")}
                 >
                   <span className="empty-check" />
                 </button>
@@ -191,6 +194,13 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                       </span>
                     </a>
                   )}
+                  <button
+                    type="button"
+                    className="today-know"
+                    onClick={() => markSkill(item.skill.id, "known")}
+                  >
+                    I know this — skip
+                  </button>
                 </div>
               </li>
             ))}
@@ -217,7 +227,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
             Life happens — you are about {schedule.weeksBehind}{" "}
             {schedule.weeksBehind === 1 ? "week" : "weeks"} behind the original dates,
             and that is fine. Want the remaining plan reshuffled from today at{" "}
-            {path.weeklyHours} hrs/week? Finished work stays finished.
+            {path.weeklyHours} hrs/week? Finished and known work stays pinned.
           </p>
           <button type="button" className="mypath-secondary" onClick={previewReplan}>
             Preview re-plan
@@ -235,8 +245,8 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
               {formatDate(replanPreview.estimatedEndDate)} (was ~
               {formatDate(path.estimatedEndDate)}). {replanPreview.skillIds.length} skills
               and {replanPreview.projectIds.length} projects remain;{" "}
-              {replanPreview.completedSkillIds.length} finished skill
-              {replanPreview.completedSkillIds.length === 1 ? "" : "s"} pinned as done.
+              {replanPreview.completedSkillIds.length} finished/known skill
+              {replanPreview.completedSkillIds.length === 1 ? "" : "s"} pinned.
             </p>
             <div className="mypath-actions">
               <button type="button" className="mypath-primary" onClick={applyReplan}>
