@@ -82,6 +82,8 @@ export type SkillResource = {
   free: boolean;
   hours?: number;
   level?: ResourceLevel;
+  /** Spoken language when not English-default, e.g. "Hindi" / "Hinglish". Shown in UI meta. */
+  language?: string;
   /** Year published (videos/courses). Shown in UI meta; freshness-tested. */
   publishedYear?: number;
   /** "YYYY-MM" when curation last verified this resource is current. */
