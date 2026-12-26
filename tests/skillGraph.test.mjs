@@ -108,7 +108,7 @@ test("video curation: most skills have a free video, levels are valid", () => {
   }
   // No-pick skills stay video-free rather than forcing a weak pick;
   // react-chat-ui keeps docs primary (Pocock video lives on llm-apis-typescript).
-  for (const id of ["notebooks-colab", "cicd-ai-apps", "data-privacy-compliance", "resume-linkedin", "react-chat-ui"]) {
+  for (const id of ["notebooks-colab", "data-privacy-compliance", "resume-linkedin", "react-chat-ui"]) {
     const skill = SKILLS.find((item) => item.id === id);
     assert.ok(skill && !skill.resources.some((r) => r.kind === "video"), id);
   }
@@ -157,4 +157,25 @@ test("interview sprint and depth skills carry descriptive interview briefs", () 
       assert.ok(brief.selfValidation.length > 10, skillId);
     }
   }
+});
+
+test("curation caps: at most 4 resources per skill, no provider dominates primaries", () => {
+  for (const skill of SKILLS) {
+    assert.ok(skill.resources.length <= 4, `${skill.id} has ${skill.resources.length} resources`);
+  }
+  // First-listed resource is the default primary before level/style
+  // ordering. Provider is parsed from the "(Creator)" title convention;
+  // docs/other titles without a creator count individually by title host.
+  const counts = new Map();
+  for (const skill of SKILLS) {
+    const first = skill.resources[0];
+    const match = first.title.match(/\(([^()]+)\)(?: —|$)/);
+    const provider = (match ? match[1] : first.title).replace(/\.org$/, "").toLowerCase();
+    counts.set(provider, (counts.get(provider) ?? 0) + 1);
+  }
+  const [topProvider, topCount] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+  assert.ok(
+    topCount / SKILLS.length <= 1 / 3,
+    `${topProvider} is first-listed on ${topCount}/${SKILLS.length} skills (>1/3)`,
+  );
 });

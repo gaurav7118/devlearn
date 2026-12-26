@@ -1385,6 +1385,7 @@ function SkillRow({
                   {levelLabel(resource, context) ? `${levelLabel(resource, context)} · ` : ""}
                   {resource.kind}
                   {resource.publishedYear ? ` · ${resource.publishedYear}` : ""}
+                                  {resource.language ? ` · ${resource.language}` : ""}
                   {speedTipFor(resource, context) ? ` · ${speedTipFor(resource, context)}` : ""}
                   {index === 0 && resource.hours ? ` · ~${resource.hours}h` : ""}
                   {resource.shared ? " · shared reference, continue where you left off" : ""} · free
