@@ -31,7 +31,14 @@ import {
   type ProjectCompletions,
   type RatingKey,
 } from "../lib/learnerPathStorage";
-import { orderResources, partLabelText, partLabels } from "../lib/pathPresentation";
+import {
+  levelLabel,
+  orderResources,
+  partLabelText,
+  partLabels,
+  speedTipFor,
+  type LearnerContext,
+} from "../lib/pathPresentation";
 import type { CurrentRole, ExperienceBand, LearnerProfile, LearningStyle, SkillRating } from "../types";
 
 type Props = {
@@ -176,6 +183,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
     return (
       <PathView
         learningStyle={savedProfile.learningStyle}
+        learner={{ experienceBand: savedProfile.experienceBand, ratings: savedProfile.ratings }}
         path={savedPath}
         heading="Your custom path"
         saved
@@ -192,6 +200,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
     return (
       <PathView
         learningStyle={preview.profile.learningStyle}
+        learner={{ experienceBand: preview.profile.experienceBand, ratings: preview.profile.ratings }}
         path={preview.path}
         heading="Your path is ready"
         notice={notice}
@@ -507,6 +516,7 @@ function PathView({
   path,
   heading,
   learningStyle,
+  learner,
   saved = false,
   notice,
   signedIn,
@@ -519,6 +529,7 @@ function PathView({
   path: GeneratedPath;
   heading: string;
   learningStyle: LearningStyle;
+  learner: { experienceBand: ExperienceBand; ratings: Record<string, SkillRating> };
   saved?: boolean;
   notice: string;
   signedIn: boolean;
@@ -650,6 +661,7 @@ function PathView({
                       hours={item.hours}
                       partText={partLabelText(label)}
                       learningStyle={learningStyle}
+                      learner={learner}
                     />
                   </li>
                 );
@@ -832,16 +844,22 @@ function SkillRow({
   hours,
   partText,
   learningStyle,
+  learner,
 }: {
   skillId: string;
   hours: number;
   partText: string;
   learningStyle: LearningStyle;
+  learner: { experienceBand: ExperienceBand; ratings: Record<string, SkillRating> };
 }) {
   const [open, setOpen] = useState(false);
   const skill = skillById.get(skillId);
   if (!skill) return <span>{skillId}</span>;
-  const resources = orderResources(skill.resources, learningStyle);
+  const context: LearnerContext = {
+    experienceBand: learner.experienceBand,
+    rating: skill.ratingKey ? learner.ratings[skill.ratingKey] : undefined,
+  };
+  const resources = orderResources(skill.resources, learningStyle, context);
   return (
     <div className="mypath-skill">
       <button
@@ -867,7 +885,9 @@ function SkillRow({
                 </a>
                 <span>
                   {index === 0 ? "Recommended · " : ""}
+                  {levelLabel(resource, context) ? `${levelLabel(resource, context)} · ` : ""}
                   {resource.kind}
+                  {speedTipFor(resource, context) ? ` · ${speedTipFor(resource, context)}` : ""}
                   {index === 0 && resource.hours ? ` · ~${resource.hours}h` : ""}
                   {resource.shared ? " · shared reference, continue where you left off" : ""} · free
                 </span>
