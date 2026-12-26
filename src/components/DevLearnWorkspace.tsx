@@ -10,6 +10,8 @@ import ProjectsPage from "../pages/ProjectsPage";
 import InterviewPage from "../pages/InterviewPage";
 import ReviewPage from "../pages/ReviewPage";
 import SettingsPage from "../pages/SettingsPage";
+import MyPathPage from "../pages/MyPathPage";
+import { loadSavedPath, loadSavedProfile } from "../lib/learnerPathStorage";
 import WorkspaceNavigation from "../components/WorkspaceNavigation";
 import WorkspaceModal from "../components/WorkspaceModal";
 import { useWorkspaceNavigation } from "../hooks/useWorkspaceNavigation";
@@ -20,9 +22,9 @@ import { useLearningProgress } from "../hooks/useLearningProgress";
 import { useDailyQuote } from "../hooks/useDailyQuote";
 import { createBackupPayload, createNote, createProject, parseBackupPayload } from "../lib/workspaceActions";
 import { signInWithGoogle as runGoogleSignIn, signOut as runSignOut } from "../lib/authActions";
-import { ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, ChevronLeft, CircleHelp, Cloud, Code2, Download, ExternalLink, FileText, FolderKanban, Github, GraduationCap, Home, LayoutDashboard, Lightbulb, LogOut, Menu, Moon, Plus, Search, Settings, Sun, Target, Trash2, X } from "lucide-react";
+import { ArrowUpRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, ChevronLeft, CircleHelp, Cloud, Code2, Download, ExternalLink, FileText, FolderKanban, Github, GraduationCap, Home, LayoutDashboard, Lightbulb, LogOut, Menu, Moon, Plus, Search, Settings, Sun, Route, Target, Trash2, X } from "lucide-react";
 
-const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"roadmap",label:"Roadmap",icon:GraduationCap},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban},{id:"resources",label:"Resources",icon:FileText},{id:"interview",label:"Interview prep",icon:BrainCircuit},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
+const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"mypath",label:"My Path",icon:Route},{id:"roadmap",label:"Roadmap",icon:GraduationCap},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban},{id:"resources",label:"Resources",icon:FileText},{id:"interview",label:"Interview prep",icon:BrainCircuit},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
 export default function DevLearnWorkspace() {
   const [theme,setTheme]=useState<"dark"|"light">(()=>{try{return localStorage.getItem("devlearn-theme")==="light"?"light":"dark";}catch{return "dark";}});
   useEffect(()=>{try{localStorage.setItem("devlearn-theme",theme);}catch{}},[theme]);
@@ -41,6 +43,7 @@ export default function DevLearnWorkspace() {
     toggleTask, setProjectStatus,
   } = useLearningProgress();
   const [activeWeek,setActiveWeek]=useState(1);
+  const [hasCustomPath,setHasCustomPath]=useState(()=>Boolean(loadSavedProfile()&&loadSavedPath()));
   const [search,setSearch]=useState("");
   const [modal,setModal]=useState<"note"|"project"|null>(null);
   const [noteTitle,setNoteTitle]=useState("");
@@ -82,7 +85,8 @@ export default function DevLearnWorkspace() {
     <WorkspaceNavigation page={page} goal={goal} mobileMoreOpen={mobileMoreOpen} setMobileMoreOpen={setMobileMoreOpen} onNavigate={goToPage} />
     <main className="main"><header className="topbar"><div className="crumb">{page!=="overview"&&<button className="back-to-home" onClick={()=>goToPage("overview")} aria-label="Back to overview"><ChevronLeft size={17}/><span>Back</span></button>}<span className="crumb-context">Workspace <i>/</i> {pageTitle}</span></div><div className="top-actions"><button className="theme-toggle" onClick={()=>setTheme(current=>current==="dark"?"light":"dark")} aria-label={theme==="dark"?"Switch to light theme":"Switch to dark theme"} title={theme==="dark"?"Switch to light theme":"Switch to dark theme"}>{theme==="dark"?<Sun size={16}/>:<Moon size={16}/>}<span>{theme==="dark"?"Light":"Dark"}</span></button><div className="week-pill"><span className="live-dot"/> Unified 24-week plan</div><span className={"sync-pill "+syncStatus} title={syncMessage}><Cloud size={14}/>{syncStatus==="local"?"Local only":syncStatus==="syncing"?"Syncing…":syncStatus==="synced"?"Synced":syncStatus==="offline"?"Offline":"Sync issue"}</span>{authLoading?null:session?<button className="auth-action" onClick={signOut} title={session.user.email||"Sign out"}><LogOut size={15}/><span>Sign out</span></button>:<button className="auth-action" onClick={signInWithGoogle}><Cloud size={15}/><span>Sign in to sync</span></button>}<button className="icon-btn" title="Export backup" onClick={exportData}><Download size={17}/></button><div className="avatar small">G</div></div></header>
       <div className="content">
-      {page==="overview"&&<DashboardPage dailyQuote={dailyQuote} refreshQuote={()=>refreshQuote(true)} progress={progress} completed={completed} allTasks={allTasks} goal={goal} projects={projects} completedWeeks={completedWeeks} weeksBehind={weeksBehind} goalPlan={goalPlan} projectedDate={projectedDate} formatDate={formatDate} curriculumPhases={curriculumPhases} weeks={weeks} nextTasks={nextTasks} setActiveWeek={setActiveWeek} setPage={setPage} />}
+      {page==="overview"&&<DashboardPage dailyQuote={dailyQuote} refreshQuote={()=>refreshQuote(true)} progress={progress} completed={completed} allTasks={allTasks} goal={goal} projects={projects} completedWeeks={completedWeeks} weeksBehind={weeksBehind} goalPlan={goalPlan} projectedDate={projectedDate} formatDate={formatDate} curriculumPhases={curriculumPhases} weeks={weeks} nextTasks={nextTasks} setActiveWeek={setActiveWeek} setPage={setPage} hasCustomPath={hasCustomPath} />}
+      {page==="mypath"&&<MyPathPage signedIn={Boolean(session)} onSignIn={signInWithGoogle} onPathSaved={()=>setHasCustomPath(true)} />}
       {page==="roadmap"&&<RoadmapPage weeks={weeks} activeWeek={activeWeek} setActiveWeek={setActiveWeek} toggleTask={toggleTask} goToWeek={goToWeek} />}
       {page==="knowledge"&&<KnowledgePage notes={notes} filteredNotes={filteredNotes} search={search} setSearch={setSearch} onDeleteNote={deleteNote} onAddNote={()=>setModal("note")} />}
       {page==="projects"&&<ProjectsPage projects={projects} onDeleteProject={deleteProject} setProjectStatus={setProjectStatus} onAddProject={()=>setModal("project")} />}

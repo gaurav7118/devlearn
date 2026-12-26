@@ -2,11 +2,12 @@ import type { Dispatch, SetStateAction } from "react";
 import {
   BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, Code2,
   ExternalLink, FileText, FolderKanban, Github, GraduationCap, Home,
-  LayoutDashboard, Menu, Settings, Target, X,
+  LayoutDashboard, Menu, Route, Settings, Target, X,
 } from "lucide-react";
 
 const navigation = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "mypath", label: "My Path", icon: Route },
   { id: "roadmap", label: "Roadmap", icon: GraduationCap },
   { id: "knowledge", label: "Knowledge base", icon: BookOpen },
   { id: "projects", label: "Projects", icon: FolderKanban },
@@ -18,6 +19,7 @@ const navigation = [
 
 const primaryNavigation = [
   { id: "overview", label: "Home", icon: Home },
+  { id: "mypath", label: "My Path", icon: Route },
   { id: "roadmap", label: "Roadmap", icon: GraduationCap },
   { id: "projects", label: "Projects", icon: FolderKanban },
 ] as const;
