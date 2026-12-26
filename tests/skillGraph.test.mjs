@@ -112,3 +112,43 @@ test("video curation: most skills have a free video, levels are valid", () => {
     assert.ok(skill && !skill.resources.some((r) => r.kind === "video"), id);
   }
 });
+
+test("resource freshness: videos carry year + last-checked, volatile topics stay current", () => {
+  // Fast-moving topics (LLM APIs, agents, frameworks, tools, cloud, job
+  // market): a stale video here teaches dead APIs/UIs and loses learner
+  // trust, so every video on these skills must be from 2024 or later.
+  // Evergreen topics (Git, HTTP, SQL, maths, regex, CS fundamentals) are
+  // deliberately absent — older is fine there if still accurate/best.
+  const VOLATILE_SKILLS = new Set([
+    "hf-ecosystem", "llm-landscape", "llm-apis", "llm-apis-typescript",
+    "prompt-design", "structured-outputs", "streaming-ux",
+    "context-engineering", "multimodal-basics", "open-models-local",
+    "llm-app-frameworks", "rapid-prototyping", "embeddings",
+    "vector-databases", "document-ingestion", "retrieval-quality",
+    "rag-evaluation", "advanced-rag", "tool-use-agents",
+    "agent-frameworks", "agent-memory-planning", "multi-agent",
+    "mcp-tools", "agent-evaluation", "computer-use-code-agents",
+    "evals-fundamentals", "guardrails-safety", "cost-latency",
+    "observability", "cloud-basics", "fine-tuning-basics",
+    "inference-serving", "ai-system-design", "portfolio-projects",
+    "ml-llm-interview", "system-design-interview", "job-search-india",
+    "genai-at-work-shipping",
+  ]);
+  for (const skill of SKILLS) {
+    for (const resource of skill.resources) {
+      if (resource.kind !== "video") continue;
+      assert.match(resource.lastChecked ?? "", /^\d{4}-\d{2}$/,
+        `${skill.id}: ${resource.title} needs lastChecked`);
+      // Ongoing channel hubs have no single publish year; everything else does.
+      const isOngoingHub = resource.url.includes("youtube.com/@");
+      if (!isOngoingHub) {
+        assert.ok(Number.isInteger(resource.publishedYear),
+          `${skill.id}: ${resource.title} needs publishedYear`);
+      }
+      if (VOLATILE_SKILLS.has(skill.id)) {
+        assert.ok(resource.publishedYear >= 2024,
+          `${skill.id}: ${resource.title} (${resource.publishedYear}) is stale for a fast-moving topic`);
+      }
+    }
+  }
+});

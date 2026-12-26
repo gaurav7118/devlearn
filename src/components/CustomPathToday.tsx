@@ -190,6 +190,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                       <span>
                         {item.resourceLevelLabel ? `${item.resourceLevelLabel} · ` : ""}
                         {item.resource.kind}
+                        {item.resource.publishedYear ? ` · ${item.resource.publishedYear}` : ""}
                         {item.speedTip ? ` · ${item.speedTip}` : ""} · free
                       </span>
                     </a>

@@ -66,6 +66,10 @@ export type SkillResource = {
   free: boolean;
   hours?: number;
   level?: ResourceLevel;
+  /** Year published (videos/courses). Shown in UI meta; freshness-tested. */
+  publishedYear?: number;
+  /** "YYYY-MM" when curation last verified this resource is current. */
+  lastChecked?: string;
   /**
    * Explicitly shared reference (e.g. a course hub continued across skills).
    * Duplicate URLs across skills are only allowed when every occurrence is
