@@ -4,7 +4,7 @@ import {
   ExternalLink, Flag, FolderKanban, Gauge, Route, Sparkles,
 } from "lucide-react";
 import { SKILL_GRAPH } from "../data/skillGraph";
-import { generatePath, replanPath, type GeneratedPath } from "../lib/pathEngine";
+import { generatePath, interviewCountdownWeeks, replanPath, type GeneratedPath } from "../lib/pathEngine";
 import {
   dynamicTimeline,
   dynamicWeekDates,
@@ -30,8 +30,13 @@ import {
   isProjectReadyToComplete,
   isStudentAnswers,
   projectCompletionButtonLabel,
+  isInterviewAnswers,
+  loadInterviewPractice,
   loadProjectCompletions,
   loadSkillCompletions,
+  saveInterviewPractice,
+  toggleInterviewPracticeItem,
+  type InterviewPractice,
   markResourceOpened,
   saveSkillCompletions,
   setSkillState,
@@ -63,7 +68,7 @@ import {
   speedTipFor,
   type LearnerContext,
 } from "../lib/pathPresentation";
-import type { CurrentRole, ExperienceBand, LearnerProfile, LearningStyle, Skill, SkillRating } from "../types";
+import type { CurrentRole, ExperienceBand, InterviewCompanyType, InterviewProfile, InterviewRound, InterviewTargetRole, LearnerProfile, LearningStyle, Skill, SkillRating } from "../types";
 
 type Props = {
   signedIn: boolean;
@@ -111,6 +116,28 @@ const RATING_OPTIONS: { id: SkillRating; label: string }[] = [
 ];
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+const INTERVIEW_TARGET_OPTIONS: { id: InterviewTargetRole; label: string; hint: string }[] = [
+  { id: "ai-engineer", label: "AI Engineer", hint: "LLM apps, RAG, agents in production" },
+  { id: "genai", label: "GenAI Engineer", hint: "GenAI features and products" },
+  { id: "ml-engineer", label: "ML Engineer", hint: "Models, training, ML systems" },
+  { id: "ai-backend", label: "AI-heavy Backend", hint: "Backend role with serious AI work" },
+];
+
+const INTERVIEW_COMPANY_OPTIONS: { id: InterviewCompanyType; label: string; hint: string }[] = [
+  { id: "product-startup", label: "Product startup", hint: "Balanced rounds, project depth matters" },
+  { id: "big-tech", label: "Big tech", hint: "DSA and system design are heavy" },
+  { id: "ai-startup", label: "AI-first startup", hint: "RAG, agents and your projects, deep" },
+  { id: "service", label: "Service company", hint: "Fundamentals and communication" },
+];
+
+const INTERVIEW_ROUND_OPTIONS: { id: InterviewRound; label: string }[] = [
+  { id: "dsa", label: "DSA / coding" },
+  { id: "ml-llm-theory", label: "ML / LLM theory" },
+  { id: "system-design", label: "System design" },
+  { id: "project-deep-dive", label: "Project deep-dive" },
+  { id: "behavioural", label: "Behavioural / HR" },
+];
 
 const STYLE_OPTIONS: { id: LearningStyle; label: string }[] = [
   { id: "projects", label: "Projects first" },
@@ -222,6 +249,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
         learner={{ experienceBand: savedProfile.experienceBand, ratings: savedProfile.ratings, studyDays: savedProfile.studyDays }}
         path={savedPath}
         heading="Your custom path"
+        interview={savedProfile.interview}
         saved
         notice={notice}
         signedIn={signedIn}
@@ -239,6 +267,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
         learner={{ experienceBand: preview.profile.experienceBand, ratings: preview.profile.ratings, studyDays: preview.profile.studyDays }}
         path={preview.path}
         heading="Your path is ready"
+        interview={preview.profile.interview}
         notice={notice}
         signedIn={signedIn}
         onSignIn={onSignIn}
@@ -326,7 +355,47 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
         </>
       )}
 
-      {step === 2 && (
+      {step === 2 && isInterviewAnswers(answers) && (
+        <>
+          <fieldset className="mypath-question">
+            <legend>Which role are you interviewing for?</legend>
+            <div className="mypath-options two-col">
+              {INTERVIEW_TARGET_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={answers.interviewTargetRole === option.id ? "mypath-option selected" : "mypath-option"}
+                  aria-pressed={answers.interviewTargetRole === option.id}
+                  onClick={() => update({ interviewTargetRole: option.id })}
+                >
+                  <b>{option.label}</b>
+                  <span>{option.hint}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="mypath-question">
+            <legend>What kind of company?</legend>
+            <p className="mypath-hint">Rounds differ a lot — this weights your sprint.</p>
+            <div className="mypath-options two-col">
+              {INTERVIEW_COMPANY_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={answers.interviewCompanyType === option.id ? "mypath-option selected" : "mypath-option"}
+                  aria-pressed={answers.interviewCompanyType === option.id}
+                  onClick={() => update({ interviewCompanyType: option.id })}
+                >
+                  <b>{option.label}</b>
+                  <span>{option.hint}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        </>
+      )}
+
+      {step === 2 && !isInterviewAnswers(answers) && (
         <fieldset className="mypath-question">
           <legend>{isStudentAnswers(answers) ? "Languages you've studied so far" : "Your stack today"}</legend>
           <p className="mypath-hint">
@@ -365,7 +434,71 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
         </fieldset>
       )}
 
-      {step === 3 && (
+      {step === 3 && isInterviewAnswers(answers) && (
+        <>
+          <fieldset className="mypath-question">
+            <legend>Which rounds do you expect?</legend>
+            <p className="mypath-hint">Pick all that apply — unexpected rounds get light revision only.</p>
+            <div className="mypath-chips">
+              {INTERVIEW_ROUND_OPTIONS.map((option) => {
+                const selected = answers.interviewRounds.includes(option.id);
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    className={selected ? "mypath-chip selected" : "mypath-chip"}
+                    aria-pressed={selected}
+                    onClick={() =>
+                      update({
+                        interviewRounds: selected
+                          ? answers.interviewRounds.filter((round) => round !== option.id)
+                          : [...answers.interviewRounds, option.id],
+                        interviewWeakestRounds: selected
+                          ? answers.interviewWeakestRounds.filter((round) => round !== option.id)
+                          : answers.interviewWeakestRounds,
+                      })
+                    }
+                  >
+                    {selected && <Check size={13} />} {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+          {answers.interviewRounds.length > 0 && (
+            <fieldset className="mypath-question">
+              <legend>Where are you weakest? <span className="mypath-optional">(optional)</span></legend>
+              <p className="mypath-hint">Weak rounds get extra weight and surface earlier.</p>
+              <div className="mypath-chips">
+                {INTERVIEW_ROUND_OPTIONS.filter((option) =>
+                  answers.interviewRounds.includes(option.id),
+                ).map((option) => {
+                  const selected = answers.interviewWeakestRounds.includes(option.id);
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      className={selected ? "mypath-chip selected" : "mypath-chip"}
+                      aria-pressed={selected}
+                      onClick={() =>
+                        update({
+                          interviewWeakestRounds: selected
+                            ? answers.interviewWeakestRounds.filter((round) => round !== option.id)
+                            : [...answers.interviewWeakestRounds, option.id],
+                        })
+                      }
+                    >
+                      {selected && <Check size={13} />} {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+        </>
+      )}
+
+      {step === 3 && !isInterviewAnswers(answers) && (
         <fieldset className="mypath-question">
           <legend>How would you rate yourself?</legend>
           <p className="mypath-hint">
@@ -430,19 +563,31 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
       {step === 4 && (
         <>
           <fieldset className="mypath-question">
-            <legend>In how much time?</legend>
+            <legend>{isInterviewAnswers(answers) ? "When are your interviews?" : "In how much time?"}</legend>
             <div className="mypath-chips">
-              {(answers.goal === "ai-interview-prep" ? [1, 2, 3, 6] : [3, 6, 9, 12]).map((months) => (
-                <button
-                  key={months}
-                  type="button"
-                  className={answers.timelineMonths === months ? "mypath-chip selected" : "mypath-chip"}
-                  aria-pressed={answers.timelineMonths === months}
-                  onClick={() => update({ timelineMonths: months })}
-                >
-                  {months} months
-                </button>
-              ))}
+              {isInterviewAnswers(answers)
+                ? [2, 4, 6, 8].map((weeks) => (
+                    <button
+                      key={weeks}
+                      type="button"
+                      className={answers.interviewWeeks === weeks ? "mypath-chip selected" : "mypath-chip"}
+                      aria-pressed={answers.interviewWeeks === weeks}
+                      onClick={() => update({ interviewWeeks: weeks })}
+                    >
+                      {weeks === 8 ? "8+ weeks" : `In ${weeks} weeks`}
+                    </button>
+                  ))
+                : [3, 6, 9, 12].map((months) => (
+                    <button
+                      key={months}
+                      type="button"
+                      className={answers.timelineMonths === months ? "mypath-chip selected" : "mypath-chip"}
+                      aria-pressed={answers.timelineMonths === months}
+                      onClick={() => update({ timelineMonths: months })}
+                    >
+                      {months} months
+                    </button>
+                  ))}
             </div>
           </fieldset>
           <fieldset className="mypath-question">
@@ -553,6 +698,7 @@ function PathView({
   heading,
   learningStyle,
   learner,
+  interview,
   saved = false,
   notice,
   signedIn,
@@ -565,6 +711,7 @@ function PathView({
   path: GeneratedPath;
   heading: string;
   learningStyle: LearningStyle;
+  interview?: InterviewProfile;
   learner: { experienceBand: ExperienceBand; ratings: Record<string, SkillRating>; studyDays?: number[] };
   saved?: boolean;
   notice: string;
@@ -602,6 +749,14 @@ function PathView({
   const completedProjects = progress.projectsDone;
 
   const [skillFilter, setSkillFilter] = useState<SkillFilter>("all");
+  const [interviewPractice, setInterviewPractice] = useState<InterviewPractice>(() =>
+    loadInterviewPractice(),
+  );
+  const togglePractice = (skillId: string, item: string) => {
+    const next = toggleInterviewPracticeItem(interviewPractice, skillId, item);
+    setInterviewPractice(next);
+    saveInterviewPractice(next);
+  };
   const [expandedSkillId, setExpandedSkillId] = useState<string | null>(null);
   const undoToast = useUndoToast<SkillCompletions>((previous) => {
     setSkillCompletions(previous);
@@ -675,6 +830,20 @@ function PathView({
       <p className="mypath-sub">
         {goal?.title ?? path.goalId} · {path.depthPreference === "depth" ? "Deep understanding" : "Job-ready core"}
       </p>
+
+      {interview && path.goalId === "ai-interview-prep" && (
+        <p className="mypath-notice" role="status">
+          Interview countdown: ~
+          {interviewCountdownWeeks(path.profileSnapshot, today) ?? interview.weeksUntilInterview}{" "}
+          weeks to your {interview.targetRole.replace(/-/g, " ")} interviews (
+          {interview.companyType.replace(/-/g, " ")}). Rounds:{" "}
+          {interview.rounds.join(", ").replace(/-/g, " ")}
+          {interview.weakestRounds.length > 0
+            ? ` · extra weight on ${interview.weakestRounds.join(", ").replace(/-/g, " ")}`
+            : ""}
+          .
+        </p>
+      )}
 
       <div className="mypath-headline" role="list" aria-label="Path summary">
         <div role="listitem"><CalendarDays size={16} /><b>{saved && !progress.allDone ? `~${timeline.remainingWeeks} weeks left` : `${path.totalWeeks} weeks`}</b><span>{saved && !progress.allDone ? `finish ~${formatDate(timeline.projectedFinishDate)}${timeline.projectedFinishDate !== timeline.plannedFinishDate ? ` (planned ${formatDate(timeline.plannedFinishDate)})` : ""}` : `until ${formatDate(path.estimatedEndDate)}`}</span></div>
@@ -840,6 +1009,11 @@ function PathView({
                         if (first) scrollToSkill(first.id);
                       }}
                       onResourceOpened={() => markResourceOpened(item.id)}
+                      showInterviewBrief={path.goalId === "ai-interview-prep"}
+                      practiceChecked={interviewPractice[item.id] ?? []}
+                      onTogglePractice={
+                        saved ? (practiceItem) => togglePractice(item.id, practiceItem) : undefined
+                      }
                     />
                   </li>
                 ),
@@ -1052,6 +1226,9 @@ function SkillRow({
   onKnowPrerequisitesToo,
   onDoPrerequisitesFirst,
   onResourceOpened,
+  showInterviewBrief = false,
+  practiceChecked = [],
+  onTogglePractice,
 }: {
   skillId: string;
   hours: number;
@@ -1066,6 +1243,9 @@ function SkillRow({
   onKnowPrerequisitesToo?: () => void;
   onDoPrerequisitesFirst?: () => void;
   onResourceOpened?: () => void;
+  showInterviewBrief?: boolean;
+  practiceChecked?: string[];
+  onTogglePractice?: (item: string) => void;
 }) {
   const [localOpen, setLocalOpen] = useState(false);
   const open = expanded ?? localOpen;
@@ -1160,6 +1340,32 @@ function SkillRow({
                   </button>
                 </>
               )}
+            </div>
+          )}
+          {showInterviewBrief && skill.interviewBrief && (
+            <div className="mypath-brief interview-brief">
+              <p><b>Interview prep — what they ask:</b> {skill.interviewBrief.asked}</p>
+              <p><b>Example questions:</b></p>
+              <ul>{skill.interviewBrief.exampleQuestions.map((q) => <li key={q}>{q}</li>)}</ul>
+              <p><b>Answer framework:</b></p>
+              <ol>{skill.interviewBrief.answerFramework.map((step) => <li key={step}>{step}</li>)}</ol>
+              <p><b>Must know:</b> {skill.interviewBrief.mustKnow.join(" · ")}</p>
+              <p><b>Good to know:</b> {skill.interviewBrief.goodToKnow.join(" · ")}</p>
+              <p><b>Common traps & follow-ups:</b></p>
+              <ul>{skill.interviewBrief.traps.map((trap) => <li key={trap}>{trap}</li>)}</ul>
+              <p><b>Practice checklist:</b></p>
+              {skill.interviewBrief.practiceChecklist.map((item) => (
+                <label key={item} className="mypath-check">
+                  <input
+                    type="checkbox"
+                    checked={practiceChecked.includes(item)}
+                    disabled={!onTogglePractice}
+                    onChange={() => onTogglePractice?.(item)}
+                  />
+                  <span>{item}</span>
+                </label>
+              ))}
+              <p><b>Self-check:</b> {skill.interviewBrief.selfValidation}</p>
             </div>
           )}
           <p className="mypath-pickone">Pick one — options, not a checklist. All free.</p>

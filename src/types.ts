@@ -30,6 +30,20 @@ export type LearningStyle = "projects" | "videos" | "docs" | "mixed";
 /** "core" = job-ready core (default); "depth" = full graph for deeper understanding. */
 export type DepthPreference = "core" | "depth";
 
+/** Interview-prep profile: rounds differ by target, so the sprint adapts. */
+export type InterviewTargetRole = "ai-engineer" | "genai" | "ml-engineer" | "ai-backend";
+export type InterviewCompanyType = "product-startup" | "big-tech" | "service" | "ai-startup";
+export type InterviewRound = "dsa" | "ml-llm-theory" | "system-design" | "project-deep-dive" | "behavioural";
+
+export type InterviewProfile = {
+  targetRole: InterviewTargetRole;
+  companyType: InterviewCompanyType;
+  /** Weeks until interviews (2/4/6/8+; 8 means 8 or more). */
+  weeksUntilInterview: number;
+  rounds: InterviewRound[];
+  weakestRounds: InterviewRound[];
+};
+
 export type LearnerProfile = {
   version: 1;
   experienceBand: ExperienceBand;
@@ -47,6 +61,8 @@ export type LearnerProfile = {
   depthPreference: DepthPreference;
   /** Optional explicit template id from the goal definition; defaults by depthPreference. */
   templateId?: string;
+  /** Present when goal is ai-interview-prep; drives sprint weighting. */
+  interview?: InterviewProfile;
   createdAt: string;
   updatedAt: string;
 };
@@ -78,6 +94,18 @@ export type SkillResource = {
   shared?: boolean;
 };
 
+/** Descriptive interview prep for one skill: what is asked and how to answer. */
+export type InterviewBrief = {
+  asked: string;
+  exampleQuestions: string[];
+  answerFramework: string[];
+  mustKnow: string[];
+  goodToKnow: string[];
+  traps: string[];
+  practiceChecklist: string[];
+  selfValidation: string;
+};
+
 export type Skill = {
   /** Stable kebab-case id. Never reused or renamed; renaming a title is fine. */
   id: string;
@@ -102,6 +130,7 @@ export type Skill = {
   /** In the job-ready core. Non-core skills form the explicit depth track. */
   core: boolean;
   resources: SkillResource[];
+  interviewBrief?: InterviewBrief;
   projectId?: string;
   legacyTaskIds?: string[];
 };

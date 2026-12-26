@@ -2,6 +2,10 @@ import type {
   CurrentRole,
   DepthPreference,
   ExperienceBand,
+  InterviewCompanyType,
+  InterviewProfile,
+  InterviewRound,
+  InterviewTargetRole,
   LearnerProfile,
   LearningStyle,
   SkillRating,
@@ -38,6 +42,12 @@ export type OnboardingAnswers = {
   studyDays: number[];
   depthPreference: DepthPreference | "";
   learningStyle: LearningStyle;
+  // Interview-prep answers (only asked when goal is ai-interview-prep).
+  interviewTargetRole: InterviewTargetRole | "";
+  interviewCompanyType: InterviewCompanyType | "";
+  interviewWeeks: number;
+  interviewRounds: InterviewRound[];
+  interviewWeakestRounds: InterviewRound[];
 };
 
 export const emptyAnswers = (): OnboardingAnswers => ({
@@ -52,7 +62,16 @@ export const emptyAnswers = (): OnboardingAnswers => ({
   studyDays: [],
   depthPreference: "",
   learningStyle: "mixed",
+  interviewTargetRole: "",
+  interviewCompanyType: "",
+  interviewWeeks: 4,
+  interviewRounds: [],
+  interviewWeakestRounds: [],
 });
+
+export const INTERVIEW_GOAL_ID = "ai-interview-prep";
+export const isInterviewAnswers = (answers: OnboardingAnswers): boolean =>
+  answers.goal === INTERVIEW_GOAL_ID;
 
 /** True when onboarding should use student framing (no "your stack today"). */
 export const isStudentAnswers = (answers: OnboardingAnswers): boolean =>
@@ -129,6 +148,33 @@ const EXPERIENCE_BANDS = new Set(["student", "0-2", "2-5", "5+"]);
 const ROLES = new Set(["backend", "frontend", "fullstack", "data", "devops", "student", "other"]);
 const RATINGS = new Set(["none", "basic", "comfortable", "strong"]);
 const STYLES = new Set(["projects", "videos", "docs", "mixed"]);
+const INTERVIEW_TARGET_ROLES = new Set(["ai-engineer", "genai", "ml-engineer", "ai-backend"]);
+const INTERVIEW_COMPANY_TYPES = new Set(["product-startup", "big-tech", "service", "ai-startup"]);
+const INTERVIEW_ROUNDS = new Set(["dsa", "ml-llm-theory", "system-design", "project-deep-dive", "behavioural"]);
+export const INTERVIEW_WEEK_OPTIONS = [2, 4, 6, 8] as const;
+
+const asRoundArray = (value: unknown): InterviewRound[] =>
+  Array.isArray(value)
+    ? [...new Set(value.filter((item): item is InterviewRound => typeof item === "string" && INTERVIEW_ROUNDS.has(item)))]
+    : [];
+
+/** Validate an interview profile payload; null when absent/malformed. */
+export const parseInterviewProfile = (value: unknown): InterviewProfile | null => {
+  if (!isRecord(value)) return null;
+  if (typeof value.targetRole !== "string" || !INTERVIEW_TARGET_ROLES.has(value.targetRole)) return null;
+  if (typeof value.companyType !== "string" || !INTERVIEW_COMPANY_TYPES.has(value.companyType)) return null;
+  const weeks = typeof value.weeksUntilInterview === "number" ? value.weeksUntilInterview : 0;
+  if (!INTERVIEW_WEEK_OPTIONS.includes(weeks as (typeof INTERVIEW_WEEK_OPTIONS)[number])) return null;
+  const rounds = asRoundArray(value.rounds);
+  if (rounds.length === 0) return null;
+  return {
+    targetRole: value.targetRole as InterviewTargetRole,
+    companyType: value.companyType as InterviewCompanyType,
+    weeksUntilInterview: weeks,
+    rounds,
+    weakestRounds: asRoundArray(value.weakestRounds).filter((round) => rounds.includes(round)),
+  };
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -184,6 +230,19 @@ export const parseOnboardingAnswers = (raw: string | null): OnboardingAnswers | 
       typeof data.learningStyle === "string" && STYLES.has(data.learningStyle)
         ? (data.learningStyle as LearningStyle)
         : "mixed",
+    interviewTargetRole:
+      typeof data.interviewTargetRole === "string" && INTERVIEW_TARGET_ROLES.has(data.interviewTargetRole)
+        ? (data.interviewTargetRole as InterviewTargetRole)
+        : "",
+    interviewCompanyType:
+      typeof data.interviewCompanyType === "string" && INTERVIEW_COMPANY_TYPES.has(data.interviewCompanyType)
+        ? (data.interviewCompanyType as InterviewCompanyType)
+        : "",
+    interviewWeeks: INTERVIEW_WEEK_OPTIONS.includes(data.interviewWeeks as never)
+      ? (data.interviewWeeks as number)
+      : 4,
+    interviewRounds: asRoundArray(data.interviewRounds),
+    interviewWeakestRounds: asRoundArray(data.interviewWeakestRounds),
   };
 };
 
@@ -195,8 +254,12 @@ export const isStepComplete = (answers: OnboardingAnswers, step: number): boolea
     case 1:
       return answers.experienceBand !== "" && answers.currentRole !== "";
     case 2:
-      return true; // stack is multi-select; empty is a valid answer
+      // Interview prep swaps stack for target role + company type.
+      return isInterviewAnswers(answers)
+        ? answers.interviewTargetRole !== "" && answers.interviewCompanyType !== ""
+        : true; // stack is multi-select; empty is a valid answer
     case 3:
+      if (isInterviewAnswers(answers)) return answers.interviewRounds.length > 0;
       // Only relevant areas need an explicit rating; the rest are assumed
       // "none" (see relevantRatingKeys). No relevant keys = complete.
       return relevantRatingKeys(answers).every((key) => answers.ratings[key] !== undefined);
@@ -224,12 +287,27 @@ export const buildProfile = (answers: OnboardingAnswers, now: string): LearnerPr
     stack: [...answers.stack],
     ratings: completeRatings(answers),
     goal: answers.goal,
-    timelineMonths: answers.timelineMonths,
+    timelineMonths: isInterviewAnswers(answers)
+      ? Math.round((answers.interviewWeeks / 4.33) * 100) / 100
+      : answers.timelineMonths,
     weeklyHours: answers.weeklyHours,
     ...(answers.studyDays.length ? { studyDays: [...answers.studyDays].sort() } : {}),
     learningStyle: answers.learningStyle,
     freeOnly: true,
     depthPreference: answers.depthPreference as DepthPreference,
+    ...(isInterviewAnswers(answers)
+      ? {
+          interview: {
+            targetRole: answers.interviewTargetRole as InterviewTargetRole,
+            companyType: answers.interviewCompanyType as InterviewCompanyType,
+            weeksUntilInterview: answers.interviewWeeks,
+            rounds: [...answers.interviewRounds],
+            weakestRounds: answers.interviewWeakestRounds.filter((round) =>
+              answers.interviewRounds.includes(round),
+            ),
+          },
+        }
+      : {}),
     createdAt: now,
     updatedAt: now,
   };
@@ -254,6 +332,11 @@ export const answersFromProfile = (profile: LearnerProfile): OnboardingAnswers =
     studyDays: profile.studyDays ? [...profile.studyDays] : [],
     depthPreference: profile.depthPreference,
     learningStyle: profile.learningStyle,
+    interviewTargetRole: profile.interview?.targetRole ?? "",
+    interviewCompanyType: profile.interview?.companyType ?? "",
+    interviewWeeks: profile.interview?.weeksUntilInterview ?? 4,
+    interviewRounds: profile.interview ? [...profile.interview.rounds] : [],
+    interviewWeakestRounds: profile.interview ? [...profile.interview.weakestRounds] : [],
   };
 };
 
@@ -296,6 +379,9 @@ export const parseLearnerProfile = (raw: string | null): LearnerProfile | null =
     freeOnly: true,
     depthPreference: data.depthPreference,
     ...(typeof data.templateId === "string" ? { templateId: data.templateId } : {}),
+    ...(parseInterviewProfile(data.interview)
+      ? { interview: parseInterviewProfile(data.interview) as InterviewProfile }
+      : {}),
     createdAt: typeof data.createdAt === "string" ? data.createdAt : "",
     updatedAt: typeof data.updatedAt === "string" ? data.updatedAt : "",
   };
@@ -552,3 +638,48 @@ export const markResourceOpened = (skillId: string): string[] => {
   write(OPENED_RESOURCES_KEY, JSON.stringify(next));
   return next;
 };
+
+// --- Interview practice checklist (local only) ---
+
+export const INTERVIEW_PRACTICE_KEY = "devlearn.interviewPractice.v1";
+
+/** Ticked practice items per skill id (brief checklist texts). */
+export type InterviewPractice = Record<string, string[]>;
+
+export const parseInterviewPractice = (raw: string | null): InterviewPractice => {
+  if (!raw) return {};
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (!isRecord(data)) return {};
+  const practice: InterviewPractice = {};
+  for (const [skillId, value] of Object.entries(data)) {
+    const items = asStringArray(value);
+    if (items.length > 0) practice[skillId] = [...new Set(items)];
+  }
+  return practice;
+};
+
+export const toggleInterviewPracticeItem = (
+  practice: InterviewPractice,
+  skillId: string,
+  item: string,
+): InterviewPractice => {
+  const current = practice[skillId] ?? [];
+  const nextItems = current.includes(item)
+    ? current.filter((checked) => checked !== item)
+    : [...current, item];
+  const next = { ...practice };
+  if (nextItems.length === 0) delete next[skillId];
+  else next[skillId] = nextItems;
+  return next;
+};
+
+export const loadInterviewPractice = (): InterviewPractice =>
+  parseInterviewPractice(read(INTERVIEW_PRACTICE_KEY));
+
+export const saveInterviewPractice = (practice: InterviewPractice): boolean =>
+  write(INTERVIEW_PRACTICE_KEY, JSON.stringify(practice));
