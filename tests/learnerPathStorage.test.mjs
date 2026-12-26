@@ -20,6 +20,7 @@ const {
   parseProjectCompletions,
   emptyProjectCompletion,
   isProjectReadyToComplete,
+  projectCompletionButtonLabel,
 } = require("../node_modules/.cache/devlearn-tests/lib/learnerPathStorage.js");
 const { generatePath } = require("../node_modules/.cache/devlearn-tests/lib/pathEngine.js");
 const { SKILL_GRAPH } = require("../node_modules/.cache/devlearn-tests/data/skillGraph.js");
@@ -126,11 +127,23 @@ test("project completion storage round-trips and gates on checklist+evidence+val
   const mustHaves = ["Runs end to end", "README explains failures"];
   const completion = emptyProjectCompletion("proj-agent");
   assert.equal(isProjectReadyToComplete(mustHaves, completion), false);
+  assert.equal(
+    projectCompletionButtonLabel(mustHaves, completion),
+    "Mark complete · 0 of 2 must-haves",
+  );
+  completion.checkedItems = [mustHaves[0]];
+  assert.equal(
+    projectCompletionButtonLabel(mustHaves, completion),
+    "Mark complete · 1 of 2 must-haves",
+  );
   completion.checkedItems = [...mustHaves];
   assert.equal(isProjectReadyToComplete(mustHaves, completion), false);
+  assert.equal(projectCompletionButtonLabel(mustHaves, completion), "Add evidence to complete");
   completion.evidenceUrl = "https://github.com/gaurav7118/agent";
+  assert.equal(projectCompletionButtonLabel(mustHaves, completion), "Self-validate to complete");
   completion.selfValidated = true;
   assert.equal(isProjectReadyToComplete(mustHaves, completion), true);
+  assert.equal(projectCompletionButtonLabel(mustHaves, completion), "Mark complete");
   const parsed = parseProjectCompletions(JSON.stringify({ "proj-agent": completion, bad: 42 }));
   assert.deepEqual(parsed["proj-agent"], completion);
   assert.equal(parsed.bad, undefined);

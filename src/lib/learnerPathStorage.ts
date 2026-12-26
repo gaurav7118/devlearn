@@ -355,6 +355,23 @@ export const isProjectReadyToComplete = (
   completion.evidenceUrl.trim() !== "" &&
   completion.selfValidated;
 
+/**
+ * Button label that doubles as the remaining-requirement hint, so the
+ * disabled state explains itself instead of needing helper text below.
+ */
+export const projectCompletionButtonLabel = (
+  mustHaves: string[],
+  completion: ProjectCompletion,
+): string => {
+  const checked = mustHaves.filter((item) => completion.checkedItems.includes(item)).length;
+  if (checked < mustHaves.length) {
+    return `Mark complete · ${checked} of ${mustHaves.length} must-haves`;
+  }
+  if (completion.evidenceUrl.trim() === "") return "Add evidence to complete";
+  if (!completion.selfValidated) return "Self-validate to complete";
+  return "Mark complete";
+};
+
 export const parseProjectCompletions = (raw: string | null): ProjectCompletions => {
   if (!raw) return {};
   let data: unknown;

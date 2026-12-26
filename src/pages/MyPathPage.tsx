@@ -29,6 +29,7 @@ import {
   emptyProjectCompletion,
   isProjectReadyToComplete,
   isStudentAnswers,
+  projectCompletionButtonLabel,
   loadProjectCompletions,
   loadSkillCompletions,
   markResourceOpened,
@@ -1016,19 +1017,19 @@ function ProjectCard({
               <span>Self-validation: it runs end to end, and my README explains how and where it fails.</span>
             </label>
             {!done && (
-              <button
-                type="button"
-                className="mypath-primary"
-                disabled={!ready}
-                onClick={() =>
-                  onCompletionChange({ ...completion, completedAt: new Date().toISOString() })
-                }
-              >
-                <Check size={15} /> Mark complete
-              </button>
-            )}
-            {!done && !ready && (
-              <p className="mypath-hint">Tick every must-have, add evidence, and self-validate to complete.</p>
+              <div className="mypath-completion-actions">
+                <button
+                  type="button"
+                  className="mypath-primary mypath-complete-btn"
+                  disabled={!ready}
+                  onClick={() =>
+                    onCompletionChange({ ...completion, completedAt: new Date().toISOString() })
+                  }
+                >
+                  <Check size={15} aria-hidden="true" />
+                  {projectCompletionButtonLabel(brief.mustHaves, completion)}
+                </button>
+              </div>
             )}
           </div>
         )}
