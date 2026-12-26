@@ -432,7 +432,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
           <fieldset className="mypath-question">
             <legend>In how much time?</legend>
             <div className="mypath-chips">
-              {[3, 6, 9, 12].map((months) => (
+              {(answers.goal === "ai-interview-prep" ? [1, 2, 3, 6] : [3, 6, 9, 12]).map((months) => (
                 <button
                   key={months}
                   type="button"
@@ -500,8 +500,8 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
                 aria-pressed={answers.depthPreference === "core"}
                 onClick={() => update({ depthPreference: "core" })}
               >
-                <b>Job-ready core</b>
-                <span>The essential skills to be employable or ship at work, fastest. Depth topics stay available after.</span>
+                <b>{answers.goal === "ai-interview-prep" ? "Interview sprint" : "Job-ready core"}</b>
+                <span>{answers.goal === "ai-interview-prep" ? "Focused revision for interviews in the next few weeks: formats, high-signal topics, portfolio story." : "The essential skills to be employable or ship at work, fastest. Depth topics stay available after."}</span>
               </button>
               <button
                 type="button"
@@ -509,8 +509,8 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
                 aria-pressed={answers.depthPreference === "depth"}
                 onClick={() => update({ depthPreference: "depth" })}
               >
-                <b>Deep understanding</b>
-                <span>The full path including maths, classical ML and theory. Honestly longer — we will show the real timeline.</span>
+                <b>{answers.goal === "ai-interview-prep" ? "Interview depth" : "Deep understanding"}</b>
+                <span>{answers.goal === "ai-interview-prep" ? "Deeper revision: transformers, agents, advanced RAG and guardrails on top of the sprint. Honestly longer." : "The full path including maths, classical ML and theory. Honestly longer — we will show the real timeline."}</span>
               </button>
             </div>
           </fieldset>
