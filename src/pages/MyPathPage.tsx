@@ -8,11 +8,20 @@ import { generatePath, replanPath, type GeneratedPath } from "../lib/pathEngine"
 import {
   dynamicTimeline,
   dynamicWeekDates,
+  incompletePrerequisites,
   matchesSkillFilter,
   pathProgress,
   skillState,
+  skillUndoMessage,
   type SkillFilter,
 } from "../lib/pathProgress";
+import {
+  PrerequisiteBadge,
+  PrerequisiteNote,
+  UndoToast,
+  useUndoToast,
+  type ToastAction,
+} from "../components/SkillActionBits";
 import {
   RATING_KEYS,
   answersFromProfile,
@@ -20,8 +29,10 @@ import {
   emptyProjectCompletion,
   isProjectReadyToComplete,
   isStudentAnswers,
+  projectCompletionButtonLabel,
   loadProjectCompletions,
   loadSkillCompletions,
+  markResourceOpened,
   saveSkillCompletions,
   setSkillState,
   relevantRatingKeys,
@@ -47,12 +58,12 @@ import {
 import {
   levelLabel,
   orderResources,
-  partLabelText,
-  partLabels,
+  paceHint,
+  roadmapWeeks,
   speedTipFor,
   type LearnerContext,
 } from "../lib/pathPresentation";
-import type { CurrentRole, ExperienceBand, LearnerProfile, LearningStyle, SkillRating } from "../types";
+import type { CurrentRole, ExperienceBand, LearnerProfile, LearningStyle, Skill, SkillRating } from "../types";
 
 type Props = {
   signedIn: boolean;
@@ -573,7 +584,7 @@ function PathView({
     }
     return seen;
   }, [path]);
-  const labels = useMemo(() => partLabels(path), [path]);
+  const groupedWeeks = useMemo(() => roadmapWeeks(path), [path]);
   const [completions, setCompletions] = useState<ProjectCompletions>(() => loadProjectCompletions());
   const [skillCompletions, setSkillCompletions] = useState<SkillCompletions>(() =>
     loadSkillCompletions(),
@@ -591,10 +602,64 @@ function PathView({
   const completedProjects = progress.projectsDone;
 
   const [skillFilter, setSkillFilter] = useState<SkillFilter>("all");
-  const changeSkillState = (skillId: string, state: SkillState) => {
-    const next = setSkillState(skillCompletions, skillId, state, new Date().toISOString());
+  const [expandedSkillId, setExpandedSkillId] = useState<string | null>(null);
+  const undoToast = useUndoToast<SkillCompletions>((previous) => {
+    setSkillCompletions(previous);
+    saveSkillCompletions(previous);
+  });
+
+  /**
+   * Checkbox is the action: Done/Known apply immediately, no
+   * confirmation step. The undo toast restores the exact previous
+   * snapshot. Moving back to todo is its own undo, so no toast there.
+   */
+  const applySkillStates = (
+    entries: [string, SkillState][],
+    toastMessage?: string,
+    toastOptions?: { action?: ToastAction; warning?: boolean },
+  ) => {
+    let next = skillCompletions;
+    const now = new Date().toISOString();
+    for (const [skillId, state] of entries) next = setSkillState(next, skillId, state, now);
+    if (toastMessage) undoToast.show(toastMessage, skillCompletions, toastOptions);
     setSkillCompletions(next);
     saveSkillCompletions(next);
+  };
+
+  const changeSkillState = (skillId: string, state: SkillState) => {
+    const title = skillById.get(skillId)?.title ?? skillId;
+    // Ticking despite incomplete prerequisites still marks the skill —
+    // no block, no confirmation — but the undo toast becomes a warning
+    // naming what it builds on, with a jump to that prerequisite.
+    const missing =
+      state === "todo"
+        ? []
+        : incompletePrerequisites(path, skillCompletions, SKILL_GRAPH, skillId);
+    applySkillStates(
+      [[skillId, state]],
+      state === "todo"
+        ? undefined
+        : skillUndoMessage(title, state, missing.map((skill) => skill.title)),
+      missing.length > 0
+        ? {
+            warning: true,
+            action: {
+              label: "Do that first",
+              onClick: () => scrollToSkill(missing[0].id),
+            },
+          }
+        : undefined,
+    );
+  };
+
+  const scrollToSkill = (skillId: string) => {
+    setSkillFilter("all");
+    setExpandedSkillId(skillId);
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`roadmap-skill-${skillId}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
   };
 
   const updateCompletion = (completion: ProjectCompletion) => {
@@ -706,7 +771,7 @@ function PathView({
         </div>
       )}
       <div className="mypath-weeks">
-        {path.weeks
+        {groupedWeeks
           .map((week) => ({
             week,
             items: week.items.filter((item) =>
@@ -716,46 +781,69 @@ function PathView({
             ),
           }))
           .filter(({ items }) => items.length > 0)
-          .map(({ week, items }) => (
+          .map(({ week, items }, visibleIndex) => (
           <article className="mypath-week" key={week.weekIndex}>
             <header>
-              <b>Week {week.weekIndex + 1}</b>
+              <b>Week {visibleIndex + 1}</b>
               <span>
                 {saved
                   ? weekDates.get(week.weekIndex)?.resolved
                     ? "Done / known ✓"
                     : `from ${formatDate(weekDates.get(week.weekIndex)?.startDate ?? week.startDate)} · ${weekDates.get(week.weekIndex)?.remainingHours ?? week.hours}h left`
-                  : `${formatDate(week.startDate)} · ${week.hours}h`}
+                  : `${formatDate(week.startDate)} · ${week.hours}h starts this week`}
               </span>
             </header>
             <ul>
-              {items.map((item) => {
-                const label = labels.get(`${week.weekIndex}:${item.kind}:${item.id}`);
-                return item.kind === "project" ? (
-                  <li key={`p-${item.id}-${week.weekIndex}`}>
+              {items.map((item) =>
+                item.kind === "project" ? (
+                  <li key={`p-${item.id}-${week.weekIndex}`} id={`roadmap-project-${item.id}`}>
                     <ProjectCard
                       projectId={item.id}
                       hours={item.hours}
-                      partText={partLabelText(label)}
-                      showCompletion={saved && (!label || label.part === label.total)}
+                      paceText={paceHint(item.hours, path.weeklyHours)}
+                      showCompletion={saved}
                       completion={completions[item.id] ?? emptyProjectCompletion(item.id)}
                       onCompletionChange={updateCompletion}
                     />
                   </li>
                 ) : (
-                  <li key={`s-${item.id}-${week.weekIndex}`}>
+                  <li key={`s-${item.id}-${week.weekIndex}`} id={`roadmap-skill-${item.id}`}>
                     <SkillRow
                       skillId={item.id}
                       hours={item.hours}
-                      partText={partLabelText(label)}
+                      paceText={paceHint(item.hours, path.weeklyHours)}
                       learningStyle={learningStyle}
                       learner={learner}
                       state={saved ? skillState(path, skillCompletions, item.id) : "todo"}
+                      expanded={expandedSkillId === item.id ? true : undefined}
+                      onToggleExpanded={(open) =>
+                        setExpandedSkillId(open ? item.id : null)
+                      }
+                      incompletePrerequisites={
+                        saved
+                          ? incompletePrerequisites(path, skillCompletions, SKILL_GRAPH, item.id)
+                          : []
+                      }
                       onChangeState={saved ? (state) => changeSkillState(item.id, state) : undefined}
+                      onKnowPrerequisitesToo={() =>
+                        applySkillStates(
+                          incompletePrerequisites(
+                            path, skillCompletions, SKILL_GRAPH, item.id,
+                          ).map((skill): [string, SkillState] => [skill.id, "known"]),
+                          "Prerequisites marked as known",
+                        )
+                      }
+                      onDoPrerequisitesFirst={() => {
+                        const first = incompletePrerequisites(
+                          path, skillCompletions, SKILL_GRAPH, item.id,
+                        )[0];
+                        if (first) scrollToSkill(first.id);
+                      }}
+                      onResourceOpened={() => markResourceOpened(item.id)}
                     />
                   </li>
-                );
-              })}
+                ),
+              )}
             </ul>
           </article>
         ))}
@@ -786,6 +874,16 @@ function PathView({
         </>
       )}
 
+      {undoToast.toast && (
+        <UndoToast
+          message={undoToast.toast.message}
+          onUndo={undoToast.undo}
+          onDismiss={undoToast.dismiss}
+          action={undoToast.toast.action}
+          onAction={undoToast.runAction}
+          warning={undoToast.toast.warning}
+        />
+      )}
       {path.trimmed.length > 0 && (
         <>
           <h2 className="mypath-section">Deferred to keep your timeline</h2>
@@ -813,14 +911,14 @@ function PathView({
 function ProjectCard({
   projectId,
   hours,
-  partText,
+  paceText,
   showCompletion,
   completion,
   onCompletionChange,
 }: {
   projectId: string;
   hours: number;
-  partText: string;
+  paceText: string;
   showCompletion: boolean;
   completion: ProjectCompletion;
   onCompletionChange: (completion: ProjectCompletion) => void;
@@ -851,8 +949,8 @@ function ProjectCard({
           onClick={() => setOpen((value) => !value)}
         >
           <span>
-            <b>Project: {project.title}{partText ? ` · ${partText}` : ""}{done ? " · ✓ Complete" : ""}</b>
-            <span>{hours}h · {project.scope}</span>
+            <b>Project: {project.title}{done ? " · ✓ Complete" : ""}</b>
+            <span>{hours}h{paceText ? ` · ${paceText}` : ""} · {project.scope}</span>
           </span>
           <ChevronDown size={15} className={open ? "rotated" : ""} />
         </button>
@@ -919,19 +1017,19 @@ function ProjectCard({
               <span>Self-validation: it runs end to end, and my README explains how and where it fails.</span>
             </label>
             {!done && (
-              <button
-                type="button"
-                className="mypath-primary"
-                disabled={!ready}
-                onClick={() =>
-                  onCompletionChange({ ...completion, completedAt: new Date().toISOString() })
-                }
-              >
-                <Check size={15} /> Mark complete
-              </button>
-            )}
-            {!done && !ready && (
-              <p className="mypath-hint">Tick every must-have, add evidence, and self-validate to complete.</p>
+              <div className="mypath-completion-actions">
+                <button
+                  type="button"
+                  className="mypath-primary mypath-complete-btn"
+                  disabled={!ready}
+                  onClick={() =>
+                    onCompletionChange({ ...completion, completedAt: new Date().toISOString() })
+                  }
+                >
+                  <Check size={15} aria-hidden="true" />
+                  {projectCompletionButtonLabel(brief.mustHaves, completion)}
+                </button>
+              </div>
             )}
           </div>
         )}
@@ -943,21 +1041,38 @@ function ProjectCard({
 function SkillRow({
   skillId,
   hours,
-  partText,
+  paceText,
   learningStyle,
   learner,
   state = "todo",
+  expanded,
+  onToggleExpanded,
+  incompletePrerequisites: missingPrerequisites = [],
   onChangeState,
+  onKnowPrerequisitesToo,
+  onDoPrerequisitesFirst,
+  onResourceOpened,
 }: {
   skillId: string;
   hours: number;
-  partText: string;
+  paceText: string;
   learningStyle: LearningStyle;
   learner: { experienceBand: ExperienceBand; ratings: Record<string, SkillRating> };
   state?: SkillState;
+  expanded?: boolean;
+  onToggleExpanded?: (open: boolean) => void;
+  incompletePrerequisites?: Skill[];
   onChangeState?: (state: SkillState) => void;
+  onKnowPrerequisitesToo?: () => void;
+  onDoPrerequisitesFirst?: () => void;
+  onResourceOpened?: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = expanded ?? localOpen;
+  const setOpen = (value: boolean) => {
+    setLocalOpen(value);
+    onToggleExpanded?.(value);
+  };
   const skill = skillById.get(skillId);
   if (!skill) return <span>{skillId}</span>;
   const context: LearnerContext = {
@@ -988,33 +1103,48 @@ function SkillRow({
           type="button"
           className="mypath-skill-head"
           aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => setOpen(!open)}
         >
           <span>
-            <b>{skill.title}{partText ? ` · ${partText}` : ""}{badge}</b>
-            <small>{phaseTitle.get(skill.phase) ?? skill.phase} · {hours}h</small>
+            <b>{skill.title}{badge}</b>
+            <small>
+              {phaseTitle.get(skill.phase) ?? skill.phase} · {hours}h
+              {paceText ? ` · ${paceText}` : ""}
+              {!open && state === "todo" && missingPrerequisites.length > 0 && (
+                <>
+                  {" · "}
+                  <PrerequisiteBadge missing={missingPrerequisites} />
+                </>
+              )}
+            </small>
           </span>
           <ChevronDown size={15} className={open ? "rotated" : ""} />
         </button>
       </div>
       {open && (
         <>
+          {onChangeState && state === "todo" && (
+            <PrerequisiteNote
+              missing={missingPrerequisites}
+              onDoFirst={() => onDoPrerequisitesFirst?.()}
+              onKnowToo={() => onKnowPrerequisitesToo?.()}
+            />
+          )}
           {onChangeState && (
             <div className="mypath-skill-actions">
               {state === "todo" && (
-                <>
-                  <button type="button" className="mypath-chip" onClick={() => onChangeState("done")}>
-                    Mark done
-                  </button>
-                  <button type="button" className="mypath-chip" onClick={() => onChangeState("known")}>
-                    I know this — skip
-                  </button>
-                </>
+                <button
+                  type="button"
+                  className="today-know"
+                  onClick={() => onChangeState("known")}
+                >
+                  I know this — skip
+                </button>
               )}
               {state === "done" && (
                 <>
                   <span>Done — resources stay here to revisit anytime.</span>
-                  <button type="button" className="mypath-chip" onClick={() => onChangeState("todo")}>
+                  <button type="button" className="today-know" onClick={() => onChangeState("todo")}>
                     Move back to my path
                   </button>
                 </>
@@ -1022,10 +1152,10 @@ function SkillRow({
               {state === "known" && (
                 <>
                   <span>Skipped — you know this. Resources stay here to revisit anytime.</span>
-                  <button type="button" className="mypath-chip" onClick={() => onChangeState("todo")}>
+                  <button type="button" className="today-know" onClick={() => onChangeState("todo")}>
                     Learn it anyway
                   </button>
-                  <button type="button" className="mypath-chip" onClick={() => onChangeState("done")}>
+                  <button type="button" className="today-know" onClick={() => onChangeState("done")}>
                     Mark done instead
                   </button>
                 </>
@@ -1036,7 +1166,12 @@ function SkillRow({
           <ul className="mypath-resources">
             {resources.map((resource, index) => (
               <li key={resource.url}>
-                <a href={resource.url} target="_blank" rel="noreferrer">
+                <a
+                  href={resource.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={onResourceOpened}
+                >
                   {resource.title} <ExternalLink size={12} />
                 </a>
                 <span>

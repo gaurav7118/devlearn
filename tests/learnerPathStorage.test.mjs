@@ -20,6 +20,7 @@ const {
   parseProjectCompletions,
   emptyProjectCompletion,
   isProjectReadyToComplete,
+  projectCompletionButtonLabel,
 } = require("../node_modules/.cache/devlearn-tests/lib/learnerPathStorage.js");
 const { generatePath } = require("../node_modules/.cache/devlearn-tests/lib/pathEngine.js");
 const { SKILL_GRAPH } = require("../node_modules/.cache/devlearn-tests/data/skillGraph.js");
@@ -126,11 +127,23 @@ test("project completion storage round-trips and gates on checklist+evidence+val
   const mustHaves = ["Runs end to end", "README explains failures"];
   const completion = emptyProjectCompletion("proj-agent");
   assert.equal(isProjectReadyToComplete(mustHaves, completion), false);
+  assert.equal(
+    projectCompletionButtonLabel(mustHaves, completion),
+    "Mark complete · 0 of 2 must-haves",
+  );
+  completion.checkedItems = [mustHaves[0]];
+  assert.equal(
+    projectCompletionButtonLabel(mustHaves, completion),
+    "Mark complete · 1 of 2 must-haves",
+  );
   completion.checkedItems = [...mustHaves];
   assert.equal(isProjectReadyToComplete(mustHaves, completion), false);
+  assert.equal(projectCompletionButtonLabel(mustHaves, completion), "Add evidence to complete");
   completion.evidenceUrl = "https://github.com/gaurav7118/agent";
+  assert.equal(projectCompletionButtonLabel(mustHaves, completion), "Self-validate to complete");
   completion.selfValidated = true;
   assert.equal(isProjectReadyToComplete(mustHaves, completion), true);
+  assert.equal(projectCompletionButtonLabel(mustHaves, completion), "Mark complete");
   const parsed = parseProjectCompletions(JSON.stringify({ "proj-agent": completion, bad: 42 }));
   assert.deepEqual(parsed["proj-agent"], completion);
   assert.equal(parsed.bad, undefined);
@@ -151,4 +164,31 @@ test("experience band and role stay consistent (no 5+ years student)", () => {
   const professionalRole = reconcileAnswers(studentBand, { currentRole: "frontend" });
   assert.equal(professionalRole.experienceBand, "");
   assert.equal(professionalRole.currentRole, "frontend");
+});
+
+test("opened resources parse defensively and dedupe", () => {
+  const { parseOpenedResources } =
+    require("../node_modules/.cache/devlearn-tests/lib/learnerPathStorage.js");
+  assert.deepEqual(parseOpenedResources(null), []);
+  assert.deepEqual(parseOpenedResources("nope"), []);
+  assert.deepEqual(parseOpenedResources('{"a":1}'), []);
+  assert.deepEqual(parseOpenedResources('["numpy","numpy","",42,"git"]'), ["numpy", "git"]);
+});
+
+test("undo snapshot restores exact previous skill states", () => {
+  const { setSkillState } =
+    require("../node_modules/.cache/devlearn-tests/lib/learnerPathStorage.js");
+  const previous = {
+    git: { skillId: "git", completedAt: "2026-12-20T00:00:00Z", state: "known" },
+  };
+  // Checkbox applies immediately; the toast keeps `previous` untouched
+  // (setSkillState is pure), so Undo restores it exactly, timestamps too.
+  const next = setSkillState(previous, "numpy", "done", "2026-12-26T00:00:00Z");
+  assert.equal(next.numpy.state, "done");
+  assert.deepEqual(previous, {
+    git: { skillId: "git", completedAt: "2026-12-20T00:00:00Z", state: "known" },
+  });
+  const knownToo = setSkillState(next, "git", "done", "2026-12-26T01:00:00Z");
+  assert.equal(knownToo.git.state, "done");
+  assert.equal(previous.git.state, "known");
 });

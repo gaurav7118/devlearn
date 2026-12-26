@@ -1,5 +1,5 @@
 import { unifiedWeeks } from "../data/unifiedCurriculum";
-import { starterNotes, starterProjects } from "../data/seedData";
+import { starterProjects } from "../data/seedData";
 import { defaultGoalPlan } from "./date";
 import type { GoalPlan, Note, ProgressSnapshot, Project, Week } from "../types";
 
@@ -47,22 +47,27 @@ export function loadWeeks(key = "devlearn-weeks", seed: Week[] = unifiedWeeks): 
 }
 
 export function loadProjects(): Project[] {
-  const saved = loadValue<Project[]>(STORAGE_KEYS.projects, []);
+  // Fresh visitors start empty: starter projects are never inherited as if
+  // they were the visitor's own. Existing users have their projects persisted
+  // (seed copies included), so saved data is returned as-is; a saved record
+  // that only carries a status for a starter id is hydrated from the seed.
+  const saved = loadValue<Project[] | null>(STORAGE_KEYS.projects, null);
+  if (!saved) return [];
   const deleted = new Set(loadValue<string[]>(STORAGE_KEYS.deletedProjectIds, []));
-  const savedById = new Map(saved.map((project) => [project.id, project]));
-  const seeded = starterProjects
+  return saved
     .filter((project) => !deleted.has(project.id))
-    .map((project) => ({ ...project, status: savedById.get(project.id)?.status ?? project.status }));
-  const custom = saved.filter((project) => !deleted.has(project.id) && !starterProjects.some((seed) => seed.id === project.id));
-  return [...seeded, ...custom];
+    .map((project) => {
+      const seed = starterProjects.find((item) => item.id === project.id);
+      return seed && !project.name ? { ...seed, status: project.status ?? seed.status } : project;
+    });
 }
 
 export function readLocalProgress(): ProgressSnapshot {
   return {
     weeks: loadWeeks(STORAGE_KEYS.weeks, unifiedWeeks),
-    notes: loadValue<Note[]>(STORAGE_KEYS.notes, starterNotes),
+    notes: loadValue<Note[]>(STORAGE_KEYS.notes, []),
     projects: loadProjects(),
-    goal: loadValue(STORAGE_KEYS.goal, "4 hours"),
+    goal: loadValue(STORAGE_KEYS.goal, ""),
     goalPlan: loadValue<GoalPlan>(STORAGE_KEYS.goalPlan, defaultGoalPlan()),
     review: loadValue(STORAGE_KEYS.review, { wins: "", blockers: "", next: "" }),
     dsaDone: loadValue<string[]>(STORAGE_KEYS.dsaDone, []),
@@ -106,7 +111,7 @@ export function mergeProgress(local: ProgressSnapshot, cloud: ProgressSnapshot):
     weeks,
     notes: mergeById(local.notes, cloud.notes).filter((item) => !new Set([...(local.deletedNoteIds ?? []), ...(cloud.deletedNoteIds ?? [])]).has(item.id)),
     projects: mergeById(local.projects, cloud.projects).filter((item) => !new Set([...(local.deletedProjectIds ?? []), ...(cloud.deletedProjectIds ?? [])]).has(item.id)),
-    goal: local.goal || cloud.goal || "4 hours",
+    goal: local.goal || cloud.goal || "",
     goalPlan: local.goalPlan?.started ? local.goalPlan : cloud.goalPlan?.started ? cloud.goalPlan : defaultGoalPlan(),
     review: {
       wins: local.review.wins || cloud.review.wins || "",

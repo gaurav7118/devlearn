@@ -130,6 +130,36 @@ test("today focus gathers next incomplete skills to about one week, capped at th
   assert.equal(started.projectStarted, true);
 });
 
+test("today focus carries ordered alternatives for the More options expandable", () => {
+  const multi = {
+    ...graph,
+    skills: graph.skills.map((item) =>
+      item.id === "a"
+        ? {
+            ...item,
+            resources: [
+              { title: "deep article", url: "https://example.com/deep", kind: "article", free: true, level: "deep" },
+              { title: "core video", url: "https://example.com/core", kind: "video", free: true, hours: 3, level: "core", publishedYear: 2025 },
+              { title: "basics docs", url: "https://example.com/basics", kind: "docs", free: true, level: "basics" },
+            ],
+          }
+        : item,
+    ),
+  };
+  const focus = todayFocus(path, {}, {}, multi, profile);
+  // Student: basics first as primary, then core, then deep — same order
+  // Roadmap shows; alternatives exclude the primary.
+  assert.equal(focus.items[0].resource.title, "basics docs");
+  assert.deepEqual(
+    focus.items[0].alternatives.map((alt) => alt.resource.title),
+    ["core video", "deep article"],
+  );
+  assert.equal(focus.items[0].alternatives[0].recommended, false);
+  assert.equal(focus.items[0].alternatives[1].levelLabel, "Deep");
+  // Single-resource skills have no expandable to show.
+  assert.deepEqual(focus.items[1].alternatives, []);
+});
+
 test("progress counts skills+projects, hours, week and phase", () => {
   const progress = pathProgress(
     path,
@@ -315,19 +345,87 @@ test("dynamic timeline respects study days for the finish date", () => {
   assert.equal(dynamicTimeline(path, skipped, "2026-12-07", [9, "x"]).projectedFinishDate, "2026-12-27");
 });
 
-test("dynamic week dates collapse resolved weeks and pull remaining forward", () => {
+test("dynamic week dates use whole-item groups and pull remaining forward", () => {
   const completions = {
     ...known("a", "2026-12-07T10:00:00.000Z"),
     ...known("b", "2026-12-07T10:05:00.000Z"),
   };
   const dates = dynamicWeekDates(path, completions, {}, "2026-12-07");
+  // Groups: week 0 = a+b (whole), week 1 = c, week 2 = p1, week 3 = d.
+  assert.deepEqual(dates.map((item) => item.weekIndex), [0, 1, 2, 3]);
   assert.deepEqual(dates[0], { weekIndex: 0, startDate: "2026-12-07", remainingHours: 0, resolved: true });
-  assert.equal(dates[1].resolved, false);
-  assert.equal(dates[1].remainingHours, 3); // only c's slice remains
+  assert.equal(dates[1].remainingHours, 6); // c whole, not just its slice
   assert.equal(dates[1].startDate, "2026-12-07"); // pulled to today, was 14 Dec
-  assert.equal(dates[3].startDate, "2026-12-14"); // was 28 Dec
-  // Behind schedule: remaining weeks re-date from today instead of the past.
+  assert.equal(dates[2].remainingHours, 5); // project whole
+  assert.equal(dates[2].startDate, "2026-12-14");
+  assert.equal(dates[3].startDate, "2026-12-21");
+  // Remaining total unchanged: 6 + 5 + 2 = 13h, matching dynamicTimeline.
+  assert.equal(dates.reduce((sum, item) => sum + item.remainingHours, 0), 13);
+  // Behind schedule: remaining groups re-date from today instead of the past.
   const behind = dynamicWeekDates(path, {}, {}, "2026-12-21");
   assert.equal(behind[0].startDate, "2026-12-21");
+  assert.equal(behind[0].remainingHours, 7); // a 3h + b 4h whole
   assert.equal(behind[1].startDate, "2026-12-28");
+});
+
+test("incomplete prerequisites: only in-path todo prerequisites warn, in path order", () => {
+  const { incompletePrerequisites } =
+    require("../node_modules/.cache/devlearn-tests/lib/pathProgress.js");
+  const g = {
+    ...graph,
+    skills: [
+      skill("a", "foundations", 3),
+      { ...skill("b", "foundations", 4), prerequisites: ["a", "outside"] },
+      { ...skill("c", "build", 6), prerequisites: ["b", "a"] },
+    ],
+  };
+  const p = { ...path, skillIds: ["a", "b", "c"], completedSkillIds: [] };
+  // c builds on b and a, both todo -> both, ordered by path position.
+  assert.deepEqual(
+    incompletePrerequisites(p, {}, g, "c").map((s) => s.id),
+    ["a", "b"],
+  );
+  // a done, b known -> no warning. "outside" is not in path -> never warns.
+  const completions = {
+    a: { skillId: "a", completedAt: "2026-12-08T00:00:00Z", state: "done" },
+    b: { skillId: "b", completedAt: "2026-12-08T00:00:00Z", state: "known" },
+  };
+  assert.deepEqual(incompletePrerequisites(p, completions, g, "c"), []);
+  assert.deepEqual(incompletePrerequisites(p, {}, g, "b").map((s) => s.id), ["a"]);
+  assert.deepEqual(incompletePrerequisites(p, {}, g, "missing"), []);
+});
+
+test("prerequisite note + undo copy: upfront heads-up, immediate action", () => {
+  const { prerequisiteBadgeText, prerequisiteNoteText, skillUndoMessage } =
+    require("../node_modules/.cache/devlearn-tests/lib/pathProgress.js");
+  assert.equal(prerequisiteNoteText([]), "");
+  assert.equal(
+    prerequisiteNoteText(["Prompt design fundamentals"]),
+    "Builds on Prompt design fundamentals — isn't done yet.",
+  );
+  assert.equal(
+    prerequisiteNoteText(["A", "B"]),
+    "Builds on A, B — aren't done yet.",
+  );
+  assert.equal(skillUndoMessage("NumPy", "done"), "Marked done · NumPy");
+  assert.equal(skillUndoMessage("NumPy", "known"), "Marked as known · NumPy");
+  // Collapsed-row badge: visible before the checkbox tap; empty (hidden)
+  // once prerequisites are done/known.
+  assert.equal(prerequisiteBadgeText([]), "");
+  assert.equal(
+    prerequisiteBadgeText(["Prompt design fundamentals"]),
+    "Builds on Prompt design fundamentals",
+  );
+  assert.equal(prerequisiteBadgeText(["A", "B"]), "Builds on A +1 more");
+  assert.equal(prerequisiteBadgeText(["A", "B", "C"]), "Builds on A +2 more");
+  // Ticking anyway: warning toast variant for both Done and Known.
+  assert.equal(
+    skillUndoMessage("Structured outputs", "done", ["Prompt design fundamentals"]),
+    "Marked done — heads up, it builds on Prompt design fundamentals.",
+  );
+  assert.equal(
+    skillUndoMessage("Structured outputs", "known", ["Prompt design fundamentals", "B"]),
+    "Marked as known — heads up, it builds on Prompt design fundamentals +1 more.",
+  );
+  assert.equal(skillUndoMessage("NumPy", "done", []), "Marked done · NumPy");
 });

@@ -2,7 +2,7 @@ import type { LearnerProfile, Skill, SkillGraph, SkillResource } from "../types"
 import type { GeneratedPath } from "./pathEngine";
 import type { ProjectCompletions, SkillCompletions, SkillState } from "./learnerPathStorage";
 import { skillStateOf } from "./learnerPathStorage";
-import { levelLabel, orderResources, speedTipFor } from "./pathPresentation";
+import { presentedResources, roadmapWeeks, type PresentedResource } from "./pathPresentation";
 
 /**
  * Progress logic for the dashboard "Today" home (Phase 2b).
@@ -218,6 +218,11 @@ export type TodayFocusItem = {
   resource?: SkillResource;
   resourceLevelLabel: string;
   speedTip: string;
+  /**
+   * Remaining pick-one options in the same level-aware order Roadmap
+   * shows, for the Today card's collapsed "More options" expandable.
+   */
+  alternatives: PresentedResource[];
 };
 
 export type TodayFocus = {
@@ -258,13 +263,15 @@ export const todayFocus = (
       experienceBand: profile.experienceBand,
       rating: skill.ratingKey ? profile.ratings[skill.ratingKey] : undefined,
     };
-    const resource = orderResources(skill.resources, profile.learningStyle, context)[0];
+    const presented = presentedResources(skill.resources, profile.learningStyle, context);
+    const primary = presented[0];
     items.push({
       skill,
       hours,
-      resource,
-      resourceLevelLabel: resource ? levelLabel(resource, context) : "",
-      speedTip: resource ? speedTipFor(resource, context) : "",
+      resource: primary?.resource,
+      resourceLevelLabel: primary?.levelLabel ?? "",
+      speedTip: primary?.speedTip ?? "",
+      alternatives: presented.slice(1),
     });
     focusHours = round1(focusHours + hours);
   }
@@ -419,13 +426,13 @@ export type DynamicWeekDate = {
 };
 
 /**
- * Auto pull-forward for the week view: fully done/known weeks collapse
- * (labelled resolved, original date kept for the record) and remaining
- * weeks re-date from today by cumulative remaining hours at the
- * learner's pace — skipping early weeks visibly pulls later weeks
- * earlier, with no manual re-plan tap needed. The saved path structure
- * (grouping, part labels, filters) is untouched; only displayed dates
- * move. Behind-schedule re-plan still repacks the plan itself.
+ * Auto pull-forward for the week view, over whole-item Roadmap groups:
+ * groups whose starting items are all done/known collapse (labelled
+ * resolved, original date kept) and remaining groups re-date from today
+ * by cumulative remaining whole-item hours at the learner's pace —
+ * skipping early work visibly pulls later weeks earlier, with no manual
+ * re-plan tap. Totals are unchanged; only displayed dates move.
+ * Behind-schedule re-plan still repacks the plan itself.
  */
 export const dynamicWeekDates = (
   path: GeneratedPath,
@@ -437,7 +444,7 @@ export const dynamicWeekDates = (
   const weeklyHours = Math.max(1, path.weeklyHours);
   const days = validStudyDays(studyDays);
   let cumulativeRemaining = 0;
-  return path.weeks.map((week) => {
+  return roadmapWeeks(path).map((week) => {
     const remainingHours = round1(
       week.items.reduce((sum, item) => {
         const resolved =
@@ -494,4 +501,68 @@ export const scheduleStatus = (
     hoursDone: progress.hoursDone,
     hoursExpectedByNow,
   };
+};
+
+/**
+ * Prerequisites of a skill that are present in this path (scheduled or
+ * pinned) and still todo, in path order. Prerequisites outside the
+ * path (skipped as already known, or not in the template) never warn —
+ * the engine already decided the learner does not need them scheduled.
+ */
+export const incompletePrerequisites = (
+  path: GeneratedPath,
+  skillCompletions: SkillCompletions,
+  graph: SkillGraph,
+  skillId: string,
+): Skill[] => {
+  const skill = graph.skills.find((item) => item.id === skillId);
+  if (!skill) return [];
+  const inPath = new Set([...path.completedSkillIds, ...path.skillIds]);
+  const byId = new Map(graph.skills.map((item) => [item.id, item]));
+  return skill.prerequisites
+    .filter((id) => inPath.has(id) && skillState(path, skillCompletions, id) === "todo")
+    .map((id) => byId.get(id))
+    .filter((item): item is Skill => Boolean(item))
+    .sort((a, b) => path.skillIds.indexOf(a.id) - path.skillIds.indexOf(b.id));
+};
+
+/**
+ * Upfront prerequisite heads-up copy, shown before any action in the
+ * expanded skill. A note, never a confirmation or block: tapping the
+ * checkbox still marks the skill done.
+ */
+export const prerequisiteNoteText = (missingTitles: string[]): string => {
+  if (missingTitles.length === 0) return "";
+  const verb = missingTitles.length === 1 ? "isn't" : "aren't";
+  return `Builds on ${missingTitles.join(", ")} — ${verb} done yet.`;
+};
+
+/**
+ * Compact prerequisite indicator for a collapsed skill row, visible
+ * before the checkbox is tapped: "Builds on X" / "Builds on X +1 more".
+ * Empty when nothing is missing, so the badge disappears once the
+ * prerequisites are done or known.
+ */
+export const prerequisiteBadgeText = (missingTitles: string[]): string => {
+  if (missingTitles.length === 0) return "";
+  const extra = missingTitles.length - 1;
+  return `Builds on ${missingTitles[0]}${extra > 0 ? ` +${extra} more` : ""}`;
+};
+
+/**
+ * Undo-toast copy for an immediately-applied skill action. When the
+ * skill was ticked despite incomplete prerequisites, the toast becomes
+ * the warning variant — the action stands, but the learner is told
+ * what it builds on and can jump to that first or undo.
+ */
+export const skillUndoMessage = (
+  skillTitle: string,
+  state: "done" | "known",
+  missingPrerequisiteTitles: string[] = [],
+): string => {
+  const marked = state === "done" ? "Marked done" : "Marked as known";
+  if (missingPrerequisiteTitles.length === 0) return `${marked} · ${skillTitle}`;
+  const extra = missingPrerequisiteTitles.length - 1;
+  const buildsOn = `${missingPrerequisiteTitles[0]}${extra > 0 ? ` +${extra} more` : ""}`;
+  return `${marked} — heads up, it builds on ${buildsOn}.`;
 };

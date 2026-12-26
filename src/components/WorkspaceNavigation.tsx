@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import {
-  BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown,
+  BookOpen, BrainCircuit, CalendarDays, Check,
   ExternalLink, FileText, FolderKanban, Github, Home,
   LayoutDashboard, Menu, Route, Settings, Target, X,
 } from "lucide-react";
@@ -25,6 +25,7 @@ const primaryNavigation = [
 interface WorkspaceNavigationProps {
   page: string;
   goal: string;
+  viewer: import("../lib/viewerState").ViewerState;
   mobileMoreOpen: boolean;
   setMobileMoreOpen: Dispatch<SetStateAction<boolean>>;
   onNavigate: (page: string) => void;
@@ -33,6 +34,7 @@ interface WorkspaceNavigationProps {
 export default function WorkspaceNavigation({
   page,
   goal,
+  viewer,
   mobileMoreOpen,
   setMobileMoreOpen,
   onNavigate,
@@ -49,9 +51,8 @@ export default function WorkspaceNavigation({
           <div><strong>DevLearn</strong><small>YOUR LEARNING OS</small></div>
         </div>
         <div className="profile">
-          <div className="avatar">G</div>
-          <div><b>Gaurav</b><span>Software Engineer · AI Engineering path</span></div>
-          <ChevronDown size={15} />
+          <div className="avatar">{viewer.initial}</div>
+          <div><b>{viewer.displayName}</b><span>{viewer.subtitle}</span></div>
         </div>
         <div className="nav-label">FOCUS</div>
         <nav>
@@ -82,12 +83,12 @@ export default function WorkspaceNavigation({
           </nav>
         </details>
         <div className="sidebar-bottom">
-          <div className="goal-card">
+          {viewer.showStats && goal && (<div className="goal-card">
             <div className="goal-icon"><Target size={17} /></div>
             <b>Weekly learning goal</b>
             <strong>{goal}</strong>
             <span>Small consistent steps add up.</span>
-          </div>
+          </div>)}
           <a className="github-link" href="https://github.com/gaurav7118/devlearn" target="_blank" rel="noreferrer">
             <Github size={16} /> GitHub repository <ExternalLink size={13} />
           </a>

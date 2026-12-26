@@ -11,7 +11,7 @@ import type { GeneratedPath } from "./pathEngine";
  * Presentation helpers for the custom-path view (Phase 2a feedback).
  * Pure functions, kept out of the page component so they are testable:
  * resource ordering by learning style and level, playback-speed tips,
- * and Part 1 of N labelling for skills/projects spanning multiple weeks.
+ * and whole-item week grouping for the Roadmap view.
  */
 
 const KIND_ORDER: Record<LearningStyle, SkillResource["kind"][]> = {
@@ -104,35 +104,91 @@ export const speedTipFor = (
   return "";
 };
 
-export type PartLabel = { part: number; total: number };
+export type PresentedResource = {
+  resource: SkillResource;
+  /** First in the ordered list — the recommended primary. */
+  recommended: boolean;
+  levelLabel: string;
+  speedTip: string;
+};
 
 /**
- * For skills/projects split across weeks, label each occurrence
- * "Part 1 of 3", "Part 2 of 3", ... so a continuation never looks like a
- * duplicate. Key: `${weekIndex}:${kind}:${id}`. Single-week items absent.
+ * A skill's resources ordered for the learner, with display labels
+ * attached. Shared by Roadmap and the dashboard Today card so both
+ * surfaces show the same pick-one options in the same order with the
+ * same labels — Today just collapses everything after the primary.
  */
-export const partLabels = (path: GeneratedPath): Map<string, PartLabel> => {
+export const presentedResources = (
+  resources: SkillResource[],
+  learningStyle: LearningStyle,
+  context: LearnerContext = {},
+): PresentedResource[] =>
+  orderResources(resources, learningStyle, context).map((resource, index) => ({
+    resource,
+    recommended: index === 0,
+    levelLabel: levelLabel(resource, context),
+    speedTip: speedTipFor(resource, context),
+  }));
+
+export type RoadmapWeekItem = {
+  kind: "skill" | "project";
+  id: string;
+  /** Whole-item hours across every scheduled slice. */
+  hours: number;
+};
+
+export type RoadmapWeek = {
+  /** Original week index where this group starts (stable key/date lookup). */
+  weekIndex: number;
+  startDate: string;
+  /** Sequential display number; weeks with no starting items disappear. */
+  displayWeek: number;
+  items: RoadmapWeekItem[];
+  /** Sum of whole items starting in this week. */
+  hours: number;
+};
+
+/**
+ * Roadmap grouping: every skill/project appears exactly once, as a full
+ * actionable entry in the week it starts, with its whole-item hours.
+ * The engine may slice a long item across weeks for scheduling, but the
+ * learner never sees part rows or continuation markers — those read as
+ * dead ends. Weeks where nothing starts are omitted and the remaining
+ * display weeks renumber sequentially.
+ */
+export const roadmapWeeks = (path: GeneratedPath): RoadmapWeek[] => {
   const totals = new Map<string, number>();
   for (const week of path.weeks) {
     for (const item of week.items) {
       const key = `${item.kind}:${item.id}`;
-      totals.set(key, (totals.get(key) ?? 0) + 1);
+      totals.set(key, Math.round(((totals.get(key) ?? 0) + item.hours) * 10) / 10);
     }
   }
-  const labels = new Map<string, PartLabel>();
-  const seen = new Map<string, number>();
+  const seen = new Set<string>();
+  const groups: RoadmapWeek[] = [];
   for (const week of path.weeks) {
+    const items: RoadmapWeekItem[] = [];
     for (const item of week.items) {
       const key = `${item.kind}:${item.id}`;
-      const total = totals.get(key) ?? 1;
-      if (total <= 1) continue;
-      const part = (seen.get(key) ?? 0) + 1;
-      seen.set(key, part);
-      labels.set(`${week.weekIndex}:${key}`, { part, total });
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push({ kind: item.kind, id: item.id, hours: totals.get(key) ?? item.hours });
     }
+    if (items.length === 0) continue;
+    groups.push({
+      weekIndex: week.weekIndex,
+      startDate: week.startDate,
+      displayWeek: groups.length + 1,
+      items,
+      hours: Math.round(items.reduce((sum, item) => sum + item.hours, 0) * 10) / 10,
+    });
   }
-  return labels;
+  return groups;
 };
 
-export const partLabelText = (label: PartLabel | undefined): string =>
-  label ? (label.part === 1 ? `Part 1 of ${label.total}` : `Continue · Part ${label.part} of ${label.total}`) : "";
+/** Quiet pace hint for an item longer than one week at the learner's pace. */
+export const paceHint = (hours: number, weeklyHours: number): string => {
+  if (weeklyHours <= 0 || hours <= weeklyHours) return "";
+  const weeks = Math.ceil(hours / weeklyHours);
+  return `about ${weeks} weeks at your pace`;
+};

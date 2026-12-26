@@ -157,3 +157,22 @@ test("backup merge does not apply old deletion markers to current notes or proje
   assert.deepEqual(merged.notes.map((item) => item.id).sort(), ["n1", "n2"]);
   assert.deepEqual(merged.projects.map((item) => item.id), ["p2"]);
 });
+
+test("fresh visitor inherits no seed projects, notes or preset goal", () => {
+  memoryStorage({});
+  assert.deepEqual(loadProjects(), []);
+  const local = readLocalProgress();
+  assert.deepEqual(local.projects, []);
+  assert.deepEqual(local.notes, []);
+  assert.equal(local.goal, "");
+});
+
+test("existing saved projects are preserved as-is", () => {
+  memoryStorage({ [STORAGE_KEYS.projects]: JSON.stringify([
+    { id: "p1", name: "High-performance REST API", description: "x", status: "Completed", stack: "Node" },
+    { id: "mine", name: "Mine", description: "y", status: "Planned", stack: "React" },
+  ]) });
+  const projects = loadProjects();
+  assert.equal(projects.length, 2);
+  assert.equal(projects[0].status, "Completed");
+});
