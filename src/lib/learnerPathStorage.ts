@@ -173,7 +173,7 @@ export const parseOnboardingAnswers = (raw: string | null): OnboardingAnswers | 
         : "",
     stack: asStringArray(data.stack),
     ratings,
-    timelineMonths: [3, 6, 9, 12].includes(timeline) ? timeline : 6,
+    timelineMonths: [1, 2, 3, 6, 9, 12].includes(timeline) ? timeline : 6,
     weeklyHours: hours >= 1 && hours <= 40 ? hours : 5,
     studyDays: asDayArray(data.studyDays),
     depthPreference:

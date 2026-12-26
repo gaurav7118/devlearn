@@ -229,3 +229,55 @@ test("the engine is domain-agnostic: a synthetic non-AI graph works unchanged", 
     webGraph, { startDate: START });
   assert.ok(depth.skillIds.includes("css-animations-depth"));
 });
+
+test("interview prep: experienced backend fits the sprint in ~6 weeks", () => {
+  const path = generatePath(
+    profile({
+      experienceBand: "5+", currentRole: "backend", stack: ["python"],
+      ratings: { python: "strong", apis: "strong", databases: "comfortable", cloud: "comfortable" },
+      goal: "ai-interview-prep", timelineMonths: 1.5, weeklyHours: 8,
+    }),
+    SKILL_GRAPH, { startDate: START },
+  );
+  assert.equal(path.goalId, "ai-interview-prep");
+  assert.equal(path.templateId, "interview-sprint");
+  assert.equal(path.fitsTimeline, true);
+  assert.ok(path.totalWeeks <= 6, `expected <=6 weeks, got ${path.totalWeeks} (${path.totalHours}h)`);
+  for (const id of ["dsa-interview", "ml-llm-interview", "system-design-interview", "rag-evaluation", "tool-use-agents", "resume-linkedin"]) {
+    assert.ok(path.skillIds.includes(id), id);
+  }
+  assert.ok(path.projectIds.includes("proj-llm-app"));
+  // No foundations scheduled in a revision sprint.
+  assert.ok(!path.skillIds.includes("python-core"));
+  assert.ok(!path.skillIds.includes("dev-environment"));
+  // No duplicates.
+  assert.equal(new Set(path.skillIds).size, path.skillIds.length);
+});
+
+test("interview prep: fresher gets honest overflow, not a compressed fake sprint", () => {
+  const path = generatePath(
+    profile({
+      experienceBand: "student", currentRole: "student", stack: [], ratings: {},
+      goal: "ai-interview-prep", timelineMonths: 1.5, weeklyHours: 8,
+    }),
+    SKILL_GRAPH, { startDate: START },
+  );
+  assert.equal(path.fitsTimeline, false);
+  assert.ok(path.requiredWeeklyHours > 8);
+  assert.ok(path.messages.some((m) => m.includes("Honest check")));
+  assert.ok(path.messages.some((m) => m.includes("full learning hours")));
+});
+
+test("interview prep: depth template is deeper and longer than the sprint", () => {
+  const base = {
+    experienceBand: "5+", currentRole: "backend", stack: ["python"],
+    ratings: { python: "strong", apis: "strong" },
+    goal: "ai-interview-prep", timelineMonths: 3, weeklyHours: 8,
+  };
+  const sprint = generatePath(profile(base), SKILL_GRAPH, { startDate: START });
+  const depth = generatePath(profile({ ...base, depthPreference: "depth" }), SKILL_GRAPH, { startDate: START });
+  assert.equal(depth.templateId, "interview-depth");
+  assert.ok(depth.skillIds.includes("advanced-rag"));
+  assert.ok(depth.skillIds.includes("agent-frameworks"));
+  assert.ok(depth.totalHours > sprint.totalHours);
+});
