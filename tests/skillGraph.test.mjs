@@ -57,3 +57,37 @@ test("every project lands after a real phase and serves a known goal", () => {
     assert.ok(project.estimatedHours > 0, project.id);
   }
 });
+
+test("no duplicate resource URLs across skills unless explicitly shared", () => {
+  const byUrl = new Map();
+  for (const skill of SKILLS) {
+    for (const resource of skill.resources) {
+      const list = byUrl.get(resource.url) ?? [];
+      list.push({ skillId: skill.id, shared: resource.shared === true });
+      byUrl.set(resource.url, list);
+    }
+  }
+  for (const [url, occurrences] of byUrl) {
+    if (occurrences.length > 1) {
+      assert.ok(
+        occurrences.every((occurrence) => occurrence.shared),
+        `duplicate resource ${url} in ${occurrences.map((o) => o.skillId).join(", ")} must be marked shared`,
+      );
+    }
+  }
+  // Skill titles are unique (no overlapping duplicate skills).
+  const titles = SKILLS.map((skill) => skill.title.toLowerCase());
+  assert.equal(new Set(titles).size, titles.length);
+});
+
+test("every proof project carries a full brief", () => {
+  assert.equal(PROJECTS.length, 7);
+  for (const project of PROJECTS) {
+    assert.ok(project.brief, project.id);
+    assert.ok(project.brief.whatToBuild.length > 40, project.id);
+    assert.ok(project.brief.exampleIdeas.length >= 2, project.id);
+    assert.ok(project.brief.mustHaves.length >= 4, project.id);
+    assert.ok(project.brief.stretchGoals.length >= 1, project.id);
+    assert.ok(project.brief.definitionOfDone.length >= 1, project.id);
+  }
+});

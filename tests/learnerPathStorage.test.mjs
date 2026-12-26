@@ -12,6 +12,13 @@ const {
   parseGeneratedPath,
   parseLearnerProfile,
   parseOnboardingAnswers,
+  relevantRatingKeys,
+  assumedRatingKeys,
+  completeRatings,
+  isStudentAnswers,
+  parseProjectCompletions,
+  emptyProjectCompletion,
+  isProjectReadyToComplete,
 } = require("../node_modules/.cache/devlearn-tests/lib/learnerPathStorage.js");
 const { generatePath } = require("../node_modules/.cache/devlearn-tests/lib/pathEngine.js");
 const { SKILL_GRAPH } = require("../node_modules/.cache/devlearn-tests/data/skillGraph.js");
@@ -57,8 +64,11 @@ test("step completeness gates each question", () => {
   assert.equal(isOnboardingComplete(answers), false);
   assert.equal(isOnboardingComplete(completeAnswers()), true);
   const missingRating = completeAnswers();
-  delete missingRating.ratings.cloud;
+  delete missingRating.ratings.apis; // backend role: apis is relevant
   assert.equal(isStepComplete(missingRating, 3), false);
+  const assumedMissing = completeAnswers();
+  delete assumedMissing.ratings["ml-basics"]; // ml-basics assumed none for this profile
+  assert.equal(isStepComplete(assumedMissing, 3), true);
 });
 
 test("buildProfile produces an engine-ready, free-only profile", () => {
@@ -91,4 +101,38 @@ test("answersFromProfile prefills the adjust flow", () => {
   assert.equal(answers.goal, "ai-engineer-job");
   assert.equal(answers.ratings.apis, "strong");
   assert.equal(isOnboardingComplete(answers), true);
+});
+
+test("ratings adapt to role/stack: frontend-only is not asked Python/APIs/DB/cloud", () => {
+  const frontend = { ...emptyAnswers(), experienceBand: "2-5", currentRole: "frontend", stack: ["react", "javascript"] };
+  assert.deepEqual(relevantRatingKeys(frontend), []);
+  assert.deepEqual(assumedRatingKeys(frontend), ["python", "apis", "databases", "cloud", "ml-basics"]);
+  assert.equal(isStepComplete(frontend, 3), true); // all assumed none
+  assert.deepEqual(completeRatings(frontend), {
+    python: "none", apis: "none", databases: "none", cloud: "none", "ml-basics": "none",
+  });
+  const backend = { ...emptyAnswers(), experienceBand: "2-5", currentRole: "backend", stack: ["java", "spring"] };
+  assert.deepEqual(relevantRatingKeys(backend), ["apis", "databases", "cloud"]);
+  const student = { ...emptyAnswers(), experienceBand: "student", currentRole: "student", stack: ["python"] };
+  assert.equal(isStudentAnswers(student), true);
+  assert.deepEqual(relevantRatingKeys(student), ["python"]);
+  // A rating above none is never hidden, even if not otherwise relevant.
+  const hidden = { ...frontend, ratings: { python: "comfortable" } };
+  assert.deepEqual(relevantRatingKeys(hidden), ["python"]);
+});
+
+test("project completion storage round-trips and gates on checklist+evidence+validation", () => {
+  const mustHaves = ["Runs end to end", "README explains failures"];
+  const completion = emptyProjectCompletion("proj-agent");
+  assert.equal(isProjectReadyToComplete(mustHaves, completion), false);
+  completion.checkedItems = [...mustHaves];
+  assert.equal(isProjectReadyToComplete(mustHaves, completion), false);
+  completion.evidenceUrl = "https://github.com/gaurav7118/agent";
+  completion.selfValidated = true;
+  assert.equal(isProjectReadyToComplete(mustHaves, completion), true);
+  const parsed = parseProjectCompletions(JSON.stringify({ "proj-agent": completion, bad: 42 }));
+  assert.deepEqual(parsed["proj-agent"], completion);
+  assert.equal(parsed.bad, undefined);
+  assert.deepEqual(parseProjectCompletions("nope"), {});
+  assert.deepEqual(parseProjectCompletions(null), {});
 });

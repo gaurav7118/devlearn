@@ -651,3 +651,21 @@ body,.app-shell { background: var(--dl-bg); color:var(--dl-text); }
  .mypath-title{font-size:24px}
  .mypath-actions .mypath-primary{flex:1;justify-content:center}
 }
+.mypath-assumed{margin-top:6px;padding:12px 14px;border:1px dashed var(--dl-border);border-radius:11px}
+.mypath-assumed p{margin:0 0 10px;font-size:12.5px;line-height:1.6;color:var(--dl-muted)}
+.mypath-pickone{margin:2px 4px 7px;font-size:11.5px;font-weight:700;color:var(--dl-teal)}
+.mypath-project-body{flex:1;min-width:0}
+.mypath-project-head{width:100%;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;text-align:left;border:0;background:none;color:var(--dl-text);padding:0;min-height:42px}
+.mypath-project-head svg{flex:0 0 auto;color:var(--dl-muted);transition:transform .2s;margin-top:2px}
+.mypath-project-head svg.rotated{transform:rotate(180deg)}
+.mypath-project-head:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
+.mypath-brief{margin-top:10px;font-size:12.5px;line-height:1.6;color:var(--dl-text)}
+.mypath-brief p{margin:0 0 7px}
+.mypath-brief ul{margin:0 0 9px;padding-left:18px;display:grid;gap:3px}
+.mypath-completion{margin-top:12px;padding-top:12px;border-top:1px solid var(--dl-border);display:grid;gap:9px}
+.mypath-completion p{margin:0;font-size:13px}
+.mypath-check{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.5;cursor:pointer}
+.mypath-check input{margin-top:2px;width:16px;height:16px;flex:0 0 auto}
+.mypath-field{display:grid;gap:5px;font-size:12px;font-weight:600}
+.mypath-field input,.mypath-field textarea{border:1px solid var(--dl-border);border-radius:9px;background:var(--dl-surface);color:var(--dl-text);padding:10px 12px;font:400 13px 'DM Sans';width:100%;box-sizing:border-box}
+.mypath-field input:focus-visible,.mypath-field textarea:focus-visible{outline:2px solid var(--dl-accent);outline-offset:1px}

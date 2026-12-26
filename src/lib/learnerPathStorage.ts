@@ -19,6 +19,7 @@ import type { GeneratedPath } from "./pathEngine";
 export const ONBOARDING_KEY = "devlearn.onboarding.v1";
 export const PROFILE_KEY = "devlearn.profile.v1";
 export const PATH_KEY = "devlearn.path.v1";
+export const PROJECT_COMPLETIONS_KEY = "devlearn.projectCompletions.v1";
 
 export const RATING_KEYS = ["python", "apis", "databases", "cloud", "ml-basics"] as const;
 export type RatingKey = (typeof RATING_KEYS)[number];
@@ -50,6 +51,60 @@ export const emptyAnswers = (): OnboardingAnswers => ({
   depthPreference: "",
   learningStyle: "mixed",
 });
+
+/** True when onboarding should use student framing (no "your stack today"). */
+export const isStudentAnswers = (answers: OnboardingAnswers): boolean =>
+  answers.experienceBand === "student" || answers.currentRole === "student";
+
+/**
+ * Rating keys worth asking about, given role/stack/experience.
+ * Ratings exist to skip known skills, so areas outside the learner's world
+ * are assumed "none" instead of being presented as expected knowledge
+ * (a React-only learner is not asked to rate Python/APIs/databases/cloud).
+ * Keys the learner already rated above "none" stay visible so nothing is hidden.
+ */
+export const relevantRatingKeys = (answers: OnboardingAnswers): RatingKey[] => {
+  const stack = new Set(answers.stack.map((item) => item.toLowerCase()));
+  const role = answers.currentRole;
+  const relevant = new Set<RatingKey>();
+  if (stack.has("python") || role === "data") relevant.add("python");
+  if (
+    role === "backend" || role === "fullstack" || role === "data" ||
+    stack.has("node") || stack.has("spring") || stack.has("java") || stack.has("go")
+  ) {
+    relevant.add("apis");
+    relevant.add("databases");
+  }
+  if (stack.has("sql") || stack.has("postgres")) relevant.add("databases");
+  if (
+    role === "devops" || stack.has("aws") || stack.has("docker") || stack.has("kubernetes") ||
+    ((answers.experienceBand === "2-5" || answers.experienceBand === "5+") &&
+      (role === "backend" || role === "fullstack"))
+  ) {
+    relevant.add("cloud");
+  }
+  if (role === "data") relevant.add("ml-basics");
+  for (const key of RATING_KEYS) {
+    const rating = answers.ratings[key];
+    if (rating && rating !== "none") relevant.add(key);
+  }
+  return RATING_KEYS.filter((key) => relevant.has(key));
+};
+
+/** Rating keys assumed "none" (shown collapsed, expandable in the UI). */
+export const assumedRatingKeys = (answers: OnboardingAnswers): RatingKey[] => {
+  const relevant = new Set(relevantRatingKeys(answers));
+  return RATING_KEYS.filter((key) => !relevant.has(key));
+};
+
+/** Complete ratings record for the engine: unasked areas are "none". */
+export const completeRatings = (
+  answers: OnboardingAnswers,
+): Record<RatingKey, SkillRating> => {
+  const ratings = {} as Record<RatingKey, SkillRating>;
+  for (const key of RATING_KEYS) ratings[key] = answers.ratings[key] ?? "none";
+  return ratings;
+};
 
 const EXPERIENCE_BANDS = new Set(["student", "0-2", "2-5", "5+"]);
 const ROLES = new Set(["backend", "frontend", "fullstack", "data", "devops", "student", "other"]);
@@ -123,7 +178,9 @@ export const isStepComplete = (answers: OnboardingAnswers, step: number): boolea
     case 2:
       return true; // stack is multi-select; empty is a valid answer
     case 3:
-      return RATING_KEYS.every((key) => answers.ratings[key] !== undefined);
+      // Only relevant areas need an explicit rating; the rest are assumed
+      // "none" (see relevantRatingKeys). No relevant keys = complete.
+      return relevantRatingKeys(answers).every((key) => answers.ratings[key] !== undefined);
     case 4:
       return answers.timelineMonths > 0 && answers.weeklyHours > 0;
     case 5:
@@ -146,7 +203,7 @@ export const buildProfile = (answers: OnboardingAnswers, now: string): LearnerPr
     experienceBand: answers.experienceBand as ExperienceBand,
     currentRole: answers.currentRole as CurrentRole,
     stack: [...answers.stack],
-    ratings: { ...answers.ratings },
+    ratings: completeRatings(answers),
     goal: answers.goal,
     timelineMonths: answers.timelineMonths,
     weeklyHours: answers.weeklyHours,
@@ -244,6 +301,65 @@ export const parseGeneratedPath = (raw: string | null): GeneratedPath | null => 
   return data as unknown as GeneratedPath;
 };
 
+// --- Project completion + validation (local only; Supabase sync is Phase 2c) ---
+
+export type ProjectCompletion = {
+  projectId: string;
+  /** Must-have checklist items the learner ticked (brief must-have texts). */
+  checkedItems: string[];
+  /** Evidence: GitHub repo or demo link. */
+  evidenceUrl: string;
+  notes: string;
+  /** Learner confirmed the self-validation statements. */
+  selfValidated: boolean;
+  /** ISO timestamp when marked complete; "" while in progress. */
+  completedAt: string;
+};
+
+export type ProjectCompletions = Record<string, ProjectCompletion>;
+
+export const emptyProjectCompletion = (projectId: string): ProjectCompletion => ({
+  projectId,
+  checkedItems: [],
+  evidenceUrl: "",
+  notes: "",
+  selfValidated: false,
+  completedAt: "",
+});
+
+/** Ready to mark complete: every must-have ticked, evidence present, self-validated. */
+export const isProjectReadyToComplete = (
+  mustHaves: string[],
+  completion: ProjectCompletion,
+): boolean =>
+  mustHaves.every((item) => completion.checkedItems.includes(item)) &&
+  completion.evidenceUrl.trim() !== "" &&
+  completion.selfValidated;
+
+export const parseProjectCompletions = (raw: string | null): ProjectCompletions => {
+  if (!raw) return {};
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (!isRecord(data)) return {};
+  const completions: ProjectCompletions = {};
+  for (const [projectId, value] of Object.entries(data)) {
+    if (!isRecord(value)) continue;
+    completions[projectId] = {
+      projectId,
+      checkedItems: asStringArray(value.checkedItems),
+      evidenceUrl: typeof value.evidenceUrl === "string" ? value.evidenceUrl : "",
+      notes: typeof value.notes === "string" ? value.notes : "",
+      selfValidated: value.selfValidated === true,
+      completedAt: typeof value.completedAt === "string" ? value.completedAt : "",
+    };
+  }
+  return completions;
+};
+
 // --- localStorage wrappers (guarded; storage may be unavailable) ---
 
 const read = (key: string): string | null => {
@@ -280,6 +396,12 @@ export const clearOnboardingAnswers = (): void => {
 export const loadSavedProfile = (): LearnerProfile | null => parseLearnerProfile(read(PROFILE_KEY));
 
 export const loadSavedPath = (): GeneratedPath | null => parseGeneratedPath(read(PATH_KEY));
+
+export const loadProjectCompletions = (): ProjectCompletions =>
+  parseProjectCompletions(read(PROJECT_COMPLETIONS_KEY));
+
+export const saveProjectCompletions = (completions: ProjectCompletions): boolean =>
+  write(PROJECT_COMPLETIONS_KEY, JSON.stringify(completions));
 
 export const saveProfileAndPath = (profile: LearnerProfile, path: GeneratedPath): boolean => {
   const profileOk = write(PROFILE_KEY, JSON.stringify(profile));

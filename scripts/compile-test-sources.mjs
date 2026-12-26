@@ -17,6 +17,7 @@ const args = [
   "src/data/seedData.ts",
   "src/lib/pathEngine.ts",
   "src/lib/learnerPathStorage.ts",
+  "src/lib/pathPresentation.ts",
   "src/data/skillGraph.ts",
 ];
 

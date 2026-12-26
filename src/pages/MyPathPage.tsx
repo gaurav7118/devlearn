@@ -8,6 +8,13 @@ import { generatePath, type GeneratedPath } from "../lib/pathEngine";
 import {
   RATING_KEYS,
   answersFromProfile,
+  assumedRatingKeys,
+  emptyProjectCompletion,
+  isProjectReadyToComplete,
+  isStudentAnswers,
+  loadProjectCompletions,
+  relevantRatingKeys,
+  saveProjectCompletions,
   buildProfile,
   clearOnboardingAnswers,
   emptyAnswers,
@@ -19,8 +26,11 @@ import {
   saveOnboardingAnswers,
   saveProfileAndPath,
   type OnboardingAnswers,
+  type ProjectCompletion,
+  type ProjectCompletions,
   type RatingKey,
 } from "../lib/learnerPathStorage";
+import { orderResources, partLabelText, partLabels } from "../lib/pathPresentation";
 import type { CurrentRole, ExperienceBand, LearnerProfile, LearningStyle, SkillRating } from "../types";
 
 type Props = {
@@ -96,6 +106,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
   );
   const [answers, setAnswers] = useState<OnboardingAnswers>(() => loadOnboardingAnswers() ?? emptyAnswers());
   const [notice, setNotice] = useState("");
+  const [showAssumedRatings, setShowAssumedRatings] = useState(false);
 
   useEffect(() => {
     if (mode === "onboarding") saveOnboardingAnswers(answers);
@@ -163,6 +174,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
   if (mode === "saved" && savedProfile && savedPath) {
     return (
       <PathView
+        learningStyle={savedProfile.learningStyle}
         path={savedPath}
         heading="Your custom path"
         saved
@@ -178,6 +190,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
   if (mode === "reveal" && preview) {
     return (
       <PathView
+        learningStyle={preview.profile.learningStyle}
         path={preview.path}
         heading="Your path is ready"
         notice={notice}
@@ -269,9 +282,23 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
 
       {step === 2 && (
         <fieldset className="mypath-question">
-          <legend>Your stack today</legend>
-          <p className="mypath-hint">Pick everything you use. None is fine too.</p>
+          <legend>{isStudentAnswers(answers) ? "Languages you've studied so far" : "Your stack today"}</legend>
+          <p className="mypath-hint">
+            {isStudentAnswers(answers)
+              ? "Pick any languages from college or self-study. All optional — none yet is a perfectly good answer."
+              : "Pick everything you use. None is fine too."}
+          </p>
           <div className="mypath-chips">
+            {isStudentAnswers(answers) && (
+              <button
+                type="button"
+                className={answers.stack.length === 0 ? "mypath-chip selected" : "mypath-chip"}
+                aria-pressed={answers.stack.length === 0}
+                onClick={() => update({ stack: [] })}
+              >
+                None yet
+              </button>
+            )}
             {STACK_OPTIONS.map((item) => {
               const selected = answers.stack.includes(item);
               return (
@@ -295,8 +322,10 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
       {step === 3 && (
         <fieldset className="mypath-question">
           <legend>How would you rate yourself?</legend>
-          <p className="mypath-hint">Honest ratings let us skip what you already know.</p>
-          {RATING_KEYS.map((key) => (
+          <p className="mypath-hint">
+            Only the areas relevant to you — honest ratings let us skip what you already know.
+          </p>
+          {relevantRatingKeys(answers).map((key) => (
             <div className="mypath-rating" key={key}>
               <span id={`rating-${key}`}>{RATING_LABELS[key]}</span>
               <div className="mypath-chips" role="group" aria-labelledby={`rating-${key}`}>
@@ -314,6 +343,41 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
               </div>
             </div>
           ))}
+          {assumedRatingKeys(answers).length > 0 && (
+            <div className="mypath-assumed">
+              <p>
+                We'll assume you're starting fresh on{" "}
+                {assumedRatingKeys(answers).map((key) => RATING_LABELS[key]).join(", ")}.{" "}
+                <button
+                  type="button"
+                  className="mypath-link"
+                  aria-expanded={showAssumedRatings}
+                  onClick={() => setShowAssumedRatings((value) => !value)}
+                >
+                  {showAssumedRatings ? "Hide" : "Tap to change"}
+                </button>
+              </p>
+              {showAssumedRatings &&
+                assumedRatingKeys(answers).map((key) => (
+                  <div className="mypath-rating" key={key}>
+                    <span id={`rating-${key}`}>{RATING_LABELS[key]}</span>
+                    <div className="mypath-chips" role="group" aria-labelledby={`rating-${key}`}>
+                      {RATING_OPTIONS.map((option) => (
+                        <button
+                          key={option.id}
+                          type="button"
+                          className={(answers.ratings[key] ?? "none") === option.id ? "mypath-chip selected" : "mypath-chip"}
+                          aria-pressed={(answers.ratings[key] ?? "none") === option.id}
+                          onClick={() => update({ ratings: { ...answers.ratings, [key]: option.id } })}
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
         </fieldset>
       )}
 
@@ -441,6 +505,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
 function PathView({
   path,
   heading,
+  learningStyle,
   saved = false,
   notice,
   signedIn,
@@ -452,6 +517,7 @@ function PathView({
 }: {
   path: GeneratedPath;
   heading: string;
+  learningStyle: LearningStyle;
   saved?: boolean;
   notice: string;
   signedIn: boolean;
@@ -470,6 +536,17 @@ function PathView({
     }
     return seen;
   }, [path]);
+  const labels = useMemo(() => partLabels(path), [path]);
+  const [completions, setCompletions] = useState<ProjectCompletions>(() => loadProjectCompletions());
+  const completedProjects = path.projectIds.filter(
+    (id) => completions[id]?.completedAt,
+  ).length;
+
+  const updateCompletion = (completion: ProjectCompletion) => {
+    const next = { ...completions, [completion.projectId]: completion };
+    setCompletions(next);
+    saveProjectCompletions(next);
+  };
 
   return (
     <section className="mypath" aria-label="Your custom path">
@@ -483,7 +560,7 @@ function PathView({
         <div role="listitem"><CalendarDays size={16} /><b>{path.totalWeeks} weeks</b><span>until {formatDate(path.estimatedEndDate)}</span></div>
         <div role="listitem"><Clock3 size={16} /><b>{path.weeklyHours} hrs/week</b><span>{path.totalHours} hours total</span></div>
         <div role="listitem"><Route size={16} /><b>{path.skillIds.length} skills</b><span>{phases.length} phases</span></div>
-        <div role="listitem"><FolderKanban size={16} /><b>{path.projectIds.length} projects</b><span>proof of skill</span></div>
+        <div role="listitem"><FolderKanban size={16} /><b>{path.projectIds.length} projects</b><span>{saved ? `${completedProjects} of ${path.projectIds.length} complete` : "proof of skill"}</span></div>
       </div>
 
       {!path.fitsTimeline && (
@@ -552,21 +629,30 @@ function PathView({
               <span>{formatDate(week.startDate)} · {week.hours}h</span>
             </header>
             <ul>
-              {week.items.map((item) =>
-                item.kind === "project" ? (
-                  <li className="mypath-project" key={`p-${item.id}`}>
-                    <FolderKanban size={14} />
-                    <div>
-                      <b>Project: {projectById.get(item.id)?.title ?? item.id}</b>
-                      <span>{item.hours}h · {projectById.get(item.id)?.scope}</span>
-                    </div>
+              {week.items.map((item) => {
+                const label = labels.get(`${week.weekIndex}:${item.kind}:${item.id}`);
+                return item.kind === "project" ? (
+                  <li key={`p-${item.id}-${week.weekIndex}`}>
+                    <ProjectCard
+                      projectId={item.id}
+                      hours={item.hours}
+                      partText={partLabelText(label)}
+                      showCompletion={saved && (!label || label.part === label.total)}
+                      completion={completions[item.id] ?? emptyProjectCompletion(item.id)}
+                      onCompletionChange={updateCompletion}
+                    />
                   </li>
                 ) : (
-                  <li key={`s-${item.id}`}>
-                    <SkillRow skillId={item.id} hours={item.hours} />
+                  <li key={`s-${item.id}-${week.weekIndex}`}>
+                    <SkillRow
+                      skillId={item.id}
+                      hours={item.hours}
+                      partText={partLabelText(label)}
+                      learningStyle={learningStyle}
+                    />
                   </li>
-                ),
-              )}
+                );
+              })}
             </ul>
           </article>
         ))}
@@ -610,10 +696,151 @@ function PathView({
   );
 }
 
-function SkillRow({ skillId, hours }: { skillId: string; hours: number }) {
+function ProjectCard({
+  projectId,
+  hours,
+  partText,
+  showCompletion,
+  completion,
+  onCompletionChange,
+}: {
+  projectId: string;
+  hours: number;
+  partText: string;
+  showCompletion: boolean;
+  completion: ProjectCompletion;
+  onCompletionChange: (completion: ProjectCompletion) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const project = projectById.get(projectId);
+  if (!project) return <span>{projectId}</span>;
+  const brief = project.brief;
+  const done = Boolean(completion.completedAt);
+  const ready = brief ? isProjectReadyToComplete(brief.mustHaves, completion) : false;
+
+  const toggleItem = (item: string) =>
+    onCompletionChange({
+      ...completion,
+      checkedItems: completion.checkedItems.includes(item)
+        ? completion.checkedItems.filter((checked) => checked !== item)
+        : [...completion.checkedItems, item],
+    });
+
+  return (
+    <div className="mypath-project">
+      <FolderKanban size={14} />
+      <div className="mypath-project-body">
+        <button
+          type="button"
+          className="mypath-project-head"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <span>
+            <b>Project: {project.title}{partText ? ` · ${partText}` : ""}{done ? " · ✓ Complete" : ""}</b>
+            <span>{hours}h · {project.scope}</span>
+          </span>
+          <ChevronDown size={15} className={open ? "rotated" : ""} />
+        </button>
+        {open && brief && (
+          <div className="mypath-brief">
+            <p><b>What to build:</b> {brief.whatToBuild}</p>
+            <p><b>Example ideas:</b></p>
+            <ul>{brief.exampleIdeas.map((idea) => <li key={idea}>{idea}</li>)}</ul>
+            <p><b>Must-haves:</b></p>
+            <ul>{brief.mustHaves.map((item) => <li key={item}>{item}</li>)}</ul>
+            <p><b>Stretch goals:</b> {brief.stretchGoals.join(" · ")}</p>
+            <p><b>Tech hints:</b> {brief.techHints.join(" · ")}</p>
+            <p><b>Definition of done:</b></p>
+            <ul>{brief.definitionOfDone.map((item) => <li key={item}>{item}</li>)}</ul>
+          </div>
+        )}
+        {open && showCompletion && brief && (
+          <div className="mypath-completion">
+            <p><b>{done ? "Completed ✓" : "Finish & validate"}</b></p>
+            {brief.mustHaves.map((item) => (
+              <label key={item} className="mypath-check">
+                <input
+                  type="checkbox"
+                  checked={completion.checkedItems.includes(item)}
+                  disabled={done}
+                  onChange={() => toggleItem(item)}
+                />
+                <span>{item}</span>
+              </label>
+            ))}
+            <label className="mypath-field">
+              <span>Evidence link (GitHub repo or demo)</span>
+              <input
+                type="url"
+                inputMode="url"
+                placeholder="https://github.com/you/project"
+                value={completion.evidenceUrl}
+                disabled={done}
+                onChange={(event) =>
+                  onCompletionChange({ ...completion, evidenceUrl: event.target.value })
+                }
+              />
+            </label>
+            <label className="mypath-field">
+              <span>Notes (what worked, what failed)</span>
+              <textarea
+                rows={2}
+                value={completion.notes}
+                disabled={done}
+                onChange={(event) =>
+                  onCompletionChange({ ...completion, notes: event.target.value })
+                }
+              />
+            </label>
+            <label className="mypath-check">
+              <input
+                type="checkbox"
+                checked={completion.selfValidated}
+                disabled={done}
+                onChange={(event) =>
+                  onCompletionChange({ ...completion, selfValidated: event.target.checked })
+                }
+              />
+              <span>Self-validation: it runs end to end, and my README explains how and where it fails.</span>
+            </label>
+            {!done && (
+              <button
+                type="button"
+                className="mypath-primary"
+                disabled={!ready}
+                onClick={() =>
+                  onCompletionChange({ ...completion, completedAt: new Date().toISOString() })
+                }
+              >
+                <Check size={15} /> Mark complete
+              </button>
+            )}
+            {!done && !ready && (
+              <p className="mypath-hint">Tick every must-have, add evidence, and self-validate to complete.</p>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SkillRow({
+  skillId,
+  hours,
+  partText,
+  learningStyle,
+}: {
+  skillId: string;
+  hours: number;
+  partText: string;
+  learningStyle: LearningStyle;
+}) {
   const [open, setOpen] = useState(false);
   const skill = skillById.get(skillId);
   if (!skill) return <span>{skillId}</span>;
+  const resources = orderResources(skill.resources, learningStyle);
   return (
     <div className="mypath-skill">
       <button
@@ -623,25 +850,30 @@ function SkillRow({ skillId, hours }: { skillId: string; hours: number }) {
         onClick={() => setOpen((value) => !value)}
       >
         <span>
-          <b>{skill.title}</b>
+          <b>{skill.title}{partText ? ` · ${partText}` : ""}</b>
           <small>{phaseTitle.get(skill.phase) ?? skill.phase} · {hours}h</small>
         </span>
         <ChevronDown size={15} className={open ? "rotated" : ""} />
       </button>
       {open && (
-        <ul className="mypath-resources">
-          {skill.resources.map((resource) => (
-            <li key={resource.url}>
-              <a href={resource.url} target="_blank" rel="noreferrer">
-                {resource.title} <ExternalLink size={12} />
-              </a>
-              <span>
-                {resource.kind}
-                {resource.hours ? ` · ~${resource.hours}h` : ""} · free
-              </span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className="mypath-pickone">Pick one — options, not a checklist. All free.</p>
+          <ul className="mypath-resources">
+            {resources.map((resource, index) => (
+              <li key={resource.url}>
+                <a href={resource.url} target="_blank" rel="noreferrer">
+                  {resource.title} <ExternalLink size={12} />
+                </a>
+                <span>
+                  {index === 0 ? "Recommended · " : ""}
+                  {resource.kind}
+                  {index === 0 && resource.hours ? ` · ~${resource.hours}h` : ""}
+                  {resource.shared ? " · shared reference, continue where you left off" : ""} · free
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );

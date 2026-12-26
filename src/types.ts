@@ -52,7 +52,19 @@ export type LearnerProfile = {
 };
 
 export type ResourceKind = "video" | "docs" | "course" | "article" | "exercise";
-export type SkillResource = { title: string; url: string; kind: ResourceKind; free: boolean; hours?: number };
+export type SkillResource = {
+  title: string;
+  url: string;
+  kind: ResourceKind;
+  free: boolean;
+  hours?: number;
+  /**
+   * Explicitly shared reference (e.g. a course hub continued across skills).
+   * Duplicate URLs across skills are only allowed when every occurrence is
+   * marked shared — otherwise it is duplicate content wasting learner time.
+   */
+  shared?: boolean;
+};
 
 export type Skill = {
   /** Stable kebab-case id. Never reused or renamed; renaming a title is fine. */
@@ -82,6 +94,16 @@ export type Skill = {
   legacyTaskIds?: string[];
 };
 
+export type ProjectBrief = {
+  whatToBuild: string;
+  exampleIdeas: string[];
+  /** Checklist that defines done; also drives the completion flow. */
+  mustHaves: string[];
+  stretchGoals: string[];
+  techHints: string[];
+  definitionOfDone: string[];
+};
+
 export type ProofProject = {
   id: string;
   title: string;
@@ -92,6 +114,8 @@ export type ProofProject = {
   goalTags: string[];
   core: boolean;
   scope: string;
+  /** Full brief shown in the path view. All curated projects carry one. */
+  brief?: ProjectBrief;
 };
 
 export type GoalTemplate = {
