@@ -267,6 +267,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                         {item.resourceLevelLabel ? `${item.resourceLevelLabel} · ` : ""}
                         {item.resource.kind}
                         {item.resource.publishedYear ? ` · ${item.resource.publishedYear}` : ""}
+                        {item.resource.language ? ` · ${item.resource.language}` : ""}
                         {item.speedTip ? ` · ${item.speedTip}` : ""}
                         {item.resource.hours ? ` · ~${item.resource.hours}h` : ""}
                         {item.resource.shared ? " · shared reference, continue where you left off" : ""} · free
@@ -315,6 +316,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                                   {levelLabel ? `${levelLabel} · ` : ""}
                                   {resource.kind}
                                   {resource.publishedYear ? ` · ${resource.publishedYear}` : ""}
+                                  {resource.language ? ` · ${resource.language}` : ""}
                                   {speedTip ? ` · ${speedTip}` : ""}
                                   {resource.shared
                                     ? " · shared reference, continue where you left off"
