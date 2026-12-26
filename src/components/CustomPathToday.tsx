@@ -6,10 +6,12 @@ import {
 import { SKILL_GRAPH } from "../data/skillGraph";
 import { replanPath, type GeneratedPath } from "../lib/pathEngine";
 import {
+  loadOpenedResources,
   loadProjectCompletions,
   loadSavedPath,
   loadSavedProfile,
   loadSkillCompletions,
+  markResourceOpened,
   saveProfileAndPath,
   saveSkillCompletions,
   setSkillState,
@@ -19,12 +21,15 @@ import {
 import {
   activityDates,
   dynamicTimeline,
+  incompletePrerequisites,
   pathProgress,
   scheduleStatus,
+  skillActionConfirmation,
   todayFocus,
   weeklyStreak,
 } from "../lib/pathProgress";
 import type { LearnerProfile } from "../types";
+import SkillActionConfirm from "./SkillActionConfirm";
 
 const projectById = new Map(SKILL_GRAPH.projects.map((project) => [project.id, project]));
 const phaseTitle = new Map(SKILL_GRAPH.phases.map((phase) => [phase.id, phase.title]));
@@ -50,6 +55,11 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
   );
   const [projectCompletions] = useState<ProjectCompletions>(() => loadProjectCompletions());
   const [replanPreview, setReplanPreview] = useState<GeneratedPath | null>(null);
+  const [openedResources, setOpenedResources] = useState<string[]>(() => loadOpenedResources());
+  const [pendingAction, setPendingAction] = useState<{
+    skillId: string;
+    target: "done" | "known";
+  } | null>(null);
   const [notice, setNotice] = useState("");
 
   const today = new Date().toISOString().slice(0, 10);
@@ -87,13 +97,27 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
   const { progress, focus, schedule, timeline, streak } = derived;
   const focusProject = focus.projectId ? projectById.get(focus.projectId) : undefined;
 
-  const markSkill = (skillId: string, state: "done" | "known") => {
-    const next = setSkillState(skillCompletions, skillId, state, new Date().toISOString());
+  const applySkillStates = (entries: [string, "done" | "known"][]) => {
+    let next = skillCompletions;
+    const now = new Date().toISOString();
+    for (const [skillId, state] of entries) next = setSkillState(next, skillId, state, now);
     setSkillCompletions(next);
     saveSkillCompletions(next);
-    if (state === "known") {
+    setPendingAction(null);
+    if (entries.some(([, state]) => state === "known")) {
       setNotice("Marked as known — progress updated. It stays in your Roadmap if you want to revisit it.");
     }
+  };
+
+  const markSkill = (skillId: string, state: "done" | "known") => {
+    const missing = incompletePrerequisites(path, skillCompletions, SKILL_GRAPH, skillId);
+    const decision = skillActionConfirmation({
+      target: state,
+      openedResource: openedResources.includes(skillId),
+      incompletePrerequisiteCount: missing.length,
+    });
+    if (decision.confirm) setPendingAction({ skillId, target: state });
+    else applySkillStates([[skillId, state]]);
   };
 
   const previewReplan = () => {
@@ -199,7 +223,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                     {phaseTitle.get(item.skill.phase) ?? item.skill.phase} · {item.hours}h
                   </small>
                   {item.resource && (
-                    <a href={item.resource.url} target="_blank" rel="noreferrer">
+                    <a href={item.resource.url} target="_blank" rel="noreferrer" onClick={() => setOpenedResources(markResourceOpened(item.skill.id))}>
                       {item.resource.title} <ExternalLink size={12} />
                       <span>
                         {item.resourceLevelLabel ? `${item.resourceLevelLabel} · ` : ""}
@@ -216,6 +240,31 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                   >
                     I know this — skip
                   </button>
+                  {pendingAction?.skillId === item.skill.id && (
+                    <SkillActionConfirm
+                      skillTitle={item.skill.title}
+                      target={pendingAction.target}
+                      incompletePrerequisites={incompletePrerequisites(
+                        path, skillCompletions, SKILL_GRAPH, item.skill.id,
+                      )}
+                      onConfirm={() =>
+                        applySkillStates([[item.skill.id, pendingAction.target]])
+                      }
+                      onConfirmWithPrerequisitesKnown={() =>
+                        applySkillStates([
+                          ...incompletePrerequisites(
+                            path, skillCompletions, SKILL_GRAPH, item.skill.id,
+                          ).map((skill): [string, "known"] => [skill.id, "known"]),
+                          [item.skill.id, pendingAction.target],
+                        ])
+                      }
+                      onDoPrerequisitesFirst={() => {
+                        setPendingAction(null);
+                        setPage("mypath");
+                      }}
+                      onCancel={() => setPendingAction(null)}
+                    />
+                  )}
                 </div>
               </li>
             ))}

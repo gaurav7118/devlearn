@@ -152,3 +152,12 @@ test("experience band and role stay consistent (no 5+ years student)", () => {
   assert.equal(professionalRole.experienceBand, "");
   assert.equal(professionalRole.currentRole, "frontend");
 });
+
+test("opened resources parse defensively and dedupe", () => {
+  const { parseOpenedResources } =
+    require("../node_modules/.cache/devlearn-tests/lib/learnerPathStorage.js");
+  assert.deepEqual(parseOpenedResources(null), []);
+  assert.deepEqual(parseOpenedResources("nope"), []);
+  assert.deepEqual(parseOpenedResources('{"a":1}'), []);
+  assert.deepEqual(parseOpenedResources('["numpy","numpy","",42,"git"]'), ["numpy", "git"]);
+});

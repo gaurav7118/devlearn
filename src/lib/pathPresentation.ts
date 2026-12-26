@@ -136,3 +136,62 @@ export const partLabels = (path: GeneratedPath): Map<string, PartLabel> => {
 
 export const partLabelText = (label: PartLabel | undefined): string =>
   label ? (label.part === 1 ? `Part 1 of ${label.total}` : `Continue · Part ${label.part} of ${label.total}`) : "";
+
+export type WeekItemPresentation = {
+  /** "main" = the one actionable entry; "continuation" = slim marker. */
+  role: "main" | "continuation";
+  part: number;
+  total: number;
+  /** Hours across all week slices of this item. */
+  totalHours: number;
+  firstWeekIndex: number;
+  lastWeekIndex: number;
+  /** Week index holding the main entry (scroll target for markers). */
+  mainWeekIndex: number;
+};
+
+/**
+ * One actionable entry per skill/project, however many weeks it spans.
+ * A skill's main entry sits in the week it starts (total hours,
+ * resources, Done/Known actions); later weeks get a slim continuation
+ * marker with no checkbox and no duplicate resources, so a split skill
+ * never looks like two items that tick together. Projects invert this:
+ * the main entry is the final part, where the brief + completion flow
+ * live, and earlier parts are slim "starts here" markers.
+ * Key: `${weekIndex}:${kind}:${id}` — every occurrence is present.
+ */
+export const weekItemPresentation = (
+  path: GeneratedPath,
+): Map<string, WeekItemPresentation> => {
+  type Occurrence = { weekIndex: number; kind: string; id: string; hours: number };
+  const byItem = new Map<string, Occurrence[]>();
+  for (const week of path.weeks) {
+    for (const item of week.items) {
+      const key = `${item.kind}:${item.id}`;
+      const list = byItem.get(key) ?? [];
+      list.push({ weekIndex: week.weekIndex, kind: item.kind, id: item.id, hours: item.hours });
+      byItem.set(key, list);
+    }
+  }
+  const result = new Map<string, WeekItemPresentation>();
+  for (const occurrences of byItem.values()) {
+    const total = occurrences.length;
+    const totalHours = Math.round(occurrences.reduce((sum, o) => sum + o.hours, 0) * 10) / 10;
+    const firstWeekIndex = occurrences[0].weekIndex;
+    const lastWeekIndex = occurrences[total - 1].weekIndex;
+    const mainPart = occurrences[0].kind === "project" ? total : 1;
+    occurrences.forEach((occurrence, index) => {
+      const part = index + 1;
+      result.set(`${occurrence.weekIndex}:${occurrence.kind}:${occurrence.id}`, {
+        role: part === mainPart ? "main" : "continuation",
+        part,
+        total,
+        totalHours,
+        firstWeekIndex,
+        lastWeekIndex,
+        mainWeekIndex: occurrences[mainPart - 1].weekIndex,
+      });
+    });
+  }
+  return result;
+};

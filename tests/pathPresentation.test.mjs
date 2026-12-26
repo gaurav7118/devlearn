@@ -88,3 +88,31 @@ test("speed tips: experienced basics fast, fresher code-along, deep at 1x", () =
   assert.equal(levelLabel(deep, {}), "Deep");
   assert.equal(levelLabel(leveled[0], {}), "");
 });
+
+test("split skill: one main entry at start week, slim continuations after", () => {
+  const { weekItemPresentation } = require("../node_modules/.cache/devlearn-tests/lib/pathPresentation.js");
+  const splitPath = {
+    weeks: [
+      { weekIndex: 3, items: [{ kind: "skill", id: "numpy", hours: 3.4 }, { kind: "project", id: "p", hours: 2 }] },
+      { weekIndex: 4, items: [{ kind: "skill", id: "numpy", hours: 4.6 }, { kind: "project", id: "p", hours: 6 }] },
+      { weekIndex: 5, items: [{ kind: "skill", id: "solo", hours: 2 }] },
+    ],
+  };
+  const view = weekItemPresentation(splitPath);
+  const main = view.get("3:skill:numpy");
+  assert.equal(main.role, "main");
+  assert.equal(main.totalHours, 8);
+  assert.equal(main.firstWeekIndex, 3);
+  assert.equal(main.lastWeekIndex, 4);
+  const cont = view.get("4:skill:numpy");
+  assert.equal(cont.role, "continuation");
+  assert.equal(cont.part, 2);
+  assert.equal(cont.mainWeekIndex, 3);
+  // Projects invert: main entry is the final part (brief + completion).
+  assert.equal(view.get("3:project:p").role, "continuation");
+  assert.equal(view.get("4:project:p").role, "main");
+  assert.equal(view.get("4:project:p").totalHours, 8);
+  // Single-week items are main with no span.
+  assert.equal(view.get("5:skill:solo").role, "main");
+  assert.equal(view.get("5:skill:solo").total, 1);
+});

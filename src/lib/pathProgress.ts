@@ -495,3 +495,60 @@ export const scheduleStatus = (
     hoursExpectedByNow,
   };
 };
+
+/**
+ * Prerequisites of a skill that are present in this path (scheduled or
+ * pinned) and still todo, in path order. Prerequisites outside the
+ * path (skipped as already known, or not in the template) never warn —
+ * the engine already decided the learner does not need them scheduled.
+ */
+export const incompletePrerequisites = (
+  path: GeneratedPath,
+  skillCompletions: SkillCompletions,
+  graph: SkillGraph,
+  skillId: string,
+): Skill[] => {
+  const skill = graph.skills.find((item) => item.id === skillId);
+  if (!skill) return [];
+  const inPath = new Set([...path.completedSkillIds, ...path.skillIds]);
+  const byId = new Map(graph.skills.map((item) => [item.id, item]));
+  return skill.prerequisites
+    .filter((id) => inPath.has(id) && skillState(path, skillCompletions, id) === "todo")
+    .map((id) => byId.get(id))
+    .filter((item): item is Skill => Boolean(item))
+    .sort((a, b) => path.skillIds.indexOf(a.id) - path.skillIds.indexOf(b.id));
+};
+
+export type SkillActionConfirmation = {
+  /** Show the inline confirmation instead of applying immediately. */
+  confirm: boolean;
+  /** Why: blind Done click, unfinished prerequisites, or both. */
+  reason: "none" | "blind-done" | "prerequisites" | "both";
+};
+
+/**
+ * Soft guardrail, never a hard block. "I know this" is an explicit
+ * claim, so it stays one-tap unless prerequisites are unfinished.
+ * "Done" asks once when no resource for the skill was ever opened
+ * (looks like blind ticking); opening a resource first makes Done
+ * one-tap again. Unfinished prerequisites always warn, for both.
+ */
+export const skillActionConfirmation = (input: {
+  target: "done" | "known";
+  openedResource: boolean;
+  incompletePrerequisiteCount: number;
+}): SkillActionConfirmation => {
+  const blindDone = input.target === "done" && !input.openedResource;
+  const prerequisites = input.incompletePrerequisiteCount > 0;
+  return {
+    confirm: blindDone || prerequisites,
+    reason:
+      blindDone && prerequisites
+        ? "both"
+        : prerequisites
+          ? "prerequisites"
+          : blindDone
+            ? "blind-done"
+            : "none",
+  };
+};

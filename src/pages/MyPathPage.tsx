@@ -8,11 +8,14 @@ import { generatePath, replanPath, type GeneratedPath } from "../lib/pathEngine"
 import {
   dynamicTimeline,
   dynamicWeekDates,
+  incompletePrerequisites,
   matchesSkillFilter,
   pathProgress,
+  skillActionConfirmation,
   skillState,
   type SkillFilter,
 } from "../lib/pathProgress";
+import SkillActionConfirm from "../components/SkillActionConfirm";
 import {
   RATING_KEYS,
   answersFromProfile,
@@ -20,8 +23,10 @@ import {
   emptyProjectCompletion,
   isProjectReadyToComplete,
   isStudentAnswers,
+  loadOpenedResources,
   loadProjectCompletions,
   loadSkillCompletions,
+  markResourceOpened,
   saveSkillCompletions,
   setSkillState,
   relevantRatingKeys,
@@ -47,12 +52,11 @@ import {
 import {
   levelLabel,
   orderResources,
-  partLabelText,
-  partLabels,
   speedTipFor,
+  weekItemPresentation,
   type LearnerContext,
 } from "../lib/pathPresentation";
-import type { CurrentRole, ExperienceBand, LearnerProfile, LearningStyle, SkillRating } from "../types";
+import type { CurrentRole, ExperienceBand, LearnerProfile, LearningStyle, Skill, SkillRating } from "../types";
 
 type Props = {
   signedIn: boolean;
@@ -573,7 +577,7 @@ function PathView({
     }
     return seen;
   }, [path]);
-  const labels = useMemo(() => partLabels(path), [path]);
+  const presentation = useMemo(() => weekItemPresentation(path), [path]);
   const [completions, setCompletions] = useState<ProjectCompletions>(() => loadProjectCompletions());
   const [skillCompletions, setSkillCompletions] = useState<SkillCompletions>(() =>
     loadSkillCompletions(),
@@ -591,10 +595,54 @@ function PathView({
   const completedProjects = progress.projectsDone;
 
   const [skillFilter, setSkillFilter] = useState<SkillFilter>("all");
-  const changeSkillState = (skillId: string, state: SkillState) => {
-    const next = setSkillState(skillCompletions, skillId, state, new Date().toISOString());
+  const [openedResources, setOpenedResources] = useState<string[]>(() => loadOpenedResources());
+  const [pendingAction, setPendingAction] = useState<{
+    skillId: string;
+    target: "done" | "known";
+  } | null>(null);
+  const [expandedSkillId, setExpandedSkillId] = useState<string | null>(null);
+
+  const applySkillStates = (entries: [string, SkillState][]) => {
+    let next = skillCompletions;
+    const now = new Date().toISOString();
+    for (const [skillId, state] of entries) next = setSkillState(next, skillId, state, now);
     setSkillCompletions(next);
     saveSkillCompletions(next);
+    setPendingAction(null);
+  };
+
+  const changeSkillState = (skillId: string, state: SkillState) =>
+    applySkillStates([[skillId, state]]);
+
+  /** Done/Known go through the soft guardrail; undo is always immediate. */
+  const requestSkillState = (skillId: string, target: "done" | "known") => {
+    const missing = incompletePrerequisites(path, skillCompletions, SKILL_GRAPH, skillId);
+    const decision = skillActionConfirmation({
+      target,
+      openedResource: openedResources.includes(skillId),
+      incompletePrerequisiteCount: missing.length,
+    });
+    if (decision.confirm) setPendingAction({ skillId, target });
+    else changeSkillState(skillId, target);
+  };
+
+  const scrollToSkill = (skillId: string) => {
+    setSkillFilter("all");
+    setExpandedSkillId(skillId);
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`roadmap-skill-${skillId}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  };
+
+  const scrollToProject = (projectId: string) => {
+    setSkillFilter("all");
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`roadmap-project-${projectId}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
   };
 
   const updateCompletion = (completion: ProjectCompletion) => {
@@ -730,28 +778,99 @@ function PathView({
             </header>
             <ul>
               {items.map((item) => {
-                const label = labels.get(`${week.weekIndex}:${item.kind}:${item.id}`);
+                const view = presentation.get(`${week.weekIndex}:${item.kind}:${item.id}`);
+                if (view?.role === "continuation") {
+                  const title =
+                    item.kind === "project"
+                      ? projectById.get(item.id)?.title ?? item.id
+                      : skillById.get(item.id)?.title ?? item.id;
+                  return (
+                    <li key={`c-${item.kind}-${item.id}-${week.weekIndex}`}>
+                      <button
+                        type="button"
+                        className="mypath-continuation"
+                        onClick={() =>
+                          item.kind === "project" ? scrollToProject(item.id) : scrollToSkill(item.id)
+                        }
+                      >
+                        <span aria-hidden="true">↳</span>
+                        <span>
+                          {item.kind === "project" ? `Project: ${title}` : title}{" "}
+                          {item.kind === "project"
+                            ? `starts here (Part ${view.part} of ${view.total}) — brief & finish in Week ${view.mainWeekIndex + 1}`
+                            : `continues here (Part ${view.part} of ${view.total}) — finish it in Week ${view.mainWeekIndex + 1}`}{" "}
+                          · {item.hours}h this week
+                        </span>
+                      </button>
+                    </li>
+                  );
+                }
                 return item.kind === "project" ? (
-                  <li key={`p-${item.id}-${week.weekIndex}`}>
+                  <li key={`p-${item.id}-${week.weekIndex}`} id={`roadmap-project-${item.id}`}>
                     <ProjectCard
                       projectId={item.id}
-                      hours={item.hours}
-                      partText={partLabelText(label)}
-                      showCompletion={saved && (!label || label.part === label.total)}
+                      hours={view?.totalHours ?? item.hours}
+                      spanText={
+                        view && view.total > 1
+                          ? `spans Weeks ${view.firstWeekIndex + 1}–${view.lastWeekIndex + 1}`
+                          : ""
+                      }
+                      showCompletion={saved}
                       completion={completions[item.id] ?? emptyProjectCompletion(item.id)}
                       onCompletionChange={updateCompletion}
                     />
                   </li>
                 ) : (
-                  <li key={`s-${item.id}-${week.weekIndex}`}>
+                  <li key={`s-${item.id}-${week.weekIndex}`} id={`roadmap-skill-${item.id}`}>
                     <SkillRow
                       skillId={item.id}
-                      hours={item.hours}
-                      partText={partLabelText(label)}
+                      hours={view?.totalHours ?? item.hours}
+                      spanText={
+                        view && view.total > 1
+                          ? `spans Weeks ${view.firstWeekIndex + 1}–${view.lastWeekIndex + 1} · one entry, tick it here`
+                          : ""
+                      }
                       learningStyle={learningStyle}
                       learner={learner}
                       state={saved ? skillState(path, skillCompletions, item.id) : "todo"}
+                      expanded={expandedSkillId === item.id ? true : undefined}
+                      onToggleExpanded={(open) =>
+                        setExpandedSkillId(open ? item.id : null)
+                      }
+                      pendingTarget={
+                        pendingAction?.skillId === item.id ? pendingAction.target : null
+                      }
+                      incompletePrerequisites={
+                        saved
+                          ? incompletePrerequisites(path, skillCompletions, SKILL_GRAPH, item.id)
+                          : []
+                      }
+                      onRequestState={
+                        saved ? (target) => requestSkillState(item.id, target) : undefined
+                      }
                       onChangeState={saved ? (state) => changeSkillState(item.id, state) : undefined}
+                      onConfirmPending={() =>
+                        pendingAction &&
+                        applySkillStates([[item.id, pendingAction.target]])
+                      }
+                      onConfirmWithPrerequisitesKnown={() =>
+                        pendingAction &&
+                        applySkillStates([
+                          ...incompletePrerequisites(
+                            path, skillCompletions, SKILL_GRAPH, item.id,
+                          ).map((skill): [string, SkillState] => [skill.id, "known"]),
+                          [item.id, pendingAction.target],
+                        ])
+                      }
+                      onDoPrerequisitesFirst={() => {
+                        const first = incompletePrerequisites(
+                          path, skillCompletions, SKILL_GRAPH, item.id,
+                        )[0];
+                        setPendingAction(null);
+                        if (first) scrollToSkill(first.id);
+                      }}
+                      onCancelPending={() => setPendingAction(null)}
+                      onResourceOpened={() => setOpenedResources(markResourceOpened(item.id))}
                     />
                   </li>
                 );
@@ -813,14 +932,14 @@ function PathView({
 function ProjectCard({
   projectId,
   hours,
-  partText,
+  spanText,
   showCompletion,
   completion,
   onCompletionChange,
 }: {
   projectId: string;
   hours: number;
-  partText: string;
+  spanText: string;
   showCompletion: boolean;
   completion: ProjectCompletion;
   onCompletionChange: (completion: ProjectCompletion) => void;
@@ -851,8 +970,8 @@ function ProjectCard({
           onClick={() => setOpen((value) => !value)}
         >
           <span>
-            <b>Project: {project.title}{partText ? ` · ${partText}` : ""}{done ? " · ✓ Complete" : ""}</b>
-            <span>{hours}h · {project.scope}</span>
+            <b>Project: {project.title}{done ? " · ✓ Complete" : ""}</b>
+            <span>{hours}h{spanText ? ` · ${spanText}` : ""} · {project.scope}</span>
           </span>
           <ChevronDown size={15} className={open ? "rotated" : ""} />
         </button>
@@ -943,21 +1062,46 @@ function ProjectCard({
 function SkillRow({
   skillId,
   hours,
-  partText,
+  spanText,
   learningStyle,
   learner,
   state = "todo",
+  expanded,
+  onToggleExpanded,
+  pendingTarget,
+  incompletePrerequisites: missingPrerequisites = [],
+  onRequestState,
   onChangeState,
+  onConfirmPending,
+  onConfirmWithPrerequisitesKnown,
+  onDoPrerequisitesFirst,
+  onCancelPending,
+  onResourceOpened,
 }: {
   skillId: string;
   hours: number;
-  partText: string;
+  spanText: string;
   learningStyle: LearningStyle;
   learner: { experienceBand: ExperienceBand; ratings: Record<string, SkillRating> };
   state?: SkillState;
+  expanded?: boolean;
+  onToggleExpanded?: (open: boolean) => void;
+  pendingTarget?: "done" | "known" | null;
+  incompletePrerequisites?: Skill[];
+  onRequestState?: (target: "done" | "known") => void;
   onChangeState?: (state: SkillState) => void;
+  onConfirmPending?: () => void;
+  onConfirmWithPrerequisitesKnown?: () => void;
+  onDoPrerequisitesFirst?: () => void;
+  onCancelPending?: () => void;
+  onResourceOpened?: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = expanded ?? localOpen;
+  const setOpen = (value: boolean) => {
+    setLocalOpen(value);
+    onToggleExpanded?.(value);
+  };
   const skill = skillById.get(skillId);
   if (!skill) return <span>{skillId}</span>;
   const context: LearnerContext = {
@@ -966,6 +1110,8 @@ function SkillRow({
   };
   const resources = orderResources(skill.resources, learningStyle, context);
   const badge = state === "done" ? " · ✓ Done" : state === "known" ? " · Known ✓" : "";
+  const request = (target: "done" | "known") =>
+    onRequestState ? onRequestState(target) : onChangeState?.(target);
   return (
     <div className={`mypath-skill ${state}`}>
       <div className="mypath-skill-row">
@@ -979,7 +1125,9 @@ function SkillRow({
                 ? `Mark ${skill.title} done`
                 : `Move ${skill.title} back to my path`
             }
-            onClick={() => onChangeState(state === "todo" ? "done" : "todo")}
+            onClick={() =>
+              state === "todo" ? request("done") : onChangeState("todo")
+            }
           >
             {state === "todo" ? <span className="empty-check" /> : <Check size={14} />}
           </button>
@@ -988,25 +1136,41 @@ function SkillRow({
           type="button"
           className="mypath-skill-head"
           aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => setOpen(!open)}
         >
           <span>
-            <b>{skill.title}{partText ? ` · ${partText}` : ""}{badge}</b>
-            <small>{phaseTitle.get(skill.phase) ?? skill.phase} · {hours}h</small>
+            <b>{skill.title}{badge}</b>
+            <small>
+              {phaseTitle.get(skill.phase) ?? skill.phase} · {hours}h
+              {spanText ? ` · ${spanText}` : ""}
+            </small>
           </span>
           <ChevronDown size={15} className={open ? "rotated" : ""} />
         </button>
       </div>
+      {pendingTarget && onConfirmPending && onCancelPending && (
+        <SkillActionConfirm
+          skillTitle={skill.title}
+          target={pendingTarget}
+          incompletePrerequisites={missingPrerequisites}
+          onConfirm={onConfirmPending}
+          onConfirmWithPrerequisitesKnown={
+            onConfirmWithPrerequisitesKnown ?? onConfirmPending
+          }
+          onDoPrerequisitesFirst={onDoPrerequisitesFirst ?? onCancelPending}
+          onCancel={onCancelPending}
+        />
+      )}
       {open && (
         <>
-          {onChangeState && (
+          {onChangeState && !pendingTarget && (
             <div className="mypath-skill-actions">
               {state === "todo" && (
                 <>
-                  <button type="button" className="mypath-chip" onClick={() => onChangeState("done")}>
+                  <button type="button" className="mypath-chip" onClick={() => request("done")}>
                     Mark done
                   </button>
-                  <button type="button" className="mypath-chip" onClick={() => onChangeState("known")}>
+                  <button type="button" className="mypath-chip" onClick={() => request("known")}>
                     I know this — skip
                   </button>
                 </>
@@ -1025,7 +1189,7 @@ function SkillRow({
                   <button type="button" className="mypath-chip" onClick={() => onChangeState("todo")}>
                     Learn it anyway
                   </button>
-                  <button type="button" className="mypath-chip" onClick={() => onChangeState("done")}>
+                  <button type="button" className="mypath-chip" onClick={() => request("done")}>
                     Mark done instead
                   </button>
                 </>
@@ -1036,7 +1200,12 @@ function SkillRow({
           <ul className="mypath-resources">
             {resources.map((resource, index) => (
               <li key={resource.url}>
-                <a href={resource.url} target="_blank" rel="noreferrer">
+                <a
+                  href={resource.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={onResourceOpened}
+                >
                   {resource.title} <ExternalLink size={12} />
                 </a>
                 <span>

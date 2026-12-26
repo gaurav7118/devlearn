@@ -331,3 +331,55 @@ test("dynamic week dates collapse resolved weeks and pull remaining forward", ()
   assert.equal(behind[0].startDate, "2026-12-21");
   assert.equal(behind[1].startDate, "2026-12-28");
 });
+
+test("incomplete prerequisites: only in-path todo prerequisites warn, in path order", () => {
+  const { incompletePrerequisites, skillActionConfirmation } =
+    require("../node_modules/.cache/devlearn-tests/lib/pathProgress.js");
+  const g = {
+    ...graph,
+    skills: [
+      skill("a", "foundations", 3),
+      { ...skill("b", "foundations", 4), prerequisites: ["a", "outside"] },
+      { ...skill("c", "build", 6), prerequisites: ["b", "a"] },
+    ],
+  };
+  const p = { ...path, skillIds: ["a", "b", "c"], completedSkillIds: [] };
+  // c builds on b and a, both todo -> both, ordered by path position.
+  assert.deepEqual(
+    incompletePrerequisites(p, {}, g, "c").map((s) => s.id),
+    ["a", "b"],
+  );
+  // a done, b known -> no warning. "outside" is not in path -> never warns.
+  const completions = {
+    a: { skillId: "a", completedAt: "2026-12-08T00:00:00Z", state: "done" },
+    b: { skillId: "b", completedAt: "2026-12-08T00:00:00Z", state: "known" },
+  };
+  assert.deepEqual(incompletePrerequisites(p, completions, g, "c"), []);
+  assert.deepEqual(incompletePrerequisites(p, {}, g, "b").map((s) => s.id), ["a"]);
+  assert.deepEqual(incompletePrerequisites(p, {}, g, "missing"), []);
+});
+
+test("confirm guardrail: blind Done asks, opened resource or Know-this is one-tap", () => {
+  const { skillActionConfirmation } =
+    require("../node_modules/.cache/devlearn-tests/lib/pathProgress.js");
+  assert.deepEqual(
+    skillActionConfirmation({ target: "done", openedResource: false, incompletePrerequisiteCount: 0 }),
+    { confirm: true, reason: "blind-done" },
+  );
+  assert.deepEqual(
+    skillActionConfirmation({ target: "done", openedResource: true, incompletePrerequisiteCount: 0 }),
+    { confirm: false, reason: "none" },
+  );
+  assert.deepEqual(
+    skillActionConfirmation({ target: "known", openedResource: false, incompletePrerequisiteCount: 0 }),
+    { confirm: false, reason: "none" },
+  );
+  assert.deepEqual(
+    skillActionConfirmation({ target: "known", openedResource: false, incompletePrerequisiteCount: 2 }),
+    { confirm: true, reason: "prerequisites" },
+  );
+  assert.deepEqual(
+    skillActionConfirmation({ target: "done", openedResource: false, incompletePrerequisiteCount: 1 }),
+    { confirm: true, reason: "both" },
+  );
+});

@@ -21,6 +21,7 @@ export const PROFILE_KEY = "devlearn.profile.v1";
 export const PATH_KEY = "devlearn.path.v1";
 export const PROJECT_COMPLETIONS_KEY = "devlearn.projectCompletions.v1";
 export const SKILL_COMPLETIONS_KEY = "devlearn.skillCompletions.v1";
+export const OPENED_RESOURCES_KEY = "devlearn.openedResources.v1";
 
 export const RATING_KEYS = ["python", "apis", "databases", "cloud", "ml-basics"] as const;
 export type RatingKey = (typeof RATING_KEYS)[number];
@@ -507,4 +508,30 @@ export const saveProfileAndPath = (profile: LearnerProfile, path: GeneratedPath)
   const profileOk = write(PROFILE_KEY, JSON.stringify(profile));
   const pathOk = write(PATH_KEY, JSON.stringify(path));
   return profileOk && pathOk;
+};
+
+/**
+ * Skills whose resource link was opened at least once on this device.
+ * Used only to soften the Done guardrail: Done after opening a
+ * resource is one-tap; Done with nothing opened asks once.
+ */
+export const parseOpenedResources = (raw: string | null): string[] => {
+  if (!raw) return [];
+  try {
+    const data: unknown = JSON.parse(raw);
+    return Array.isArray(data)
+      ? [...new Set(data.filter((item): item is string => typeof item === "string" && item !== ""))]
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+export const loadOpenedResources = (): string[] =>
+  parseOpenedResources(read(OPENED_RESOURCES_KEY));
+
+export const markResourceOpened = (skillId: string): string[] => {
+  const next = [...new Set([...loadOpenedResources(), skillId])];
+  write(OPENED_RESOURCES_KEY, JSON.stringify(next));
+  return next;
 };
