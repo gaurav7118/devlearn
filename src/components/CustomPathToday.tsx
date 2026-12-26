@@ -1,0 +1,259 @@
+import { useMemo, useState } from "react";
+import {
+  ArrowUpRight, CalendarDays, Check, Clock3, ExternalLink, Flame,
+  FolderKanban, RefreshCw, Route, Sparkles,
+} from "lucide-react";
+import { SKILL_GRAPH } from "../data/skillGraph";
+import { replanPath, type GeneratedPath } from "../lib/pathEngine";
+import {
+  loadProjectCompletions,
+  loadSavedPath,
+  loadSavedProfile,
+  loadSkillCompletions,
+  saveProfileAndPath,
+  saveSkillCompletions,
+  toggleSkillCompletion,
+  type ProjectCompletions,
+  type SkillCompletions,
+} from "../lib/learnerPathStorage";
+import {
+  activityDates,
+  pathProgress,
+  scheduleStatus,
+  todayFocus,
+  weeklyStreak,
+} from "../lib/pathProgress";
+import type { LearnerProfile } from "../types";
+
+const projectById = new Map(SKILL_GRAPH.projects.map((project) => [project.id, project]));
+const phaseTitle = new Map(SKILL_GRAPH.phases.map((phase) => [phase.id, phase.title]));
+
+const formatDate = (iso: string): string => {
+  const date = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(date.getTime())
+    ? iso
+    : date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+};
+
+/**
+ * Dashboard home for the custom path (Phase 2b): today-only focus,
+ * progress + forgiving weekly streak, and a gentle re-plan offer when
+ * life got in the way. Legacy roadmap sections stay below this card —
+ * the two tracks run side by side for now.
+ */
+export default function CustomPathToday({ setPage }: { setPage: (page: string) => void }) {
+  const [profile, setProfile] = useState<LearnerProfile | null>(() => loadSavedProfile());
+  const [path, setPath] = useState<GeneratedPath | null>(() => loadSavedPath());
+  const [skillCompletions, setSkillCompletions] = useState<SkillCompletions>(() =>
+    loadSkillCompletions(),
+  );
+  const [projectCompletions] = useState<ProjectCompletions>(() => loadProjectCompletions());
+  const [replanPreview, setReplanPreview] = useState<GeneratedPath | null>(null);
+  const [notice, setNotice] = useState("");
+
+  const today = new Date().toISOString().slice(0, 10);
+
+  const derived = useMemo(() => {
+    if (!profile || !path) return null;
+    const progress = pathProgress(path, skillCompletions, projectCompletions, SKILL_GRAPH, today);
+    return {
+      progress,
+      focus: todayFocus(path, skillCompletions, projectCompletions, SKILL_GRAPH, profile),
+      schedule: scheduleStatus(path, progress, today),
+      streak: weeklyStreak(activityDates(skillCompletions, projectCompletions), today),
+    };
+  }, [profile, path, skillCompletions, projectCompletions, today]);
+
+  if (!profile || !path || !derived) {
+    return (
+      <section className="custom-path-banner" aria-label="Custom learning path">
+        <div className="custom-path-icon"><Route size={20} /></div>
+        <div>
+          <b>Build my custom path</b>
+          <span>
+            Six quick questions. A plan built around your experience, stack, goal and
+            weekly time — free resources only. Your roadmap below stays as it is.
+          </span>
+        </div>
+        <button className="custom-path-cta" onClick={() => setPage("mypath")}>
+          Start <Sparkles size={14} />
+        </button>
+      </section>
+    );
+  }
+
+  const { progress, focus, schedule, streak } = derived;
+  const focusProject = focus.projectId ? projectById.get(focus.projectId) : undefined;
+
+  const toggleSkill = (skillId: string) => {
+    const next = toggleSkillCompletion(skillCompletions, skillId, new Date().toISOString());
+    setSkillCompletions(next);
+    saveSkillCompletions(next);
+  };
+
+  const previewReplan = () => {
+    const completedSkillIds = Object.keys(skillCompletions);
+    const completedProjectIds = Object.values(projectCompletions)
+      .filter((item) => item.completedAt)
+      .map((item) => item.projectId);
+    setReplanPreview(
+      replanPath(path, completedSkillIds, profile, SKILL_GRAPH, today, { completedProjectIds }),
+    );
+    setNotice("");
+  };
+
+  const applyReplan = () => {
+    if (!replanPreview) return;
+    const nextProfile = { ...profile, updatedAt: new Date().toISOString() };
+    if (!saveProfileAndPath(nextProfile, replanPreview)) {
+      setNotice("Could not save the new plan on this device — browser storage may be full or blocked.");
+      return;
+    }
+    setProfile(nextProfile);
+    setPath(replanPreview);
+    setReplanPreview(null);
+    setNotice("Plan reshuffled from today. Everything you finished stays finished.");
+  };
+
+  return (
+    <section className="today-card" aria-label="Your custom path today">
+      <div className="today-head">
+        <div>
+          <span className="eyebrow">TODAY · MY PATH</span>
+          <h3>
+            {progress.allDone
+              ? "Path complete — nicely done"
+              : `Week ${progress.currentWeek} of ${progress.totalWeeks}`}
+            {progress.currentPhaseId
+              ? ` · ${phaseTitle.get(progress.currentPhaseId) ?? progress.currentPhaseId}`
+              : ""}
+          </h3>
+        </div>
+        <button className="text-btn" onClick={() => setPage("mypath")}>
+          Full path <ArrowUpRight size={14} />
+        </button>
+      </div>
+
+      <div className="today-progress" aria-label="Path progress">
+        <div className="progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent} aria-label={`${progress.percent}% of path complete`}>
+          <span style={{ width: `${progress.percent}%` }} />
+        </div>
+        <b>{progress.percent}%</b>
+      </div>
+      <div className="today-stats">
+        <span><Check size={13} /> {progress.skillsDone}/{progress.skillsTotal} skills</span>
+        <span><FolderKanban size={13} /> {progress.projectsDone}/{progress.projectsTotal} projects</span>
+        <span><Clock3 size={13} /> {progress.hoursDone}h of {progress.hoursTotal}h</span>
+        <span>
+          <Flame size={13} />{" "}
+          {streak > 0
+            ? `${streak}-week streak`
+            : "Finish one skill this week to start a streak"}
+        </span>
+        <span><CalendarDays size={13} /> Finish ~{formatDate(path.estimatedEndDate)}</span>
+      </div>
+
+      {progress.allDone ? (
+        <p className="today-done">
+          Every skill and project on this path is complete. Adjust your answers in
+          My Path whenever you are ready for the next route.
+        </p>
+      ) : (
+        <>
+          <p className="today-focus-label">
+            {focus.items.length > 0
+              ? `Your focus now — about ${focus.focusHours}h, one week at your pace:`
+              : "Skills done — your project is the focus now:"}
+          </p>
+          <ul className="today-focus">
+            {focus.items.map((item) => (
+              <li key={item.skill.id}>
+                <button
+                  type="button"
+                  className="today-check"
+                  aria-label={`Mark ${item.skill.title} complete`}
+                  onClick={() => toggleSkill(item.skill.id)}
+                >
+                  <span className="empty-check" />
+                </button>
+                <div>
+                  <b>{item.skill.title}</b>
+                  <small>
+                    {phaseTitle.get(item.skill.phase) ?? item.skill.phase} · {item.hours}h
+                  </small>
+                  {item.resource && (
+                    <a href={item.resource.url} target="_blank" rel="noreferrer">
+                      {item.resource.title} <ExternalLink size={12} />
+                      <span>
+                        {item.resourceLevelLabel ? `${item.resourceLevelLabel} · ` : ""}
+                        {item.resource.kind}
+                        {item.speedTip ? ` · ${item.speedTip}` : ""} · free
+                      </span>
+                    </a>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {focusProject && (
+            <p className="today-project">
+              <FolderKanban size={14} />
+              <span>
+                {focus.projectStarted ? "Project in progress: " : "Project coming up: "}
+                <b>{focusProject.title}</b> — {focusProject.scope}{" "}
+                <button type="button" className="mypath-link" onClick={() => setPage("mypath")}>
+                  Open brief
+                </button>
+              </span>
+            </p>
+          )}
+        </>
+      )}
+
+      {schedule.behind && !replanPreview && (
+        <div className="today-replan" role="note">
+          <RefreshCw size={15} />
+          <p>
+            Life happens — you are about {schedule.weeksBehind}{" "}
+            {schedule.weeksBehind === 1 ? "week" : "weeks"} behind the original dates,
+            and that is fine. Want the remaining plan reshuffled from today at{" "}
+            {path.weeklyHours} hrs/week? Finished work stays finished.
+          </p>
+          <button type="button" className="mypath-secondary" onClick={previewReplan}>
+            Preview re-plan
+          </button>
+        </div>
+      )}
+
+      {replanPreview && (
+        <div className="today-replan preview" role="note" aria-label="Re-plan preview">
+          <RefreshCw size={15} />
+          <div>
+            <p>
+              <b>New plan from today:</b> {replanPreview.totalWeeks} weeks at{" "}
+              {replanPreview.weeklyHours} hrs/week, finishing ~
+              {formatDate(replanPreview.estimatedEndDate)} (was ~
+              {formatDate(path.estimatedEndDate)}). {replanPreview.skillIds.length} skills
+              and {replanPreview.projectIds.length} projects remain;{" "}
+              {replanPreview.completedSkillIds.length} finished skill
+              {replanPreview.completedSkillIds.length === 1 ? "" : "s"} pinned as done.
+            </p>
+            <div className="mypath-actions">
+              <button type="button" className="mypath-primary" onClick={applyReplan}>
+                <Check size={15} /> Use this plan
+              </button>
+              <button
+                type="button"
+                className="mypath-secondary"
+                onClick={() => setReplanPreview(null)}
+              >
+                Keep current plan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {notice && <p className="mypath-notice" role="status">{notice}</p>}
+    </section>
+  );
+}

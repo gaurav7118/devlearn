@@ -20,6 +20,7 @@ export const ONBOARDING_KEY = "devlearn.onboarding.v1";
 export const PROFILE_KEY = "devlearn.profile.v1";
 export const PATH_KEY = "devlearn.path.v1";
 export const PROJECT_COMPLETIONS_KEY = "devlearn.projectCompletions.v1";
+export const SKILL_COMPLETIONS_KEY = "devlearn.skillCompletions.v1";
 
 export const RATING_KEYS = ["python", "apis", "databases", "cloud", "ml-basics"] as const;
 export type RatingKey = (typeof RATING_KEYS)[number];
@@ -377,6 +378,46 @@ export const parseProjectCompletions = (raw: string | null): ProjectCompletions 
   return completions;
 };
 
+// --- Skill completion (local only; Supabase sync is Phase 2c) ---
+
+export type SkillCompletion = {
+  skillId: string;
+  /** ISO timestamp when marked complete. */
+  completedAt: string;
+};
+
+export type SkillCompletions = Record<string, SkillCompletion>;
+
+export const parseSkillCompletions = (raw: string | null): SkillCompletions => {
+  if (!raw) return {};
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (!isRecord(data)) return {};
+  const completions: SkillCompletions = {};
+  for (const [skillId, value] of Object.entries(data)) {
+    if (!isRecord(value)) continue;
+    if (typeof value.completedAt !== "string" || value.completedAt === "") continue;
+    completions[skillId] = { skillId, completedAt: value.completedAt };
+  }
+  return completions;
+};
+
+/** Toggle one skill's completion. Pure: returns a new record. */
+export const toggleSkillCompletion = (
+  completions: SkillCompletions,
+  skillId: string,
+  now: string,
+): SkillCompletions => {
+  const next = { ...completions };
+  if (next[skillId]) delete next[skillId];
+  else next[skillId] = { skillId, completedAt: now };
+  return next;
+};
+
 // --- localStorage wrappers (guarded; storage may be unavailable) ---
 
 const read = (key: string): string | null => {
@@ -419,6 +460,12 @@ export const loadProjectCompletions = (): ProjectCompletions =>
 
 export const saveProjectCompletions = (completions: ProjectCompletions): boolean =>
   write(PROJECT_COMPLETIONS_KEY, JSON.stringify(completions));
+
+export const loadSkillCompletions = (): SkillCompletions =>
+  parseSkillCompletions(read(SKILL_COMPLETIONS_KEY));
+
+export const saveSkillCompletions = (completions: SkillCompletions): boolean =>
+  write(SKILL_COMPLETIONS_KEY, JSON.stringify(completions));
 
 export const saveProfileAndPath = (profile: LearnerProfile, path: GeneratedPath): boolean => {
   const profileOk = write(PROFILE_KEY, JSON.stringify(profile));

@@ -669,3 +669,44 @@ body,.app-shell { background: var(--dl-bg); color:var(--dl-text); }
 .mypath-field{display:grid;gap:5px;font-size:12px;font-weight:600}
 .mypath-field input,.mypath-field textarea{border:1px solid var(--dl-border);border-radius:9px;background:var(--dl-surface);color:var(--dl-text);padding:10px 12px;font:400 13px 'DM Sans';width:100%;box-sizing:border-box}
 .mypath-field input:focus-visible,.mypath-field textarea:focus-visible{outline:2px solid var(--dl-accent);outline-offset:1px}
+
+/* Dashboard Today card + skill completion (Phase 2b) */
+.today-card{margin:0 0 18px;padding:18px;border:1px solid var(--dl-border);border-radius:14px;background:linear-gradient(115deg,var(--dl-accent-soft),transparent),var(--dl-surface);color:var(--dl-text)}
+.today-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.today-head h3{font:800 19px Manrope;margin:4px 0 0;letter-spacing:-.3px}
+.today-progress{display:flex;align-items:center;gap:12px;margin:14px 0 10px}
+.today-progress .progress-track{flex:1}
+.today-progress b{font:800 15px Manrope;color:var(--dl-accent)}
+.today-stats{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:var(--dl-muted)}
+.today-stats span{display:inline-flex;align-items:center;gap:6px}
+.today-stats svg{color:var(--dl-teal)}
+.today-focus-label{margin:16px 0 9px;font-size:12.5px;font-weight:700}
+.today-focus{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.today-focus li{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border:1px solid var(--dl-border);border-radius:12px;background:var(--dl-surface)}
+.today-focus b{display:block;font-size:13.5px}
+.today-focus small{display:block;margin-top:2px;font-size:11px;color:var(--dl-muted)}
+.today-focus a{display:inline-flex;flex-wrap:wrap;gap:3px 8px;align-items:baseline;margin-top:6px;color:var(--dl-accent);font-size:12.5px;font-weight:600;text-decoration:none}
+.today-focus a:hover{text-decoration:underline}
+.today-focus a span{font-size:11px;font-weight:400;color:var(--dl-muted)}
+.today-check{flex:0 0 auto;width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--dl-border);border-radius:10px;background:var(--dl-surface);color:#fff;cursor:pointer;margin-top:1px}
+.today-check:hover{border-color:var(--dl-accent)}
+.today-check:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
+.today-check.done{background:var(--dl-teal);border-color:var(--dl-teal)}
+.today-project{display:flex;gap:9px;align-items:flex-start;margin:13px 0 0;font-size:12.5px;line-height:1.55;color:var(--dl-muted)}
+.today-project svg{flex:0 0 auto;color:var(--dl-accent);margin-top:2px}
+.today-project b{color:var(--dl-text)}
+.today-done{margin:14px 0 0;font-size:13px;line-height:1.6;color:var(--dl-muted)}
+.today-replan{display:flex;gap:11px;align-items:flex-start;margin-top:15px;padding:14px 16px;border:1px dashed var(--dl-border);border-radius:12px}
+.today-replan svg{flex:0 0 auto;color:var(--dl-teal);margin-top:2px}
+.today-replan p{margin:0;font-size:12.5px;line-height:1.6;color:var(--dl-muted);flex:1}
+.today-replan p b{color:var(--dl-text)}
+.today-replan .mypath-secondary{flex:0 0 auto}
+.today-replan .mypath-actions{margin-top:11px}
+.mypath-skill-row{display:flex;align-items:center;gap:9px}
+.mypath-skill-row .mypath-skill-head{flex:1}
+.mypath-skill.done .mypath-skill-head b{color:var(--dl-muted)}
+@media(max-width:560px){
+ .today-card{padding:15px}
+ .today-replan{flex-wrap:wrap}
+ .today-replan .mypath-secondary{width:100%;justify-content:center}
+}

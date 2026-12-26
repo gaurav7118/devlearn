@@ -1,0 +1,305 @@
+import type { LearnerProfile, Skill, SkillGraph, SkillResource } from "../types";
+import type { GeneratedPath } from "./pathEngine";
+import type { ProjectCompletions, SkillCompletions } from "./learnerPathStorage";
+import { levelLabel, orderResources, speedTipFor } from "./pathPresentation";
+
+/**
+ * Progress logic for the dashboard "Today" home (Phase 2b).
+ * Pure functions over the saved path + local completions, so the
+ * retention rules are testable: today-only focus sized to the learner's
+ * weekly hours, a forgiving weekly streak (never daily guilt), and
+ * behind-schedule detection that offers a re-plan instead of blame.
+ */
+
+const round1 = (value: number): number => Math.round(value * 10) / 10;
+
+const dayMs = 24 * 60 * 60 * 1000;
+
+/** Parse yyyy-mm-dd (or an ISO timestamp's date part) to UTC ms. NaN if bad. */
+const parseDay = (value: string): number => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return NaN;
+  return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+};
+
+/** Monday (UTC) of the week containing the given day, as yyyy-mm-dd. */
+export const weekStartOf = (value: string): string => {
+  const ms = parseDay(value);
+  if (Number.isNaN(ms)) return "";
+  const date = new Date(ms);
+  const sinceMonday = (date.getUTCDay() + 6) % 7;
+  return new Date(ms - sinceMonday * dayMs).toISOString().slice(0, 10);
+};
+
+const addWeeks = (weekStart: string, weeks: number): string =>
+  new Date(parseDay(weekStart) + weeks * 7 * dayMs).toISOString().slice(0, 10);
+
+/**
+ * Forgiving weekly streak: consecutive weeks with at least one
+ * completion/activity. The current week never breaks the streak — if
+ * nothing is done yet this week, counting starts from last week, so a
+ * quiet Monday morning does not wipe out months of consistency.
+ */
+export const weeklyStreak = (activityDates: string[], today: string): number => {
+  const activeWeeks = new Set(
+    activityDates.map(weekStartOf).filter((week) => week !== ""),
+  );
+  if (activeWeeks.size === 0) return 0;
+  let cursor = weekStartOf(today);
+  if (!activeWeeks.has(cursor)) cursor = addWeeks(cursor, -1);
+  let streak = 0;
+  while (activeWeeks.has(cursor)) {
+    streak += 1;
+    cursor = addWeeks(cursor, -1);
+  }
+  return streak;
+};
+
+/** All completion timestamps (skills + projects) for streak/activity. */
+export const activityDates = (
+  skillCompletions: SkillCompletions,
+  projectCompletions: ProjectCompletions,
+): string[] => [
+  ...Object.values(skillCompletions).map((item) => item.completedAt),
+  ...Object.values(projectCompletions)
+    .map((item) => item.completedAt)
+    .filter((value) => value !== ""),
+];
+
+export type PathProgress = {
+  skillsDone: number;
+  skillsTotal: number;
+  projectsDone: number;
+  projectsTotal: number;
+  /** Skills + projects combined, 0-100. */
+  percent: number;
+  hoursDone: number;
+  hoursTotal: number;
+  /** 1-based week the learner is in by the calendar, clamped to the plan. */
+  currentWeek: number;
+  totalWeeks: number;
+  /** Phase id of the next incomplete skill (last phase when finished). */
+  currentPhaseId: string;
+  allDone: boolean;
+};
+
+const skillHoursInPath = (path: GeneratedPath): Map<string, number> => {
+  const hours = new Map<string, number>();
+  for (const week of path.weeks) {
+    for (const item of week.items) {
+      hours.set(`${item.kind}:${item.id}`, round1((hours.get(`${item.kind}:${item.id}`) ?? 0) + item.hours));
+    }
+  }
+  return hours;
+};
+
+export const isSkillDone = (
+  path: GeneratedPath,
+  skillCompletions: SkillCompletions,
+  skillId: string,
+): boolean => Boolean(skillCompletions[skillId]) || path.completedSkillIds.includes(skillId);
+
+export const isProjectDone = (
+  path: GeneratedPath,
+  projectCompletions: ProjectCompletions,
+  projectId: string,
+): boolean =>
+  Boolean(projectCompletions[projectId]?.completedAt) ||
+  path.completedProjectIds.includes(projectId);
+
+export const pathProgress = (
+  path: GeneratedPath,
+  skillCompletions: SkillCompletions,
+  projectCompletions: ProjectCompletions,
+  graph: SkillGraph,
+  today: string,
+): PathProgress => {
+  const skillIds = [...new Set([...path.completedSkillIds, ...path.skillIds])];
+  const projectIds = [...new Set([...path.completedProjectIds, ...path.projectIds])];
+  const skillsDone = skillIds.filter((id) => isSkillDone(path, skillCompletions, id)).length;
+  const projectsDone = projectIds.filter((id) =>
+    isProjectDone(path, projectCompletions, id),
+  ).length;
+  const total = skillIds.length + projectIds.length;
+  const done = skillsDone + projectsDone;
+
+  const inPathHours = skillHoursInPath(path);
+  const skillById = new Map(graph.skills.map((skill) => [skill.id, skill]));
+  const projectById = new Map(graph.projects.map((project) => [project.id, project]));
+  // Completed work pinned by a re-plan is no longer scheduled in weeks;
+  // count its graph estimate so hours done/total stay honest across re-plans.
+  const pinnedSkillHours = path.completedSkillIds
+    .filter((id) => !inPathHours.has(`skill:${id}`))
+    .reduce((sum, id) => sum + (skillById.get(id)?.estimatedHours ?? 0), 0);
+  const pinnedProjectHours = path.completedProjectIds
+    .filter((id) => !inPathHours.has(`project:${id}`))
+    .reduce((sum, id) => sum + (projectById.get(id)?.estimatedHours ?? 0), 0);
+  const hoursTotal = round1(path.totalHours + pinnedSkillHours + pinnedProjectHours);
+  let hoursDone = round1(pinnedSkillHours + pinnedProjectHours);
+  for (const [key, hours] of inPathHours) {
+    const [kind, id] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
+    const itemDone =
+      kind === "skill"
+        ? isSkillDone(path, skillCompletions, id)
+        : isProjectDone(path, projectCompletions, id);
+    if (itemDone) hoursDone = round1(hoursDone + hours);
+  }
+
+  const elapsedDays = Math.floor((parseDay(today) - parseDay(path.startDate)) / dayMs);
+  const calendarWeek = Number.isNaN(elapsedDays) || elapsedDays < 0
+    ? 1
+    : Math.floor(elapsedDays / 7) + 1;
+  const currentWeek = Math.min(Math.max(1, calendarWeek), Math.max(1, path.totalWeeks));
+
+  const nextSkillId = path.skillIds.find((id) => !isSkillDone(path, skillCompletions, id));
+  const lastSkillId = skillIds[skillIds.length - 1];
+  const currentPhaseId =
+    skillById.get(nextSkillId ?? lastSkillId ?? "")?.phase ?? "";
+
+  return {
+    skillsDone,
+    skillsTotal: skillIds.length,
+    projectsDone,
+    projectsTotal: projectIds.length,
+    percent: total === 0 ? 100 : Math.round((done / total) * 100),
+    hoursDone,
+    hoursTotal,
+    currentWeek,
+    totalWeeks: path.totalWeeks,
+    currentPhaseId,
+    allDone: total > 0 && done === total,
+  };
+};
+
+export type TodayFocusItem = {
+  skill: Skill;
+  /** Hours this skill takes in the plan (all its week slices). */
+  hours: number;
+  /** Recommended primary resource for this learner, if any. */
+  resource?: SkillResource;
+  resourceLevelLabel: string;
+  speedTip: string;
+};
+
+export type TodayFocus = {
+  items: TodayFocusItem[];
+  /** Sum of focus skill hours — roughly one week at the learner's pace. */
+  focusHours: number;
+  /** Project to keep warm alongside, when one is started or due soon. */
+  projectId?: string;
+  projectStarted: boolean;
+};
+
+/**
+ * Today-only focus: the next incomplete skills in plan order, gathered
+ * until they roughly fill one week at the learner's weekly hours
+ * (always at least one, at most three — anti-overwhelm). Completed
+ * skills are skipped wherever they sit, so ticking things off out of
+ * order still moves the focus forward.
+ */
+export const todayFocus = (
+  path: GeneratedPath,
+  skillCompletions: SkillCompletions,
+  projectCompletions: ProjectCompletions,
+  graph: SkillGraph,
+  profile: LearnerProfile,
+): TodayFocus => {
+  const skillById = new Map(graph.skills.map((skill) => [skill.id, skill]));
+  const inPathHours = skillHoursInPath(path);
+  const items: TodayFocusItem[] = [];
+  let focusHours = 0;
+  for (const skillId of path.skillIds) {
+    if (items.length >= 3) break;
+    if (items.length > 0 && focusHours >= path.weeklyHours) break;
+    if (isSkillDone(path, skillCompletions, skillId)) continue;
+    const skill = skillById.get(skillId);
+    if (!skill) continue;
+    const hours = inPathHours.get(`skill:${skillId}`) ?? skill.estimatedHours;
+    const context = {
+      experienceBand: profile.experienceBand,
+      rating: skill.ratingKey ? profile.ratings[skill.ratingKey] : undefined,
+    };
+    const resource = orderResources(skill.resources, profile.learningStyle, context)[0];
+    items.push({
+      skill,
+      hours,
+      resource,
+      resourceLevelLabel: resource ? levelLabel(resource, context) : "",
+      speedTip: resource ? speedTipFor(resource, context) : "",
+    });
+    focusHours = round1(focusHours + hours);
+  }
+
+  // Project in progress: one already started (checklist/evidence touched)
+  // wins; otherwise the next incomplete project scheduled within the
+  // focus window's weeks, so proof-of-skill stays visible, not distant.
+  let projectId: string | undefined;
+  let projectStarted = false;
+  for (const id of path.projectIds) {
+    if (isProjectDone(path, projectCompletions, id)) continue;
+    const completion = projectCompletions[id];
+    if (completion && (completion.checkedItems.length > 0 || completion.evidenceUrl.trim() !== "")) {
+      projectId = id;
+      projectStarted = true;
+      break;
+    }
+  }
+  if (!projectId && items.length === 0) {
+    // All skills done, project(s) remain: the project is the focus.
+    projectId = path.projectIds.find((id) => !isProjectDone(path, projectCompletions, id));
+  }
+  if (!projectId && items.length > 0) {
+    const focusSkillIds = new Set(items.map((item) => item.skill.id));
+    const focusWeekIndexes = path.weeks
+      .filter((week) => week.skillIds.some((id) => focusSkillIds.has(id)))
+      .map((week) => week.weekIndex);
+    const lastFocusWeek = focusWeekIndexes.length ? Math.max(...focusWeekIndexes) : -1;
+    for (const week of path.weeks) {
+      if (week.weekIndex > lastFocusWeek + 1) break;
+      const due = week.projectIds.find((id) => !isProjectDone(path, projectCompletions, id));
+      if (due) {
+        projectId = due;
+        break;
+      }
+    }
+  }
+
+  return { items, focusHours, projectId, projectStarted };
+};
+
+export type ScheduleStatus = {
+  behind: boolean;
+  elapsedWeeks: number;
+  /** Whole weeks of planned work still ahead of the learner. */
+  weeksBehind: number;
+  hoursDone: number;
+  hoursExpectedByNow: number;
+};
+
+/**
+ * Behind = more than one full week of planned hours not yet done after
+ * at least two weeks on the path. One quiet week is life, not a
+ * problem; the response is a gentle re-plan offer, never guilt copy.
+ */
+export const scheduleStatus = (
+  path: GeneratedPath,
+  progress: PathProgress,
+  today: string,
+): ScheduleStatus => {
+  const elapsedDays = Math.floor((parseDay(today) - parseDay(path.startDate)) / dayMs);
+  const elapsedWeeks = Number.isNaN(elapsedDays) || elapsedDays < 0
+    ? 0
+    : Math.floor(elapsedDays / 7) + 1;
+  const hoursExpectedByNow = round1(
+    Math.min(progress.hoursTotal, elapsedWeeks * path.weeklyHours),
+  );
+  const shortfall = round1(hoursExpectedByNow - progress.hoursDone);
+  const behind = !progress.allDone && elapsedWeeks >= 3 && shortfall > path.weeklyHours;
+  return {
+    behind,
+    elapsedWeeks,
+    weeksBehind: behind ? Math.ceil(shortfall / Math.max(1, path.weeklyHours)) : 0,
+    hoursDone: progress.hoursDone,
+    hoursExpectedByNow,
+  };
+};

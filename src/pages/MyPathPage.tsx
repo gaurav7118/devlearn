@@ -4,7 +4,8 @@ import {
   ExternalLink, Flag, FolderKanban, Gauge, Route, Sparkles,
 } from "lucide-react";
 import { SKILL_GRAPH } from "../data/skillGraph";
-import { generatePath, type GeneratedPath } from "../lib/pathEngine";
+import { generatePath, replanPath, type GeneratedPath } from "../lib/pathEngine";
+import { isSkillDone, pathProgress } from "../lib/pathProgress";
 import {
   RATING_KEYS,
   answersFromProfile,
@@ -13,6 +14,9 @@ import {
   isProjectReadyToComplete,
   isStudentAnswers,
   loadProjectCompletions,
+  loadSkillCompletions,
+  saveSkillCompletions,
+  toggleSkillCompletion,
   relevantRatingKeys,
   reconcileAnswers,
   saveProjectCompletions,
@@ -29,6 +33,7 @@ import {
   type OnboardingAnswers,
   type ProjectCompletion,
   type ProjectCompletions,
+  type SkillCompletions,
   type RatingKey,
 } from "../lib/learnerPathStorage";
 import {
@@ -169,13 +174,25 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
   };
 
   const regenerate = () => {
-    if (!savedProfile) return;
+    if (!savedProfile || !savedPath) return;
     const profile = { ...savedProfile, updatedAt: new Date().toISOString() };
-    const path = generatePath(profile, SKILL_GRAPH);
+    // Re-plan from today pinning completed work — regenerating must never
+    // reschedule skills/projects the learner already finished.
+    const completedProjectIds = Object.values(loadProjectCompletions())
+      .filter((item) => item.completedAt)
+      .map((item) => item.projectId);
+    const path = replanPath(
+      savedPath,
+      Object.keys(loadSkillCompletions()),
+      profile,
+      SKILL_GRAPH,
+      new Date().toISOString().slice(0, 10),
+      { completedProjectIds },
+    );
     if (saveProfileAndPath(profile, path)) {
       setSavedProfile(profile);
       setSavedPath(path);
-      setNotice("Path regenerated from your saved answers.");
+      setNotice("Path re-planned from today — finished work stays finished.");
     }
   };
 
@@ -550,9 +567,23 @@ function PathView({
   }, [path]);
   const labels = useMemo(() => partLabels(path), [path]);
   const [completions, setCompletions] = useState<ProjectCompletions>(() => loadProjectCompletions());
-  const completedProjects = path.projectIds.filter(
-    (id) => completions[id]?.completedAt,
-  ).length;
+  const [skillCompletions, setSkillCompletions] = useState<SkillCompletions>(() =>
+    loadSkillCompletions(),
+  );
+  const progress = pathProgress(
+    path,
+    skillCompletions,
+    completions,
+    SKILL_GRAPH,
+    new Date().toISOString().slice(0, 10),
+  );
+  const completedProjects = progress.projectsDone;
+
+  const toggleSkill = (skillId: string) => {
+    const next = toggleSkillCompletion(skillCompletions, skillId, new Date().toISOString());
+    setSkillCompletions(next);
+    saveSkillCompletions(next);
+  };
 
   const updateCompletion = (completion: ProjectCompletion) => {
     const next = { ...completions, [completion.projectId]: completion };
@@ -571,8 +602,8 @@ function PathView({
       <div className="mypath-headline" role="list" aria-label="Path summary">
         <div role="listitem"><CalendarDays size={16} /><b>{path.totalWeeks} weeks</b><span>until {formatDate(path.estimatedEndDate)}</span></div>
         <div role="listitem"><Clock3 size={16} /><b>{path.weeklyHours} hrs/week</b><span>{path.totalHours} hours total</span></div>
-        <div role="listitem"><Route size={16} /><b>{path.skillIds.length} skills</b><span>{phases.length} phases</span></div>
-        <div role="listitem"><FolderKanban size={16} /><b>{path.projectIds.length} projects</b><span>{saved ? `${completedProjects} of ${path.projectIds.length} complete` : "proof of skill"}</span></div>
+        <div role="listitem"><Route size={16} /><b>{progress.skillsTotal} skills</b><span>{saved ? `${progress.skillsDone} done · ${progress.percent}% of path` : `${phases.length} phases`}</span></div>
+        <div role="listitem"><FolderKanban size={16} /><b>{progress.projectsTotal} projects</b><span>{saved ? `${completedProjects} of ${progress.projectsTotal} complete` : "proof of skill"}</span></div>
       </div>
 
       {!path.fitsTimeline && (
@@ -662,6 +693,8 @@ function PathView({
                       partText={partLabelText(label)}
                       learningStyle={learningStyle}
                       learner={learner}
+                      done={saved && isSkillDone(path, skillCompletions, item.id)}
+                      onToggleDone={saved ? () => toggleSkill(item.id) : undefined}
                     />
                   </li>
                 );
@@ -845,12 +878,16 @@ function SkillRow({
   partText,
   learningStyle,
   learner,
+  done = false,
+  onToggleDone,
 }: {
   skillId: string;
   hours: number;
   partText: string;
   learningStyle: LearningStyle;
   learner: { experienceBand: ExperienceBand; ratings: Record<string, SkillRating> };
+  done?: boolean;
+  onToggleDone?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const skill = skillById.get(skillId);
@@ -861,19 +898,32 @@ function SkillRow({
   };
   const resources = orderResources(skill.resources, learningStyle, context);
   return (
-    <div className="mypath-skill">
-      <button
-        type="button"
-        className="mypath-skill-head"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <span>
-          <b>{skill.title}{partText ? ` · ${partText}` : ""}</b>
-          <small>{phaseTitle.get(skill.phase) ?? skill.phase} · {hours}h</small>
-        </span>
-        <ChevronDown size={15} className={open ? "rotated" : ""} />
-      </button>
+    <div className={done ? "mypath-skill done" : "mypath-skill"}>
+      <div className="mypath-skill-row">
+        {onToggleDone && (
+          <button
+            type="button"
+            className={done ? "today-check done" : "today-check"}
+            aria-pressed={done}
+            aria-label={done ? `Mark ${skill.title} not complete` : `Mark ${skill.title} complete`}
+            onClick={onToggleDone}
+          >
+            {done ? <Check size={14} /> : <span className="empty-check" />}
+          </button>
+        )}
+        <button
+          type="button"
+          className="mypath-skill-head"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <span>
+            <b>{skill.title}{partText ? ` · ${partText}` : ""}{done ? " · ✓ Done" : ""}</b>
+            <small>{phaseTitle.get(skill.phase) ?? skill.phase} · {hours}h</small>
+          </span>
+          <ChevronDown size={15} className={open ? "rotated" : ""} />
+        </button>
+      </div>
       {open && (
         <>
           <p className="mypath-pickone">Pick one — options, not a checklist. All free.</p>

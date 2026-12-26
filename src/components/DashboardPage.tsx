@@ -1,5 +1,6 @@
-import { Activity, ArrowUpRight, Route, Sparkles, BrainCircuit, CalendarDays, Check, Code2, FolderKanban, Gauge, Lightbulb, ListChecks, Target } from "lucide-react";
+import { Activity, ArrowUpRight, BrainCircuit, CalendarDays, Check, Code2, FolderKanban, Gauge, Lightbulb, ListChecks, Target } from "lucide-react";
 import Stat from "./Stat";
+import CustomPathToday from "./CustomPathToday";
 import DailyQuoteCard from "./DailyQuoteCard";
 import GoalProgressCard from "./GoalProgressCard";
 import type { GoalPlan, Project, Week } from "../types";
@@ -22,22 +23,14 @@ type Props = {
   nextTasks: (Week["tasks"][number] & { week: number })[];
   setActiveWeek: (week: number) => void;
   setPage: (page: string) => void;
-  hasCustomPath?: boolean;
 };
 
 export default function DashboardPage(props: Props) {
-  const { dailyQuote, refreshQuote, progress, completed, allTasks, goal, projects, completedWeeks, weeksBehind, goalPlan, projectedDate, formatDate, curriculumPhases, weeks, nextTasks, setActiveWeek, setPage, hasCustomPath } = props;
+  const { dailyQuote, refreshQuote, progress, completed, allTasks, goal, projects, completedWeeks, weeksBehind, goalPlan, projectedDate, formatDate, curriculumPhases, weeks, nextTasks, setActiveWeek, setPage } = props;
   return (
     <>
 <div className="welcome-row"><div><div className="eyebrow">YOUR WORKSPACE</div><h1>Build your next level.</h1><p>A structured path from software engineering foundations to production-grade AI systems.</p></div><div className="date-chip"><CalendarDays size={16}/> 24-week learning path</div></div>
-        <section className="custom-path-banner" aria-label="Custom learning path">
-          <div className="custom-path-icon"><Route size={20}/></div>
-          <div>
-            <b>{hasCustomPath ? "Your custom path is ready" : "Build my custom path"}</b>
-            <span>{hasCustomPath ? "See your week-by-week plan, projects and free resources." : "Six quick questions. A plan built around your experience, stack, goal and weekly time — free resources only."}</span>
-          </div>
-          <button className="custom-path-cta" onClick={()=>setPage("mypath")}>{hasCustomPath ? "View my path" : "Start"} <Sparkles size={14}/></button>
-        </section>
+        <CustomPathToday setPage={setPage} />
         <DailyQuoteCard quote={dailyQuote.quote} author={dailyQuote.author} onRefresh={()=>refreshQuote(true)} />
         <section className="hero-card"><div className="hero-copy"><div className="hero-tag"><span/> YOUR LEARNING JOURNEY</div><h2>Make AI your<br/><span>engineering edge.</span></h2><p>Build the foundations in the right order, then apply them to reliable AI-powered products — one focused week at a time.</p><button className="primary-btn" onClick={()=>setPage(goalPlan.started ? "roadmap" : "settings")}>{goalPlan.started ? "Continue learning" : "Set up learning schedule"} <ArrowUpRight size={16}/></button></div><div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orb-core"><BrainCircuit size={42}/></div><div className="float-chip chip-a"><Code2 size={14}/> Code</div><div className="float-chip chip-b"><Activity size={14}/> Build</div><div className="float-chip chip-c"><Lightbulb size={14}/> Learn</div></div></section>
         <div className="stats-grid"><Stat icon={<Gauge/>} label="Overall progress" value={progress+"%"} sub={completed+" of "+allTasks.length+" tasks done"} color="purple"/><Stat icon={<ListChecks/>} label="Tasks completed" value={String(completed)} sub="Across the unified 24-week curriculum" color="blue"/><Stat icon={<FolderKanban/>} label="Active projects" value={String(projects.filter(p=>p.status!=="Completed").length)} sub="Build proof of your skills" color="orange"/><Stat icon={<CalendarDays/>} label="Weekly target" value={goal} sub="Flexible — no daily streak" color="green"/></div>

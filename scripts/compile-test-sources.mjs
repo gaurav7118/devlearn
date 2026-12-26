@@ -18,6 +18,7 @@ const args = [
   "src/lib/pathEngine.ts",
   "src/lib/learnerPathStorage.ts",
   "src/lib/pathPresentation.ts",
+  "src/lib/pathProgress.ts",
   "src/data/skillGraph.ts",
 ];
 
