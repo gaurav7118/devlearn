@@ -1,35 +1,27 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-
-const VALID_PAGES = new Set([
-  "",
-  "overview",
-  "mypath",
-  "roadmap",
-  "knowledge",
-  "projects",
-  "resources",
-  "interview",
-  "review",
-  "settings",
-]);
+import { resolveWorkspacePage, workspacePagePath } from "../lib/navigation";
 
 export function useWorkspaceNavigation() {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
-  const routePage = location.pathname.split("/").filter(Boolean).join("/");
-  const page = routePage || "overview";
+  const resolvedPage = resolveWorkspacePage(location.pathname);
+  const page = resolvedPage ?? "overview";
 
   useEffect(() => {
-    if (!VALID_PAGES.has(routePage)) {
+    if (resolvedPage === null) {
       navigate("/", { replace: true });
+    } else if (location.pathname !== workspacePagePath(resolvedPage)) {
+      // Canonicalise legacy/alias routes (e.g. /roadmap -> /mypath,
+      // /overview -> /) without adding a history entry.
+      navigate(workspacePagePath(resolvedPage), { replace: true });
     }
-  }, [navigate, routePage]);
+  }, [location.pathname, navigate, resolvedPage]);
 
   const setPage = (nextPage: string) => {
-    navigate(nextPage === "overview" ? "/" : `/${nextPage}`);
+    navigate(workspacePagePath(nextPage));
   };
 
   const goToPage = (nextPage: string) => {

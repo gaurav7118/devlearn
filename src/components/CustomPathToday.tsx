@@ -68,13 +68,13 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
 
   if (!profile || !path || !derived) {
     return (
-      <section className="custom-path-banner" aria-label="Custom learning path">
+      <section className="custom-path-banner" aria-label="Build your roadmap">
         <div className="custom-path-icon"><Route size={20} /></div>
         <div>
-          <b>Build my custom path</b>
+          <b>Build your roadmap</b>
           <span>
             Six quick questions. A plan built around your experience, stack, goal and
-            weekly time — free resources only. Your roadmap below stays as it is.
+            weekly time — free resources only.
           </span>
         </div>
         <button className="custom-path-cta" onClick={() => setPage("mypath")}>
@@ -92,7 +92,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
     setSkillCompletions(next);
     saveSkillCompletions(next);
     if (state === "known") {
-      setNotice("Marked as known — progress updated. It stays in My Path if you want to revisit it.");
+      setNotice("Marked as known — progress updated. It stays in your Roadmap if you want to revisit it.");
     }
   };
 
@@ -121,10 +121,10 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
   };
 
   return (
-    <section className="today-card" aria-label="Your custom path today">
+    <section className="today-card" aria-label="Your roadmap today">
       <div className="today-head">
         <div>
-          <span className="eyebrow">TODAY · MY PATH</span>
+          <span className="eyebrow">TODAY · ROADMAP</span>
           <h3>
             {progress.allDone
               ? "Path complete — nicely done"
@@ -135,7 +135,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
           </h3>
         </div>
         <button className="text-btn" onClick={() => setPage("mypath")}>
-          Full path <ArrowUpRight size={14} />
+          Full roadmap <ArrowUpRight size={14} />
         </button>
       </div>
 
@@ -172,8 +172,8 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
 
       {progress.allDone ? (
         <p className="today-done">
-          Every skill and project on this path is complete. Adjust your answers in
-          My Path whenever you are ready for the next route.
+          Every skill and project on this roadmap is complete. Adjust your answers in
+          Roadmap whenever you are ready for the next route.
         </p>
       ) : (
         <>
