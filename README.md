@@ -1,103 +1,95 @@
-# DevLearn — Unified Software + AI Engineering Learning Workspace
+# DevLearn
 
-> **Live app:** [https://devlearn.live](https://devlearn.live) · [Open the GitHub repository](https://github.com/gaurav7118/devlearn)
+**Your route, not everyone's roadmap.**
 
-A mobile-first, dark learning tracker with one prerequisite-ordered 24-week curriculum. The path combines programming foundations, backend engineering, LLM application development, retrieval, agents, system design, production operations and a senior-level capstone.
+DevLearn is a personal roadmap engine for developers. Instead of handing everyone the same static roadmap, it builds a route around where you're starting from — your experience, stack, goal, timeline, and weekly time — using free resources only and honest time estimates.
 
-## The 24-week learning path
+**Live app:** [devlearn.live](https://devlearn.live)
 
-1. **Weeks 1–2 — Programming foundations:** Python fundamentals, async programming and API basics. Python is a practical supporting language for AI tooling; TypeScript remains the primary product language.
-2. **Weeks 3–6 — Backend engineering:** TypeScript/Node.js runtime, HTTP/networking, PostgreSQL, Redis, caching and performance.
-3. **Weeks 7–10 — LLM foundations and integration:** transformer concepts, model APIs, streaming, structured outputs, prompt engineering and safe tool calling.
-4. **Weeks 11–14 — Retrieval and knowledge systems:** embeddings, pgvector, RAG, hybrid retrieval, reranking and durable ingestion workers.
-5. **Weeks 15–18 — Agents, architecture and product engineering:** bounded workflows, system design, distributed systems, React AI UX and security.
-6. **Weeks 19–24 — Evaluation, operations and capstone:** quality evaluation, model selection, Docker, CI/CD, observability, capacity planning, capstone implementation and deployment.
+> Status: actively developed, pre-launch. The v1 wedge is AI engineering (AI Engineer + GenAI at work); the engine is domain-agnostic so more role packs can be added as data, not rewrites.
 
-Every week includes prerequisites, learning outcomes, a practical assignment, acceptance criteria, expected deliverables, curated resources and interview prompts. Complete the prerequisite concepts before moving ahead; revisit earlier weeks when the acceptance criteria are not met.
+## What it does
 
-## Weekly time budget
+- **6-question onboarding** — goal, experience, current role/stack, skill ratings, timeline + weekly hours + study days, and an explicit job-ready-core vs deep-understanding choice. Questions adapt: students aren't asked about "your stack today", and a React-only developer isn't asked to rate Python/APIs/databases/cloud. Plan first, sign-in only to save/sync.
+- **Deterministic path engine** — generates your route from a curated skill graph (72 skills, 7 proof projects) with prerequisites, hour estimates, and goal templates. No LLM in path generation: rules operate on skills, so the same answers always produce the same route, and skips/deferrals are explained. If your timeline doesn't fit, it says so honestly and shows the weekly hours that would.
+- **Free resources only** — every skill offers pick-one options (video / docs / notes), never a checklist of everything. Resources are level-tagged (basics / core / deep) and ordered for you: freshers see basics first, experienced developers see core/deep first with basics as a refresher. Playback-speed tips included (e.g. "Watch at 1.5–2x" for a basics refresher, "1x, code along" for freshers). Each video shows its published year and last-checked date; a freshness checker flags dead links and stale resources on fast-moving topics.
+- **Today dashboard** — one focused next step sized to your weekly hours, with the recommended resource and expandable alternatives. Thought for Today on top, weekly streak (forgiving — a quiet week doesn't break it early), no daily-streak guilt.
+- **Know-this skip** — already know a topic? Skip it: progress and finish date update instantly, it stays labelled "Known" (distinct from "Done"), and resources remain one tap away if you want to revisit.
+- **Dynamic timeline + forgiving re-plan** — completing or skipping skills pulls your remaining time and finish date forward live, with an ahead/behind pace indicator. Fall behind and the remaining route re-dates itself around completed work — no overdue guilt.
+- **Project briefs + validation** — each proof project has what to build, example ideas, a must-have checklist, stretch goals, and a definition of done. Completing one means ticking the checklist, adding evidence (GitHub/demo link), and self-validating.
+- **Prerequisite awareness** — skills that build on unfinished prerequisites say so upfront ("Builds on Prompt design fundamentals"), with "Do that first" / "I know that too" options. A heads-up, never a hard block.
+- **Local-first** — full use without an account; your plan and progress live on your device, with JSON backup export/import. Optional Google sign-in syncs progress via Supabase. (Phase 2c, in progress/next: syncing the learner profile, generated path, and skill progress across devices, with local plans claimed on sign-in.)
 
-Target **4–5 hours per week**. A practical baseline is 45–60 minutes of focused learning, 2–3 hours building, and 30–45 minutes reviewing, testing and writing notes. Increase time for capstone weeks rather than rushing foundational topics.
+## How it works
 
-## Recommended stack
-
-- **Primary product stack:** React + TypeScript; Node.js + TypeScript (Express or NestJS).
-- **AI and supporting language:** Python for scripts, notebooks, model/AI ecosystem exploration and selected services.
-- **Data:** PostgreSQL, Redis and pgvector.
-- **AI application:** OpenAI API, structured outputs, embeddings, retrieval and tool calling.
-- **Reliability:** BullMQ, Zod/Pydantic, Vitest, Playwright, Docker, GitHub Actions and OpenTelemetry.
-
-Learn raw model API flows and the underlying concepts before adopting orchestration frameworks such as LangChain or LangGraph.
-
-## Portfolio projects
-
-1. Python habit tracker and async API exercises.
-2. High-performance TypeScript REST API with PostgreSQL, Redis, tests and latency measurements.
-3. LLM gateway and prompt-evaluation experiment.
-4. Semantic search and RAG document assistant with citations.
-5. Safe AI productivity workflow with approved tools and human confirmation.
-6. **Enterprise AI Knowledge Assistant capstone:** multi-tenant access, document ingestion, permission-aware RAG, safe tools, evaluation, audit logs, observability, cost controls and deployment.
-
-## Existing app features
-
-- Unified 24-week roadmap with prerequisite guidance, per-week tasks and detailed study material.
-- Overall progress, task completion and next-step dashboard.
-- Combined resource library, interview preparation and DSA tracker.
-- Notes, projects, weekly review and JSON export.
-- Local browser persistence; optional Google sign-in and private Supabase cloud sync.
-- User notes, projects, DSA completion and weekly review remain separate from curriculum content.
-
-## Progress and backups
-
-The unified curriculum uses the local storage key `devlearn-weeks-unified-v1`. Previous separate-track completion flags are not blindly copied into the new curriculum because week numbers and task meanings changed; this avoids marking a new learning outcome complete based on an unrelated old task. Export a JSON backup before major curriculum changes. Cloud sync stores the current unified snapshot in the user's private Supabase row.
-
-Never commit provider secrets or a Supabase service-role key to this public repository. Supabase Row Level Security must restrict each user to their own progress row.
-
-## Run locally
-
-Requires Node.js 24.22.1. With nvm, run `nvm install && nvm use` from the repository root.
-
-```bash
-npm ci
-npm run dev
-npm run build
-npm run preview
+```text
+Onboarding answers
+      │
+      ▼
+Learner profile ──► Path engine (deterministic rules)
+                          │
+              Curated skill graph (skills, prerequisites,
+              hours, level-tagged free resources, projects)
+                          │
+                          ▼
+        Personal route: weeks, phases, proof projects,
+        skipped/deferred with reasons, honest finish date
 ```
 
-## Repository structure
+- **Frontend:** React + TypeScript + Vite, mobile-first, dark/light themes, PWA assets.
+- **Backend:** Supabase (Google auth + Postgres with Row Level Security) for optional sync. The browser uses only the publishable key; never commit a service-role key.
+- **Hosting:** production on GitHub Pages at [devlearn.live](https://devlearn.live) (Pages source must be **GitHub Actions**); AWS Amplify for staging and per-PR previews.
+- **Quality gates:** `main` is protected — PR + build check + CodeQL required. The deploy workflow runs tests, dependency audit, and the production build before publishing.
+
+## Getting started
+
+Prerequisites: Node.js 24 (CI uses 24.22.1) and npm.
+
+```bash
+npm ci                  # install dependencies
+npm run dev             # local dev server
+npm test                # test suite (engine, graph, progress, freshness rules)
+npm run build           # type-check + production build
+npm run preview         # preview the production build
+npm run check:freshness # check resource links/age (add -- --offline for metadata only)
+```
+
+## Project structure
 
 ```text
 src/
-  data/unifiedCurriculum.ts # canonical prerequisite-ordered curriculum and combined references
-  data/learningPlan.ts      # senior engineering source material, DSA and architecture
-  data/originalRoadmap.ts   # original AI engineering source material and interview bank
-  App.tsx                   # navigation, progress, local persistence and optional cloud sync
-  lib/supabase.ts           # Supabase client
-  styles.css                # dark, responsive visual system
-docs/
-  learning-roadmap.md       # readable unified curriculum
-  architecture/README.md    # application data flow and persistence
-  project-structure.md      # flagship capstone structure
-.github/workflows/deploy.yml
+  data/skillGraph.ts        # curated skill graph: skills, projects, goals, resources
+  lib/pathEngine.ts         # deterministic route generation + re-planning
+  lib/pathProgress.ts       # progress, Today focus, streak, dynamic timeline
+  lib/pathPresentation.ts   # level-aware resource ordering, week grouping, speed tips
+  lib/learnerPathStorage.ts # onboarding answers, profile/path, completions (local)
+  lib/viewerState.ts        # guest / local / signed-in dashboard modes
+  lib/supabase.ts           # Supabase client (optional sync)
+  pages/MyPathPage.tsx      # onboarding, route reveal, Roadmap view
+  components/               # dashboard (Today card), navigation, workspace shell
+scripts/
+  check-resource-freshness.mjs   # dead-link / staleness checker for resources
+  resource-freshness.config.mjs  # volatility policy shared by checker + tests
+tests/                      # node:test suites for engine, graph, storage, UI logic
+.github/workflows/          # CI + GitHub Pages deploy
 ```
 
-GitHub Actions builds the Vite app and deploys `dist/` to GitHub Pages. The production site is served from the custom domain [https://devlearn.live](https://devlearn.live), so Vite uses the root base path (`/`). The repository's GitHub Pages project URL is also available at `https://gaurav7118.github.io/devlearn/`.
+Legacy curriculum data files remain under `src/data/` for preserved user progress, notes, and backups; the single Roadmap UI is driven by the skill graph.
 
+## Roadmap
 
-Hands-on project guides are defined in `src/data/projectGuides.ts` and include milestones, implementation steps, acceptance criteria and optional stretch goals for each starter project.
+- **Phase 1 — Skill graph + path engine** ✅
+- **Phase 2a — Onboarding + generated path view** ✅
+- **Phase 2b — Dashboard integration** (Today home, completion, skip, dynamic timeline) ✅
+- **Phase 2c — Persistence** (Supabase sync for profile/path/progress, cross-device) — next
+- **Phase 3 — Retention & intelligence** (micro-checks/placement, recap quizzes, AI mentor, reminders)
+- **Phase 4 — Launch** (landing/SEO, analytics + error tracking, beta cohort)
+- **Phase 5 — Expansion** (more role packs, Android/iOS via Capacitor)
 
+## Contributing & feedback
 
-## Production hardening
+DevLearn is built in the open but is still pre-launch and moving fast. Issues and feedback are welcome — especially resource suggestions (free, current, genuinely good) and onboarding/route-quality reports. Resource additions must pass the freshness rules: fast-moving topics need recent material, and every video carries a published year + last-checked date.
 
-- The deployment workflow runs the automated test suite, dependency audit and TypeScript/Vite production build before publishing to GitHub Pages.
-- Cloud sync merges local and cloud progress and carries deletion tombstones for notes and projects so deleted items are not reintroduced by a later merge.
-- The Supabase `user_progress` table must keep RLS enabled. SELECT, INSERT and UPDATE policies must restrict every operation to `auth.uid() = user_id`.
-- Never commit a Supabase service-role key or secret key. The browser uses only the publishable key.
-- Export a JSON backup before major app changes and periodically keep a copy outside the device.
+## License
 
-### Remaining operational checks
-
-- Enable Supabase Auth leaked-password protection in **Authentication → Settings → Password Security**.
-- Keep the committed `package-lock.json` current whenever dependencies change; CI and deployment now use `npm ci`.
-- Test Google sign-in, cross-device restore, offline launch, and backup export on real iOS Safari and desktop browsers before treating a release as fully verified.
-- Confirm GitHub Pages and Supabase project backups/retention settings match the desired recovery point.
+MIT — see [LICENSE](LICENSE).
