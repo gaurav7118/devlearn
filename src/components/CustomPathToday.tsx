@@ -28,7 +28,13 @@ import {
   weeklyStreak,
 } from "../lib/pathProgress";
 import type { LearnerProfile } from "../types";
-import { PrerequisiteNote, UndoToast, useUndoToast } from "./SkillActionBits";
+import {
+  PrerequisiteBadge,
+  PrerequisiteNote,
+  UndoToast,
+  useUndoToast,
+  type ToastAction,
+} from "./SkillActionBits";
 
 const projectById = new Map(SKILL_GRAPH.projects.map((project) => [project.id, project]));
 const phaseTitle = new Map(SKILL_GRAPH.phases.map((phase) => [phase.id, phase.title]));
@@ -106,17 +112,32 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
   const applySkillStates = (
     entries: [string, "done" | "known"][],
     toastMessage: string,
+    toastOptions?: { action?: ToastAction; warning?: boolean },
   ) => {
     let next = skillCompletions;
     const now = new Date().toISOString();
     for (const [skillId, state] of entries) next = setSkillState(next, skillId, state, now);
-    undoToast.show(toastMessage, skillCompletions);
+    undoToast.show(toastMessage, skillCompletions, toastOptions);
     setSkillCompletions(next);
     saveSkillCompletions(next);
   };
 
-  const markSkill = (skillId: string, title: string, state: "done" | "known") =>
-    applySkillStates([[skillId, state]], skillUndoMessage(title, state));
+  const markSkill = (skillId: string, title: string, state: "done" | "known") => {
+    // Ticking despite incomplete prerequisites still marks the skill —
+    // no block, no confirmation — but the undo toast becomes a warning
+    // naming what it builds on, with a jump to the roadmap.
+    const missing = incompletePrerequisites(path, skillCompletions, SKILL_GRAPH, skillId);
+    applySkillStates(
+      [[skillId, state]],
+      skillUndoMessage(title, state, missing.map((skill) => skill.title)),
+      missing.length > 0
+        ? {
+            warning: true,
+            action: { label: "Do that first", onClick: () => setPage("mypath") },
+          }
+        : undefined,
+    );
+  };
 
   const previewReplan = () => {
     const completedSkillIds = Object.keys(skillCompletions);
@@ -219,6 +240,17 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                   <b>{item.skill.title}</b>
                   <small>
                     {phaseTitle.get(item.skill.phase) ?? item.skill.phase} · {item.hours}h
+                    {(() => {
+                      const missing = incompletePrerequisites(
+                        path, skillCompletions, SKILL_GRAPH, item.skill.id,
+                      );
+                      return missing.length > 0 ? (
+                        <>
+                          {" · "}
+                          <PrerequisiteBadge missing={missing} />
+                        </>
+                      ) : null;
+                    })()}
                   </small>
                   {item.resource && (
                     <a href={item.resource.url} target="_blank" rel="noreferrer" onClick={() => markResourceOpened(item.skill.id)}>
@@ -378,6 +410,9 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
           message={undoToast.toast.message}
           onUndo={undoToast.undo}
           onDismiss={undoToast.dismiss}
+          action={undoToast.toast.action}
+          onAction={undoToast.runAction}
+          warning={undoToast.toast.warning}
         />
       )}
     </section>

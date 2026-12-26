@@ -15,7 +15,13 @@ import {
   skillUndoMessage,
   type SkillFilter,
 } from "../lib/pathProgress";
-import { PrerequisiteNote, UndoToast, useUndoToast } from "../components/SkillActionBits";
+import {
+  PrerequisiteBadge,
+  PrerequisiteNote,
+  UndoToast,
+  useUndoToast,
+  type ToastAction,
+} from "../components/SkillActionBits";
 import {
   RATING_KEYS,
   answersFromProfile,
@@ -609,20 +615,39 @@ function PathView({
   const applySkillStates = (
     entries: [string, SkillState][],
     toastMessage?: string,
+    toastOptions?: { action?: ToastAction; warning?: boolean },
   ) => {
     let next = skillCompletions;
     const now = new Date().toISOString();
     for (const [skillId, state] of entries) next = setSkillState(next, skillId, state, now);
-    if (toastMessage) undoToast.show(toastMessage, skillCompletions);
+    if (toastMessage) undoToast.show(toastMessage, skillCompletions, toastOptions);
     setSkillCompletions(next);
     saveSkillCompletions(next);
   };
 
   const changeSkillState = (skillId: string, state: SkillState) => {
     const title = skillById.get(skillId)?.title ?? skillId;
+    // Ticking despite incomplete prerequisites still marks the skill —
+    // no block, no confirmation — but the undo toast becomes a warning
+    // naming what it builds on, with a jump to that prerequisite.
+    const missing =
+      state === "todo"
+        ? []
+        : incompletePrerequisites(path, skillCompletions, SKILL_GRAPH, skillId);
     applySkillStates(
       [[skillId, state]],
-      state === "todo" ? undefined : skillUndoMessage(title, state),
+      state === "todo"
+        ? undefined
+        : skillUndoMessage(title, state, missing.map((skill) => skill.title)),
+      missing.length > 0
+        ? {
+            warning: true,
+            action: {
+              label: "Do that first",
+              onClick: () => scrollToSkill(missing[0].id),
+            },
+          }
+        : undefined,
     );
   };
 
@@ -853,6 +878,9 @@ function PathView({
           message={undoToast.toast.message}
           onUndo={undoToast.undo}
           onDismiss={undoToast.dismiss}
+          action={undoToast.toast.action}
+          onAction={undoToast.runAction}
+          warning={undoToast.toast.warning}
         />
       )}
       {path.trimmed.length > 0 && (
@@ -1081,6 +1109,12 @@ function SkillRow({
             <small>
               {phaseTitle.get(skill.phase) ?? skill.phase} · {hours}h
               {paceText ? ` · ${paceText}` : ""}
+              {!open && state === "todo" && missingPrerequisites.length > 0 && (
+                <>
+                  {" · "}
+                  <PrerequisiteBadge missing={missingPrerequisites} />
+                </>
+              )}
             </small>
           </span>
           <ChevronDown size={15} className={open ? "rotated" : ""} />

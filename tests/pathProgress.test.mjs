@@ -396,7 +396,7 @@ test("incomplete prerequisites: only in-path todo prerequisites warn, in path or
 });
 
 test("prerequisite note + undo copy: upfront heads-up, immediate action", () => {
-  const { prerequisiteNoteText, skillUndoMessage } =
+  const { prerequisiteBadgeText, prerequisiteNoteText, skillUndoMessage } =
     require("../node_modules/.cache/devlearn-tests/lib/pathProgress.js");
   assert.equal(prerequisiteNoteText([]), "");
   assert.equal(
@@ -409,4 +409,23 @@ test("prerequisite note + undo copy: upfront heads-up, immediate action", () => 
   );
   assert.equal(skillUndoMessage("NumPy", "done"), "Marked done · NumPy");
   assert.equal(skillUndoMessage("NumPy", "known"), "Marked as known · NumPy");
+  // Collapsed-row badge: visible before the checkbox tap; empty (hidden)
+  // once prerequisites are done/known.
+  assert.equal(prerequisiteBadgeText([]), "");
+  assert.equal(
+    prerequisiteBadgeText(["Prompt design fundamentals"]),
+    "Builds on Prompt design fundamentals",
+  );
+  assert.equal(prerequisiteBadgeText(["A", "B"]), "Builds on A +1 more");
+  assert.equal(prerequisiteBadgeText(["A", "B", "C"]), "Builds on A +2 more");
+  // Ticking anyway: warning toast variant for both Done and Known.
+  assert.equal(
+    skillUndoMessage("Structured outputs", "done", ["Prompt design fundamentals"]),
+    "Marked done — heads up, it builds on Prompt design fundamentals.",
+  );
+  assert.equal(
+    skillUndoMessage("Structured outputs", "known", ["Prompt design fundamentals", "B"]),
+    "Marked as known — heads up, it builds on Prompt design fundamentals +1 more.",
+  );
+  assert.equal(skillUndoMessage("NumPy", "done", []), "Marked done · NumPy");
 });

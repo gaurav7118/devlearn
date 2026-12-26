@@ -537,6 +537,32 @@ export const prerequisiteNoteText = (missingTitles: string[]): string => {
   return `Builds on ${missingTitles.join(", ")} — ${verb} done yet.`;
 };
 
-/** Undo-toast copy for an immediately-applied skill action. */
-export const skillUndoMessage = (skillTitle: string, state: "done" | "known"): string =>
-  state === "done" ? `Marked done · ${skillTitle}` : `Marked as known · ${skillTitle}`;
+/**
+ * Compact prerequisite indicator for a collapsed skill row, visible
+ * before the checkbox is tapped: "Builds on X" / "Builds on X +1 more".
+ * Empty when nothing is missing, so the badge disappears once the
+ * prerequisites are done or known.
+ */
+export const prerequisiteBadgeText = (missingTitles: string[]): string => {
+  if (missingTitles.length === 0) return "";
+  const extra = missingTitles.length - 1;
+  return `Builds on ${missingTitles[0]}${extra > 0 ? ` +${extra} more` : ""}`;
+};
+
+/**
+ * Undo-toast copy for an immediately-applied skill action. When the
+ * skill was ticked despite incomplete prerequisites, the toast becomes
+ * the warning variant — the action stands, but the learner is told
+ * what it builds on and can jump to that first or undo.
+ */
+export const skillUndoMessage = (
+  skillTitle: string,
+  state: "done" | "known",
+  missingPrerequisiteTitles: string[] = [],
+): string => {
+  const marked = state === "done" ? "Marked done" : "Marked as known";
+  if (missingPrerequisiteTitles.length === 0) return `${marked} · ${skillTitle}`;
+  const extra = missingPrerequisiteTitles.length - 1;
+  const buildsOn = `${missingPrerequisiteTitles[0]}${extra > 0 ? ` +${extra} more` : ""}`;
+  return `${marked} — heads up, it builds on ${buildsOn}.`;
+};
