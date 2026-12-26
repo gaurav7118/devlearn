@@ -11,7 +11,7 @@ import type { GeneratedPath } from "./pathEngine";
  * Presentation helpers for the custom-path view (Phase 2a feedback).
  * Pure functions, kept out of the page component so they are testable:
  * resource ordering by learning style and level, playback-speed tips,
- * and Part 1 of N labelling for skills/projects spanning multiple weeks.
+ * and whole-item week grouping for the Roadmap view.
  */
 
 const KIND_ORDER: Record<LearningStyle, SkillResource["kind"][]> = {
@@ -130,94 +130,65 @@ export const presentedResources = (
     speedTip: speedTipFor(resource, context),
   }));
 
-export type PartLabel = { part: number; total: number };
+export type RoadmapWeekItem = {
+  kind: "skill" | "project";
+  id: string;
+  /** Whole-item hours across every scheduled slice. */
+  hours: number;
+};
+
+export type RoadmapWeek = {
+  /** Original week index where this group starts (stable key/date lookup). */
+  weekIndex: number;
+  startDate: string;
+  /** Sequential display number; weeks with no starting items disappear. */
+  displayWeek: number;
+  items: RoadmapWeekItem[];
+  /** Sum of whole items starting in this week. */
+  hours: number;
+};
 
 /**
- * For skills/projects split across weeks, label each occurrence
- * "Part 1 of 3", "Part 2 of 3", ... so a continuation never looks like a
- * duplicate. Key: `${weekIndex}:${kind}:${id}`. Single-week items absent.
+ * Roadmap grouping: every skill/project appears exactly once, as a full
+ * actionable entry in the week it starts, with its whole-item hours.
+ * The engine may slice a long item across weeks for scheduling, but the
+ * learner never sees part rows or continuation markers — those read as
+ * dead ends. Weeks where nothing starts are omitted and the remaining
+ * display weeks renumber sequentially.
  */
-export const partLabels = (path: GeneratedPath): Map<string, PartLabel> => {
+export const roadmapWeeks = (path: GeneratedPath): RoadmapWeek[] => {
   const totals = new Map<string, number>();
   for (const week of path.weeks) {
     for (const item of week.items) {
       const key = `${item.kind}:${item.id}`;
-      totals.set(key, (totals.get(key) ?? 0) + 1);
+      totals.set(key, Math.round(((totals.get(key) ?? 0) + item.hours) * 10) / 10);
     }
   }
-  const labels = new Map<string, PartLabel>();
-  const seen = new Map<string, number>();
+  const seen = new Set<string>();
+  const groups: RoadmapWeek[] = [];
   for (const week of path.weeks) {
+    const items: RoadmapWeekItem[] = [];
     for (const item of week.items) {
       const key = `${item.kind}:${item.id}`;
-      const total = totals.get(key) ?? 1;
-      if (total <= 1) continue;
-      const part = (seen.get(key) ?? 0) + 1;
-      seen.set(key, part);
-      labels.set(`${week.weekIndex}:${key}`, { part, total });
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push({ kind: item.kind, id: item.id, hours: totals.get(key) ?? item.hours });
     }
-  }
-  return labels;
-};
-
-export const partLabelText = (label: PartLabel | undefined): string =>
-  label ? (label.part === 1 ? `Part 1 of ${label.total}` : `Continue · Part ${label.part} of ${label.total}`) : "";
-
-export type WeekItemPresentation = {
-  /** "main" = the one actionable entry; "continuation" = slim marker. */
-  role: "main" | "continuation";
-  part: number;
-  total: number;
-  /** Hours across all week slices of this item. */
-  totalHours: number;
-  firstWeekIndex: number;
-  lastWeekIndex: number;
-  /** Week index holding the main entry (scroll target for markers). */
-  mainWeekIndex: number;
-};
-
-/**
- * One actionable entry per skill/project, however many weeks it spans.
- * A skill's main entry sits in the week it starts (total hours,
- * resources, Done/Known actions); later weeks get a slim continuation
- * marker with no checkbox and no duplicate resources, so a split skill
- * never looks like two items that tick together. Projects invert this:
- * the main entry is the final part, where the brief + completion flow
- * live, and earlier parts are slim "starts here" markers.
- * Key: `${weekIndex}:${kind}:${id}` — every occurrence is present.
- */
-export const weekItemPresentation = (
-  path: GeneratedPath,
-): Map<string, WeekItemPresentation> => {
-  type Occurrence = { weekIndex: number; kind: string; id: string; hours: number };
-  const byItem = new Map<string, Occurrence[]>();
-  for (const week of path.weeks) {
-    for (const item of week.items) {
-      const key = `${item.kind}:${item.id}`;
-      const list = byItem.get(key) ?? [];
-      list.push({ weekIndex: week.weekIndex, kind: item.kind, id: item.id, hours: item.hours });
-      byItem.set(key, list);
-    }
-  }
-  const result = new Map<string, WeekItemPresentation>();
-  for (const occurrences of byItem.values()) {
-    const total = occurrences.length;
-    const totalHours = Math.round(occurrences.reduce((sum, o) => sum + o.hours, 0) * 10) / 10;
-    const firstWeekIndex = occurrences[0].weekIndex;
-    const lastWeekIndex = occurrences[total - 1].weekIndex;
-    const mainPart = occurrences[0].kind === "project" ? total : 1;
-    occurrences.forEach((occurrence, index) => {
-      const part = index + 1;
-      result.set(`${occurrence.weekIndex}:${occurrence.kind}:${occurrence.id}`, {
-        role: part === mainPart ? "main" : "continuation",
-        part,
-        total,
-        totalHours,
-        firstWeekIndex,
-        lastWeekIndex,
-        mainWeekIndex: occurrences[mainPart - 1].weekIndex,
-      });
+    if (items.length === 0) continue;
+    groups.push({
+      weekIndex: week.weekIndex,
+      startDate: week.startDate,
+      displayWeek: groups.length + 1,
+      items,
+      hours: Math.round(items.reduce((sum, item) => sum + item.hours, 0) * 10) / 10,
     });
   }
-  return result;
+  return groups;
+};
+
+/** Quiet pace hint for an item longer than one week at the learner's pace. */
+export const paceHint = (hours: number, weeklyHours: number): string => {
+  if (weeklyHours <= 0 || hours <= weeklyHours) return "";
+  const weeks = Math.ceil(hours / weeklyHours);
+  return `about ${weeks} weeks at your pace`;
 };

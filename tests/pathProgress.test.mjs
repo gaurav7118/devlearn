@@ -345,20 +345,26 @@ test("dynamic timeline respects study days for the finish date", () => {
   assert.equal(dynamicTimeline(path, skipped, "2026-12-07", [9, "x"]).projectedFinishDate, "2026-12-27");
 });
 
-test("dynamic week dates collapse resolved weeks and pull remaining forward", () => {
+test("dynamic week dates use whole-item groups and pull remaining forward", () => {
   const completions = {
     ...known("a", "2026-12-07T10:00:00.000Z"),
     ...known("b", "2026-12-07T10:05:00.000Z"),
   };
   const dates = dynamicWeekDates(path, completions, {}, "2026-12-07");
+  // Groups: week 0 = a+b (whole), week 1 = c, week 2 = p1, week 3 = d.
+  assert.deepEqual(dates.map((item) => item.weekIndex), [0, 1, 2, 3]);
   assert.deepEqual(dates[0], { weekIndex: 0, startDate: "2026-12-07", remainingHours: 0, resolved: true });
-  assert.equal(dates[1].resolved, false);
-  assert.equal(dates[1].remainingHours, 3); // only c's slice remains
+  assert.equal(dates[1].remainingHours, 6); // c whole, not just its slice
   assert.equal(dates[1].startDate, "2026-12-07"); // pulled to today, was 14 Dec
-  assert.equal(dates[3].startDate, "2026-12-14"); // was 28 Dec
-  // Behind schedule: remaining weeks re-date from today instead of the past.
+  assert.equal(dates[2].remainingHours, 5); // project whole
+  assert.equal(dates[2].startDate, "2026-12-14");
+  assert.equal(dates[3].startDate, "2026-12-21");
+  // Remaining total unchanged: 6 + 5 + 2 = 13h, matching dynamicTimeline.
+  assert.equal(dates.reduce((sum, item) => sum + item.remainingHours, 0), 13);
+  // Behind schedule: remaining groups re-date from today instead of the past.
   const behind = dynamicWeekDates(path, {}, {}, "2026-12-21");
   assert.equal(behind[0].startDate, "2026-12-21");
+  assert.equal(behind[0].remainingHours, 7); // a 3h + b 4h whole
   assert.equal(behind[1].startDate, "2026-12-28");
 });
 

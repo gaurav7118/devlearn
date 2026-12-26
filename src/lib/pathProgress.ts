@@ -2,7 +2,7 @@ import type { LearnerProfile, Skill, SkillGraph, SkillResource } from "../types"
 import type { GeneratedPath } from "./pathEngine";
 import type { ProjectCompletions, SkillCompletions, SkillState } from "./learnerPathStorage";
 import { skillStateOf } from "./learnerPathStorage";
-import { presentedResources, type PresentedResource } from "./pathPresentation";
+import { presentedResources, roadmapWeeks, type PresentedResource } from "./pathPresentation";
 
 /**
  * Progress logic for the dashboard "Today" home (Phase 2b).
@@ -426,13 +426,13 @@ export type DynamicWeekDate = {
 };
 
 /**
- * Auto pull-forward for the week view: fully done/known weeks collapse
- * (labelled resolved, original date kept for the record) and remaining
- * weeks re-date from today by cumulative remaining hours at the
- * learner's pace — skipping early weeks visibly pulls later weeks
- * earlier, with no manual re-plan tap needed. The saved path structure
- * (grouping, part labels, filters) is untouched; only displayed dates
- * move. Behind-schedule re-plan still repacks the plan itself.
+ * Auto pull-forward for the week view, over whole-item Roadmap groups:
+ * groups whose starting items are all done/known collapse (labelled
+ * resolved, original date kept) and remaining groups re-date from today
+ * by cumulative remaining whole-item hours at the learner's pace —
+ * skipping early work visibly pulls later weeks earlier, with no manual
+ * re-plan tap. Totals are unchanged; only displayed dates move.
+ * Behind-schedule re-plan still repacks the plan itself.
  */
 export const dynamicWeekDates = (
   path: GeneratedPath,
@@ -444,7 +444,7 @@ export const dynamicWeekDates = (
   const weeklyHours = Math.max(1, path.weeklyHours);
   const days = validStudyDays(studyDays);
   let cumulativeRemaining = 0;
-  return path.weeks.map((week) => {
+  return roadmapWeeks(path).map((week) => {
     const remainingHours = round1(
       week.items.reduce((sum, item) => {
         const resolved =

@@ -52,8 +52,9 @@ import {
 import {
   levelLabel,
   orderResources,
+  paceHint,
+  roadmapWeeks,
   speedTipFor,
-  weekItemPresentation,
   type LearnerContext,
 } from "../lib/pathPresentation";
 import type { CurrentRole, ExperienceBand, LearnerProfile, LearningStyle, Skill, SkillRating } from "../types";
@@ -577,7 +578,7 @@ function PathView({
     }
     return seen;
   }, [path]);
-  const presentation = useMemo(() => weekItemPresentation(path), [path]);
+  const groupedWeeks = useMemo(() => roadmapWeeks(path), [path]);
   const [completions, setCompletions] = useState<ProjectCompletions>(() => loadProjectCompletions());
   const [skillCompletions, setSkillCompletions] = useState<SkillCompletions>(() =>
     loadSkillCompletions(),
@@ -632,15 +633,6 @@ function PathView({
     requestAnimationFrame(() => {
       document
         .getElementById(`roadmap-skill-${skillId}`)
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-    });
-  };
-
-  const scrollToProject = (projectId: string) => {
-    setSkillFilter("all");
-    requestAnimationFrame(() => {
-      document
-        .getElementById(`roadmap-project-${projectId}`)
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
     });
   };
@@ -754,7 +746,7 @@ function PathView({
         </div>
       )}
       <div className="mypath-weeks">
-        {path.weeks
+        {groupedWeeks
           .map((week) => ({
             week,
             items: week.items.filter((item) =>
@@ -764,57 +756,26 @@ function PathView({
             ),
           }))
           .filter(({ items }) => items.length > 0)
-          .map(({ week, items }) => (
+          .map(({ week, items }, visibleIndex) => (
           <article className="mypath-week" key={week.weekIndex}>
             <header>
-              <b>Week {week.weekIndex + 1}</b>
+              <b>Week {visibleIndex + 1}</b>
               <span>
                 {saved
                   ? weekDates.get(week.weekIndex)?.resolved
                     ? "Done / known ✓"
                     : `from ${formatDate(weekDates.get(week.weekIndex)?.startDate ?? week.startDate)} · ${weekDates.get(week.weekIndex)?.remainingHours ?? week.hours}h left`
-                  : `${formatDate(week.startDate)} · ${week.hours}h`}
+                  : `${formatDate(week.startDate)} · ${week.hours}h starts this week`}
               </span>
             </header>
             <ul>
-              {items.map((item) => {
-                const view = presentation.get(`${week.weekIndex}:${item.kind}:${item.id}`);
-                if (view?.role === "continuation") {
-                  const title =
-                    item.kind === "project"
-                      ? projectById.get(item.id)?.title ?? item.id
-                      : skillById.get(item.id)?.title ?? item.id;
-                  return (
-                    <li key={`c-${item.kind}-${item.id}-${week.weekIndex}`}>
-                      <button
-                        type="button"
-                        className="mypath-continuation"
-                        onClick={() =>
-                          item.kind === "project" ? scrollToProject(item.id) : scrollToSkill(item.id)
-                        }
-                      >
-                        <span aria-hidden="true">↳</span>
-                        <span>
-                          {item.kind === "project" ? `Project: ${title}` : title}{" "}
-                          {item.kind === "project"
-                            ? `starts here (Part ${view.part} of ${view.total}) — brief & finish in Week ${view.mainWeekIndex + 1}`
-                            : `continues here (Part ${view.part} of ${view.total}) — finish it in Week ${view.mainWeekIndex + 1}`}{" "}
-                          · {item.hours}h this week
-                        </span>
-                      </button>
-                    </li>
-                  );
-                }
-                return item.kind === "project" ? (
+              {items.map((item) =>
+                item.kind === "project" ? (
                   <li key={`p-${item.id}-${week.weekIndex}`} id={`roadmap-project-${item.id}`}>
                     <ProjectCard
                       projectId={item.id}
-                      hours={view?.totalHours ?? item.hours}
-                      spanText={
-                        view && view.total > 1
-                          ? `spans Weeks ${view.firstWeekIndex + 1}–${view.lastWeekIndex + 1}`
-                          : ""
-                      }
+                      hours={item.hours}
+                      paceText={paceHint(item.hours, path.weeklyHours)}
                       showCompletion={saved}
                       completion={completions[item.id] ?? emptyProjectCompletion(item.id)}
                       onCompletionChange={updateCompletion}
@@ -824,12 +785,8 @@ function PathView({
                   <li key={`s-${item.id}-${week.weekIndex}`} id={`roadmap-skill-${item.id}`}>
                     <SkillRow
                       skillId={item.id}
-                      hours={view?.totalHours ?? item.hours}
-                      spanText={
-                        view && view.total > 1
-                          ? `spans Weeks ${view.firstWeekIndex + 1}–${view.lastWeekIndex + 1} · one entry, tick it here`
-                          : ""
-                      }
+                      hours={item.hours}
+                      paceText={paceHint(item.hours, path.weeklyHours)}
                       learningStyle={learningStyle}
                       learner={learner}
                       state={saved ? skillState(path, skillCompletions, item.id) : "todo"}
@@ -873,8 +830,8 @@ function PathView({
                       onResourceOpened={() => setOpenedResources(markResourceOpened(item.id))}
                     />
                   </li>
-                );
-              })}
+                ),
+              )}
             </ul>
           </article>
         ))}
@@ -932,14 +889,14 @@ function PathView({
 function ProjectCard({
   projectId,
   hours,
-  spanText,
+  paceText,
   showCompletion,
   completion,
   onCompletionChange,
 }: {
   projectId: string;
   hours: number;
-  spanText: string;
+  paceText: string;
   showCompletion: boolean;
   completion: ProjectCompletion;
   onCompletionChange: (completion: ProjectCompletion) => void;
@@ -971,7 +928,7 @@ function ProjectCard({
         >
           <span>
             <b>Project: {project.title}{done ? " · ✓ Complete" : ""}</b>
-            <span>{hours}h{spanText ? ` · ${spanText}` : ""} · {project.scope}</span>
+            <span>{hours}h{paceText ? ` · ${paceText}` : ""} · {project.scope}</span>
           </span>
           <ChevronDown size={15} className={open ? "rotated" : ""} />
         </button>
@@ -1062,7 +1019,7 @@ function ProjectCard({
 function SkillRow({
   skillId,
   hours,
-  spanText,
+  paceText,
   learningStyle,
   learner,
   state = "todo",
@@ -1080,7 +1037,7 @@ function SkillRow({
 }: {
   skillId: string;
   hours: number;
-  spanText: string;
+  paceText: string;
   learningStyle: LearningStyle;
   learner: { experienceBand: ExperienceBand; ratings: Record<string, SkillRating> };
   state?: SkillState;
@@ -1142,7 +1099,7 @@ function SkillRow({
             <b>{skill.title}{badge}</b>
             <small>
               {phaseTitle.get(skill.phase) ?? skill.phase} · {hours}h
-              {spanText ? ` · ${spanText}` : ""}
+              {paceText ? ` · ${paceText}` : ""}
             </small>
           </span>
           <ChevronDown size={15} className={open ? "rotated" : ""} />
