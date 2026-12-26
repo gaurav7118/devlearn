@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 import { X } from "lucide-react";
 
-type ModalType = "note" | "project" | null;
+type ModalType = "note" | null;
 
 interface WorkspaceModalProps {
   modal: ModalType;
@@ -13,21 +13,13 @@ interface WorkspaceModalProps {
   setNoteBody: Dispatch<SetStateAction<string>>;
   noteCategory: string;
   setNoteCategory: Dispatch<SetStateAction<string>>;
-  projectName: string;
-  setProjectName: Dispatch<SetStateAction<string>>;
-  setProjectDescription: Dispatch<SetStateAction<string>>;
-  projectDescription: string;
-  setProjectStack: Dispatch<SetStateAction<string>>;
-  projectStack: string;
   onAddNote: () => void;
-  onAddProject: () => void;
 }
 
 export default function WorkspaceModal(props: WorkspaceModalProps) {
   const {
     modal, setModal, noteTitle, setNoteTitle, noteBody, setNoteBody, noteCategory, setNoteCategory,
-    projectName, setProjectName, projectDescription, setProjectDescription, projectStack, setProjectStack,
-    onAddNote, onAddProject,
+    onAddNote,
   } = props;
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -64,10 +56,9 @@ export default function WorkspaceModal(props: WorkspaceModalProps) {
     <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setModal(null); }}>
       <div className="modal" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="workspace-dialog-title">
         <div className="modal-head">
-          <h3 id="workspace-dialog-title">{modal === "note" ? "Add knowledge note" : "Add a project"}</h3>
+          <h3 id="workspace-dialog-title">Add knowledge note</h3>
           <button type="button" className="icon-btn" onClick={() => setModal(null)} aria-label="Close dialog"><X size={17} /></button>
         </div>
-        {modal === "note" ? (
           <form onSubmit={(event) => submit(event, onAddNote)}>
             <label htmlFor="note-title">Title</label>
             <input id="note-title" required maxLength={120} value={noteTitle} onChange={(event) => setNoteTitle(event.target.value)} placeholder="e.g. Vector search trade-offs" />
@@ -79,17 +70,6 @@ export default function WorkspaceModal(props: WorkspaceModalProps) {
             <textarea id="note-body" maxLength={10000} value={noteBody} onChange={(event) => setNoteBody(event.target.value)} placeholder="Capture the concept, example, trade-offs and questions..." />
             <button type="submit" className="primary-btn full-btn">Save note</button>
           </form>
-        ) : (
-          <form onSubmit={(event) => submit(event, onAddProject)}>
-            <label htmlFor="project-name">Project name</label>
-            <input id="project-name" required maxLength={120} value={projectName} onChange={(event) => setProjectName(event.target.value)} placeholder="e.g. AI support copilot" />
-            <label htmlFor="project-description">Description</label>
-            <textarea id="project-description" maxLength={2000} value={projectDescription} onChange={(event) => setProjectDescription(event.target.value)} placeholder="What problem does it solve?" />
-            <label htmlFor="project-stack">Tech stack</label>
-            <input id="project-stack" maxLength={300} value={projectStack} onChange={(event) => setProjectStack(event.target.value)} placeholder="React · Node · Python" />
-            <button type="submit" className="primary-btn full-btn">Add project</button>
-          </form>
-        )}
       </div>
     </div>
   );

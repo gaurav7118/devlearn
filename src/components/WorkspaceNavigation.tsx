@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import {
   BookOpen, BrainCircuit, CalendarDays, Check,
-  ExternalLink, FileText, FolderKanban, Github, Home,
+  ExternalLink, Github, Home,
   LayoutDashboard, Menu, Route, Settings, Target, X,
 } from "lucide-react";
 
@@ -9,9 +9,6 @@ const navigation = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "mypath", label: "Roadmap", icon: Route },
   { id: "knowledge", label: "Knowledge base", icon: BookOpen },
-  { id: "projects", label: "Projects", icon: FolderKanban },
-  { id: "resources", label: "Resources", icon: FileText },
-  { id: "interview", label: "Interview prep", icon: BrainCircuit },
   { id: "review", label: "Weekly review", icon: CalendarDays },
   { id: "settings", label: "Settings", icon: Settings },
 ] as const;
@@ -19,7 +16,6 @@ const navigation = [
 const primaryNavigation = [
   { id: "overview", label: "Home", icon: Home },
   { id: "mypath", label: "Roadmap", icon: Route },
-  { id: "projects", label: "Projects", icon: FolderKanban },
 ] as const;
 
 interface WorkspaceNavigationProps {
