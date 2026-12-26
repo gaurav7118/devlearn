@@ -14,6 +14,7 @@ import {
   isStudentAnswers,
   loadProjectCompletions,
   relevantRatingKeys,
+  reconcileAnswers,
   saveProjectCompletions,
   buildProfile,
   clearOnboardingAnswers,
@@ -124,7 +125,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
   }, [mode, answers]);
 
   const update = (patch: Partial<OnboardingAnswers>) =>
-    setAnswers((current) => ({ ...current, ...patch }));
+    setAnswers((current) => reconcileAnswers(current, patch));
 
   const next = () => {
     if (step < TOTAL_STEPS - 1) update({ step: step + 1 });

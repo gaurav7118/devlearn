@@ -57,6 +57,23 @@ export const isStudentAnswers = (answers: OnboardingAnswers): boolean =>
   answers.experienceBand === "student" || answers.currentRole === "student";
 
 /**
+ * Keep experience band and role consistent: a student cannot also be
+ * "5+ years", and an experienced engineer cannot pick the Student role.
+ * The most recent change wins (the changed field is passed in the patch).
+ */
+export const reconcileAnswers = (
+  answers: OnboardingAnswers,
+  patch: Partial<OnboardingAnswers>,
+): OnboardingAnswers => {
+  const next = { ...answers, ...patch };
+  if (patch.experienceBand === "student") next.currentRole = "student";
+  else if (patch.experienceBand && next.currentRole === "student") next.currentRole = "";
+  if (patch.currentRole === "student") next.experienceBand = "student";
+  else if (patch.currentRole && next.experienceBand === "student") next.experienceBand = "";
+  return next;
+};
+
+/**
  * Rating keys worth asking about, given role/stack/experience.
  * Ratings exist to skip known skills, so areas outside the learner's world
  * are assumed "none" instead of being presented as expected knowledge

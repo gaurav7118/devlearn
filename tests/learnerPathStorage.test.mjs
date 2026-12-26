@@ -13,6 +13,7 @@ const {
   parseLearnerProfile,
   parseOnboardingAnswers,
   relevantRatingKeys,
+  reconcileAnswers,
   assumedRatingKeys,
   completeRatings,
   isStudentAnswers,
@@ -135,4 +136,19 @@ test("project completion storage round-trips and gates on checklist+evidence+val
   assert.equal(parsed.bad, undefined);
   assert.deepEqual(parseProjectCompletions("nope"), {});
   assert.deepEqual(parseProjectCompletions(null), {});
+});
+
+test("experience band and role stay consistent (no 5+ years student)", () => {
+  const experienced = { ...emptyAnswers(), experienceBand: "5+", currentRole: "backend" };
+  const asStudent = reconcileAnswers(experienced, { currentRole: "student" });
+  assert.equal(asStudent.experienceBand, "student");
+  assert.equal(asStudent.currentRole, "student");
+  const backToExperienced = reconcileAnswers(asStudent, { experienceBand: "5+" });
+  assert.equal(backToExperienced.experienceBand, "5+");
+  assert.equal(backToExperienced.currentRole, "");
+  const studentBand = reconcileAnswers(experienced, { experienceBand: "student" });
+  assert.equal(studentBand.currentRole, "student");
+  const professionalRole = reconcileAnswers(studentBand, { currentRole: "frontend" });
+  assert.equal(professionalRole.experienceBand, "");
+  assert.equal(professionalRole.currentRole, "frontend");
 });
