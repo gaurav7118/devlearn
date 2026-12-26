@@ -369,7 +369,7 @@ test("dynamic week dates use whole-item groups and pull remaining forward", () =
 });
 
 test("incomplete prerequisites: only in-path todo prerequisites warn, in path order", () => {
-  const { incompletePrerequisites, skillActionConfirmation } =
+  const { incompletePrerequisites } =
     require("../node_modules/.cache/devlearn-tests/lib/pathProgress.js");
   const g = {
     ...graph,
@@ -395,27 +395,18 @@ test("incomplete prerequisites: only in-path todo prerequisites warn, in path or
   assert.deepEqual(incompletePrerequisites(p, {}, g, "missing"), []);
 });
 
-test("confirm guardrail: blind Done asks, opened resource or Know-this is one-tap", () => {
-  const { skillActionConfirmation } =
+test("prerequisite note + undo copy: upfront heads-up, immediate action", () => {
+  const { prerequisiteNoteText, skillUndoMessage } =
     require("../node_modules/.cache/devlearn-tests/lib/pathProgress.js");
-  assert.deepEqual(
-    skillActionConfirmation({ target: "done", openedResource: false, incompletePrerequisiteCount: 0 }),
-    { confirm: true, reason: "blind-done" },
+  assert.equal(prerequisiteNoteText([]), "");
+  assert.equal(
+    prerequisiteNoteText(["Prompt design fundamentals"]),
+    "Builds on Prompt design fundamentals — isn't done yet.",
   );
-  assert.deepEqual(
-    skillActionConfirmation({ target: "done", openedResource: true, incompletePrerequisiteCount: 0 }),
-    { confirm: false, reason: "none" },
+  assert.equal(
+    prerequisiteNoteText(["A", "B"]),
+    "Builds on A, B — aren't done yet.",
   );
-  assert.deepEqual(
-    skillActionConfirmation({ target: "known", openedResource: false, incompletePrerequisiteCount: 0 }),
-    { confirm: false, reason: "none" },
-  );
-  assert.deepEqual(
-    skillActionConfirmation({ target: "known", openedResource: false, incompletePrerequisiteCount: 2 }),
-    { confirm: true, reason: "prerequisites" },
-  );
-  assert.deepEqual(
-    skillActionConfirmation({ target: "done", openedResource: false, incompletePrerequisiteCount: 1 }),
-    { confirm: true, reason: "both" },
-  );
+  assert.equal(skillUndoMessage("NumPy", "done"), "Marked done · NumPy");
+  assert.equal(skillUndoMessage("NumPy", "known"), "Marked as known · NumPy");
 });

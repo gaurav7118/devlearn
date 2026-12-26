@@ -526,36 +526,17 @@ export const incompletePrerequisites = (
     .sort((a, b) => path.skillIds.indexOf(a.id) - path.skillIds.indexOf(b.id));
 };
 
-export type SkillActionConfirmation = {
-  /** Show the inline confirmation instead of applying immediately. */
-  confirm: boolean;
-  /** Why: blind Done click, unfinished prerequisites, or both. */
-  reason: "none" | "blind-done" | "prerequisites" | "both";
+/**
+ * Upfront prerequisite heads-up copy, shown before any action in the
+ * expanded skill. A note, never a confirmation or block: tapping the
+ * checkbox still marks the skill done.
+ */
+export const prerequisiteNoteText = (missingTitles: string[]): string => {
+  if (missingTitles.length === 0) return "";
+  const verb = missingTitles.length === 1 ? "isn't" : "aren't";
+  return `Builds on ${missingTitles.join(", ")} — ${verb} done yet.`;
 };
 
-/**
- * Soft guardrail, never a hard block. "I know this" is an explicit
- * claim, so it stays one-tap unless prerequisites are unfinished.
- * "Done" asks once when no resource for the skill was ever opened
- * (looks like blind ticking); opening a resource first makes Done
- * one-tap again. Unfinished prerequisites always warn, for both.
- */
-export const skillActionConfirmation = (input: {
-  target: "done" | "known";
-  openedResource: boolean;
-  incompletePrerequisiteCount: number;
-}): SkillActionConfirmation => {
-  const blindDone = input.target === "done" && !input.openedResource;
-  const prerequisites = input.incompletePrerequisiteCount > 0;
-  return {
-    confirm: blindDone || prerequisites,
-    reason:
-      blindDone && prerequisites
-        ? "both"
-        : prerequisites
-          ? "prerequisites"
-          : blindDone
-            ? "blind-done"
-            : "none",
-  };
-};
+/** Undo-toast copy for an immediately-applied skill action. */
+export const skillUndoMessage = (skillTitle: string, state: "done" | "known"): string =>
+  state === "done" ? `Marked done · ${skillTitle}` : `Marked as known · ${skillTitle}`;

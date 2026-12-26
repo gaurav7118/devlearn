@@ -11,11 +11,11 @@ import {
   incompletePrerequisites,
   matchesSkillFilter,
   pathProgress,
-  skillActionConfirmation,
   skillState,
+  skillUndoMessage,
   type SkillFilter,
 } from "../lib/pathProgress";
-import SkillActionConfirm from "../components/SkillActionConfirm";
+import { PrerequisiteNote, UndoToast, useUndoToast } from "../components/SkillActionBits";
 import {
   RATING_KEYS,
   answersFromProfile,
@@ -23,7 +23,6 @@ import {
   emptyProjectCompletion,
   isProjectReadyToComplete,
   isStudentAnswers,
-  loadOpenedResources,
   loadProjectCompletions,
   loadSkillCompletions,
   markResourceOpened,
@@ -596,35 +595,35 @@ function PathView({
   const completedProjects = progress.projectsDone;
 
   const [skillFilter, setSkillFilter] = useState<SkillFilter>("all");
-  const [openedResources, setOpenedResources] = useState<string[]>(() => loadOpenedResources());
-  const [pendingAction, setPendingAction] = useState<{
-    skillId: string;
-    target: "done" | "known";
-  } | null>(null);
   const [expandedSkillId, setExpandedSkillId] = useState<string | null>(null);
+  const undoToast = useUndoToast<SkillCompletions>((previous) => {
+    setSkillCompletions(previous);
+    saveSkillCompletions(previous);
+  });
 
-  const applySkillStates = (entries: [string, SkillState][]) => {
+  /**
+   * Checkbox is the action: Done/Known apply immediately, no
+   * confirmation step. The undo toast restores the exact previous
+   * snapshot. Moving back to todo is its own undo, so no toast there.
+   */
+  const applySkillStates = (
+    entries: [string, SkillState][],
+    toastMessage?: string,
+  ) => {
     let next = skillCompletions;
     const now = new Date().toISOString();
     for (const [skillId, state] of entries) next = setSkillState(next, skillId, state, now);
+    if (toastMessage) undoToast.show(toastMessage, skillCompletions);
     setSkillCompletions(next);
     saveSkillCompletions(next);
-    setPendingAction(null);
   };
 
-  const changeSkillState = (skillId: string, state: SkillState) =>
-    applySkillStates([[skillId, state]]);
-
-  /** Done/Known go through the soft guardrail; undo is always immediate. */
-  const requestSkillState = (skillId: string, target: "done" | "known") => {
-    const missing = incompletePrerequisites(path, skillCompletions, SKILL_GRAPH, skillId);
-    const decision = skillActionConfirmation({
-      target,
-      openedResource: openedResources.includes(skillId),
-      incompletePrerequisiteCount: missing.length,
-    });
-    if (decision.confirm) setPendingAction({ skillId, target });
-    else changeSkillState(skillId, target);
+  const changeSkillState = (skillId: string, state: SkillState) => {
+    const title = skillById.get(skillId)?.title ?? skillId;
+    applySkillStates(
+      [[skillId, state]],
+      state === "todo" ? undefined : skillUndoMessage(title, state),
+    );
   };
 
   const scrollToSkill = (skillId: string) => {
@@ -794,40 +793,27 @@ function PathView({
                       onToggleExpanded={(open) =>
                         setExpandedSkillId(open ? item.id : null)
                       }
-                      pendingTarget={
-                        pendingAction?.skillId === item.id ? pendingAction.target : null
-                      }
                       incompletePrerequisites={
                         saved
                           ? incompletePrerequisites(path, skillCompletions, SKILL_GRAPH, item.id)
                           : []
                       }
-                      onRequestState={
-                        saved ? (target) => requestSkillState(item.id, target) : undefined
-                      }
                       onChangeState={saved ? (state) => changeSkillState(item.id, state) : undefined}
-                      onConfirmPending={() =>
-                        pendingAction &&
-                        applySkillStates([[item.id, pendingAction.target]])
-                      }
-                      onConfirmWithPrerequisitesKnown={() =>
-                        pendingAction &&
-                        applySkillStates([
-                          ...incompletePrerequisites(
+                      onKnowPrerequisitesToo={() =>
+                        applySkillStates(
+                          incompletePrerequisites(
                             path, skillCompletions, SKILL_GRAPH, item.id,
                           ).map((skill): [string, SkillState] => [skill.id, "known"]),
-                          [item.id, pendingAction.target],
-                        ])
+                          "Prerequisites marked as known",
+                        )
                       }
                       onDoPrerequisitesFirst={() => {
                         const first = incompletePrerequisites(
                           path, skillCompletions, SKILL_GRAPH, item.id,
                         )[0];
-                        setPendingAction(null);
                         if (first) scrollToSkill(first.id);
                       }}
-                      onCancelPending={() => setPendingAction(null)}
-                      onResourceOpened={() => setOpenedResources(markResourceOpened(item.id))}
+                      onResourceOpened={() => markResourceOpened(item.id)}
                     />
                   </li>
                 ),
@@ -862,6 +848,13 @@ function PathView({
         </>
       )}
 
+      {undoToast.toast && (
+        <UndoToast
+          message={undoToast.toast.message}
+          onUndo={undoToast.undo}
+          onDismiss={undoToast.dismiss}
+        />
+      )}
       {path.trimmed.length > 0 && (
         <>
           <h2 className="mypath-section">Deferred to keep your timeline</h2>
@@ -1025,14 +1018,10 @@ function SkillRow({
   state = "todo",
   expanded,
   onToggleExpanded,
-  pendingTarget,
   incompletePrerequisites: missingPrerequisites = [],
-  onRequestState,
   onChangeState,
-  onConfirmPending,
-  onConfirmWithPrerequisitesKnown,
+  onKnowPrerequisitesToo,
   onDoPrerequisitesFirst,
-  onCancelPending,
   onResourceOpened,
 }: {
   skillId: string;
@@ -1043,14 +1032,10 @@ function SkillRow({
   state?: SkillState;
   expanded?: boolean;
   onToggleExpanded?: (open: boolean) => void;
-  pendingTarget?: "done" | "known" | null;
   incompletePrerequisites?: Skill[];
-  onRequestState?: (target: "done" | "known") => void;
   onChangeState?: (state: SkillState) => void;
-  onConfirmPending?: () => void;
-  onConfirmWithPrerequisitesKnown?: () => void;
+  onKnowPrerequisitesToo?: () => void;
   onDoPrerequisitesFirst?: () => void;
-  onCancelPending?: () => void;
   onResourceOpened?: () => void;
 }) {
   const [localOpen, setLocalOpen] = useState(false);
@@ -1067,8 +1052,6 @@ function SkillRow({
   };
   const resources = orderResources(skill.resources, learningStyle, context);
   const badge = state === "done" ? " · ✓ Done" : state === "known" ? " · Known ✓" : "";
-  const request = (target: "done" | "known") =>
-    onRequestState ? onRequestState(target) : onChangeState?.(target);
   return (
     <div className={`mypath-skill ${state}`}>
       <div className="mypath-skill-row">
@@ -1082,9 +1065,7 @@ function SkillRow({
                 ? `Mark ${skill.title} done`
                 : `Move ${skill.title} back to my path`
             }
-            onClick={() =>
-              state === "todo" ? request("done") : onChangeState("todo")
-            }
+            onClick={() => onChangeState(state === "todo" ? "done" : "todo")}
           >
             {state === "todo" ? <span className="empty-check" /> : <Check size={14} />}
           </button>
@@ -1105,37 +1086,30 @@ function SkillRow({
           <ChevronDown size={15} className={open ? "rotated" : ""} />
         </button>
       </div>
-      {pendingTarget && onConfirmPending && onCancelPending && (
-        <SkillActionConfirm
-          skillTitle={skill.title}
-          target={pendingTarget}
-          incompletePrerequisites={missingPrerequisites}
-          onConfirm={onConfirmPending}
-          onConfirmWithPrerequisitesKnown={
-            onConfirmWithPrerequisitesKnown ?? onConfirmPending
-          }
-          onDoPrerequisitesFirst={onDoPrerequisitesFirst ?? onCancelPending}
-          onCancel={onCancelPending}
-        />
-      )}
       {open && (
         <>
-          {onChangeState && !pendingTarget && (
+          {onChangeState && state === "todo" && (
+            <PrerequisiteNote
+              missing={missingPrerequisites}
+              onDoFirst={() => onDoPrerequisitesFirst?.()}
+              onKnowToo={() => onKnowPrerequisitesToo?.()}
+            />
+          )}
+          {onChangeState && (
             <div className="mypath-skill-actions">
               {state === "todo" && (
-                <>
-                  <button type="button" className="mypath-chip" onClick={() => request("done")}>
-                    Mark done
-                  </button>
-                  <button type="button" className="mypath-chip" onClick={() => request("known")}>
-                    I know this — skip
-                  </button>
-                </>
+                <button
+                  type="button"
+                  className="today-know"
+                  onClick={() => onChangeState("known")}
+                >
+                  I know this — skip
+                </button>
               )}
               {state === "done" && (
                 <>
                   <span>Done — resources stay here to revisit anytime.</span>
-                  <button type="button" className="mypath-chip" onClick={() => onChangeState("todo")}>
+                  <button type="button" className="today-know" onClick={() => onChangeState("todo")}>
                     Move back to my path
                   </button>
                 </>
@@ -1143,10 +1117,10 @@ function SkillRow({
               {state === "known" && (
                 <>
                   <span>Skipped — you know this. Resources stay here to revisit anytime.</span>
-                  <button type="button" className="mypath-chip" onClick={() => onChangeState("todo")}>
+                  <button type="button" className="today-know" onClick={() => onChangeState("todo")}>
                     Learn it anyway
                   </button>
-                  <button type="button" className="mypath-chip" onClick={() => request("done")}>
+                  <button type="button" className="today-know" onClick={() => onChangeState("done")}>
                     Mark done instead
                   </button>
                 </>

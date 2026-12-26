@@ -161,3 +161,21 @@ test("opened resources parse defensively and dedupe", () => {
   assert.deepEqual(parseOpenedResources('{"a":1}'), []);
   assert.deepEqual(parseOpenedResources('["numpy","numpy","",42,"git"]'), ["numpy", "git"]);
 });
+
+test("undo snapshot restores exact previous skill states", () => {
+  const { setSkillState } =
+    require("../node_modules/.cache/devlearn-tests/lib/learnerPathStorage.js");
+  const previous = {
+    git: { skillId: "git", completedAt: "2026-12-20T00:00:00Z", state: "known" },
+  };
+  // Checkbox applies immediately; the toast keeps `previous` untouched
+  // (setSkillState is pure), so Undo restores it exactly, timestamps too.
+  const next = setSkillState(previous, "numpy", "done", "2026-12-26T00:00:00Z");
+  assert.equal(next.numpy.state, "done");
+  assert.deepEqual(previous, {
+    git: { skillId: "git", completedAt: "2026-12-20T00:00:00Z", state: "known" },
+  });
+  const knownToo = setSkillState(next, "git", "done", "2026-12-26T01:00:00Z");
+  assert.equal(knownToo.git.state, "done");
+  assert.equal(previous.git.state, "known");
+});

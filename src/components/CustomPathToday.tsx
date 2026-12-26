@@ -6,7 +6,6 @@ import {
 import { SKILL_GRAPH } from "../data/skillGraph";
 import { replanPath, type GeneratedPath } from "../lib/pathEngine";
 import {
-  loadOpenedResources,
   loadProjectCompletions,
   loadSavedPath,
   loadSavedProfile,
@@ -24,12 +23,12 @@ import {
   incompletePrerequisites,
   pathProgress,
   scheduleStatus,
-  skillActionConfirmation,
+  skillUndoMessage,
   todayFocus,
   weeklyStreak,
 } from "../lib/pathProgress";
 import type { LearnerProfile } from "../types";
-import SkillActionConfirm from "./SkillActionConfirm";
+import { PrerequisiteNote, UndoToast, useUndoToast } from "./SkillActionBits";
 
 const projectById = new Map(SKILL_GRAPH.projects.map((project) => [project.id, project]));
 const phaseTitle = new Map(SKILL_GRAPH.phases.map((phase) => [phase.id, phase.title]));
@@ -55,12 +54,11 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
   );
   const [projectCompletions] = useState<ProjectCompletions>(() => loadProjectCompletions());
   const [replanPreview, setReplanPreview] = useState<GeneratedPath | null>(null);
-  const [openedResources, setOpenedResources] = useState<string[]>(() => loadOpenedResources());
-  const [pendingAction, setPendingAction] = useState<{
-    skillId: string;
-    target: "done" | "known";
-  } | null>(null);
   const [notice, setNotice] = useState("");
+  const undoToast = useUndoToast<SkillCompletions>((previous) => {
+    setSkillCompletions(previous);
+    saveSkillCompletions(previous);
+  });
   // Alternatives stay collapsed by default — Today shows one clear
   // recommendation; the full pick-one list is one quiet tap away.
   const [expandedOptions, setExpandedOptions] = useState<ReadonlySet<string>>(new Set());
@@ -100,28 +98,25 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
   const { progress, focus, schedule, timeline, streak } = derived;
   const focusProject = focus.projectId ? projectById.get(focus.projectId) : undefined;
 
-  const applySkillStates = (entries: [string, "done" | "known"][]) => {
+  /**
+   * Checkbox is the action: Done/Known apply immediately, no
+   * confirmation. The undo toast restores the exact previous snapshot.
+   * Prerequisite heads-up is shown upfront in the focus item instead.
+   */
+  const applySkillStates = (
+    entries: [string, "done" | "known"][],
+    toastMessage: string,
+  ) => {
     let next = skillCompletions;
     const now = new Date().toISOString();
     for (const [skillId, state] of entries) next = setSkillState(next, skillId, state, now);
+    undoToast.show(toastMessage, skillCompletions);
     setSkillCompletions(next);
     saveSkillCompletions(next);
-    setPendingAction(null);
-    if (entries.some(([, state]) => state === "known")) {
-      setNotice("Marked as known — progress updated. It stays in your Roadmap if you want to revisit it.");
-    }
   };
 
-  const markSkill = (skillId: string, state: "done" | "known") => {
-    const missing = incompletePrerequisites(path, skillCompletions, SKILL_GRAPH, skillId);
-    const decision = skillActionConfirmation({
-      target: state,
-      openedResource: openedResources.includes(skillId),
-      incompletePrerequisiteCount: missing.length,
-    });
-    if (decision.confirm) setPendingAction({ skillId, target: state });
-    else applySkillStates([[skillId, state]]);
-  };
+  const markSkill = (skillId: string, title: string, state: "done" | "known") =>
+    applySkillStates([[skillId, state]], skillUndoMessage(title, state));
 
   const previewReplan = () => {
     const completedSkillIds = Object.keys(skillCompletions);
@@ -216,7 +211,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                   type="button"
                   className="today-check"
                   aria-label={`Mark ${item.skill.title} done`}
-                  onClick={() => markSkill(item.skill.id, "done")}
+                  onClick={() => markSkill(item.skill.id, item.skill.title, "done")}
                 >
                   <span className="empty-check" />
                 </button>
@@ -226,7 +221,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                     {phaseTitle.get(item.skill.phase) ?? item.skill.phase} · {item.hours}h
                   </small>
                   {item.resource && (
-                    <a href={item.resource.url} target="_blank" rel="noreferrer" onClick={() => setOpenedResources(markResourceOpened(item.skill.id))}>
+                    <a href={item.resource.url} target="_blank" rel="noreferrer" onClick={() => markResourceOpened(item.skill.id)}>
                       {item.resource.title} <ExternalLink size={12} />
                       <span>
                         Recommended ·{" "}
@@ -273,9 +268,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                                   href={resource.url}
                                   target="_blank"
                                   rel="noreferrer"
-                                  onClick={() =>
-                                    setOpenedResources(markResourceOpened(item.skill.id))
-                                  }
+                                  onClick={() => markResourceOpened(item.skill.id)}
                                 >
                                   {resource.title} <ExternalLink size={12} />
                                 </a>
@@ -296,38 +289,27 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                       )}
                     </>
                   )}
+                  <PrerequisiteNote
+                    missing={incompletePrerequisites(
+                      path, skillCompletions, SKILL_GRAPH, item.skill.id,
+                    )}
+                    onDoFirst={() => setPage("mypath")}
+                    onKnowToo={() =>
+                      applySkillStates(
+                        incompletePrerequisites(
+                          path, skillCompletions, SKILL_GRAPH, item.skill.id,
+                        ).map((skill): [string, "known"] => [skill.id, "known"]),
+                        "Prerequisites marked as known",
+                      )
+                    }
+                  />
                   <button
                     type="button"
                     className="today-know"
-                    onClick={() => markSkill(item.skill.id, "known")}
+                    onClick={() => markSkill(item.skill.id, item.skill.title, "known")}
                   >
                     I know this — skip
                   </button>
-                  {pendingAction?.skillId === item.skill.id && (
-                    <SkillActionConfirm
-                      skillTitle={item.skill.title}
-                      target={pendingAction.target}
-                      incompletePrerequisites={incompletePrerequisites(
-                        path, skillCompletions, SKILL_GRAPH, item.skill.id,
-                      )}
-                      onConfirm={() =>
-                        applySkillStates([[item.skill.id, pendingAction.target]])
-                      }
-                      onConfirmWithPrerequisitesKnown={() =>
-                        applySkillStates([
-                          ...incompletePrerequisites(
-                            path, skillCompletions, SKILL_GRAPH, item.skill.id,
-                          ).map((skill): [string, "known"] => [skill.id, "known"]),
-                          [item.skill.id, pendingAction.target],
-                        ])
-                      }
-                      onDoPrerequisitesFirst={() => {
-                        setPendingAction(null);
-                        setPage("mypath");
-                      }}
-                      onCancel={() => setPendingAction(null)}
-                    />
-                  )}
                 </div>
               </li>
             ))}
@@ -391,6 +373,13 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
         </div>
       )}
       {notice && <p className="mypath-notice" role="status">{notice}</p>}
+      {undoToast.toast && (
+        <UndoToast
+          message={undoToast.toast.message}
+          onUndo={undoToast.undo}
+          onDismiss={undoToast.dismiss}
+        />
+      )}
     </section>
   );
 }
