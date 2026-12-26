@@ -18,6 +18,7 @@ import {
 } from "../lib/learnerPathStorage";
 import {
   activityDates,
+  dynamicTimeline,
   pathProgress,
   scheduleStatus,
   todayFocus,
@@ -60,6 +61,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
       progress,
       focus: todayFocus(path, skillCompletions, projectCompletions, SKILL_GRAPH, profile),
       schedule: scheduleStatus(path, progress, today),
+      timeline: dynamicTimeline(path, progress, today, profile.studyDays),
       streak: weeklyStreak(activityDates(skillCompletions, projectCompletions), today),
     };
   }, [profile, path, skillCompletions, projectCompletions, today]);
@@ -82,7 +84,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
     );
   }
 
-  const { progress, focus, schedule, streak } = derived;
+  const { progress, focus, schedule, timeline, streak } = derived;
   const focusProject = focus.projectId ? projectById.get(focus.projectId) : undefined;
 
   const markSkill = (skillId: string, state: "done" | "known") => {
@@ -126,7 +128,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
           <h3>
             {progress.allDone
               ? "Path complete — nicely done"
-              : `Week ${progress.currentWeek} of ${progress.totalWeeks}`}
+              : `Week ${timeline.effectiveWeek} of ${progress.totalWeeks}`}
             {progress.currentPhaseId
               ? ` · ${phaseTitle.get(progress.currentPhaseId) ?? progress.currentPhaseId}`
               : ""}
@@ -153,8 +155,20 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
             ? `${streak}-week streak`
             : "Finish one skill this week to start a streak"}
         </span>
-        <span><CalendarDays size={13} /> Finish ~{formatDate(path.estimatedEndDate)}</span>
+        <span>
+          <CalendarDays size={13} />{" "}
+          {progress.allDone
+            ? "Finished"
+            : `${timeline.remainingHours}h left · ~${timeline.remainingWeeks} ${timeline.remainingWeeks === 1 ? "week" : "weeks"} · finish ~${formatDate(timeline.projectedFinishDate)}`}
+        </span>
       </div>
+      {!progress.allDone && timeline.pace !== "on-track" && (
+        <p className="today-pace" role="status">
+          {timeline.pace === "ahead"
+            ? `You're ~${Math.abs(timeline.paceWeeks)} ${Math.abs(timeline.paceWeeks) === 1 ? "week" : "weeks"} ahead — finish moved from ${formatDate(timeline.plannedFinishDate)} to ${formatDate(timeline.projectedFinishDate)}. Skipping what you know works.`
+            : `At your current pace finish is ~${formatDate(timeline.projectedFinishDate)} (planned ${formatDate(timeline.plannedFinishDate)}). The date moves with you — no catching-up debt.`}
+        </p>
+      )}
 
       {progress.allDone ? (
         <p className="today-done">

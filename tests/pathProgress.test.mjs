@@ -5,6 +5,8 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const {
   activityDates,
+  dynamicTimeline,
+  dynamicWeekDates,
   matchesSkillFilter,
   skillState,
   pathProgress,
@@ -261,4 +263,71 @@ test("skill filter matches states for revisit views", () => {
   const replanned = { ...path, completedSkillIds: ["a", "b"] };
   assert.equal(skillState(replanned, {}, "a"), "done");
   assert.equal(skillState(replanned, known("b", "2026-12-08T10:00:00.000Z"), "b"), "known");
+});
+
+test("dynamic timeline: remaining hours/weeks/finish readjust with progress", () => {
+  const start = pathProgress(path, {}, {}, graph, "2026-12-07");
+  const initial = dynamicTimeline(path, start, "2026-12-07");
+  assert.equal(initial.remainingHours, 20);
+  assert.equal(initial.remainingWeeks, 4);
+  assert.equal(initial.projectedFinishDate, "2027-01-03");
+  assert.equal(initial.plannedFinishDate, "2027-01-03");
+  assert.equal(initial.pace, "on-track");
+  assert.equal(initial.effectiveWeek, 1);
+
+  // Skipping known skills on day one immediately shrinks the total time.
+  const skipped = pathProgress(
+    path,
+    { ...known("a", "2026-12-07T10:00:00.000Z"), ...known("b", "2026-12-07T10:05:00.000Z") },
+    {},
+    graph,
+    "2026-12-07",
+  );
+  const faster = dynamicTimeline(path, skipped, "2026-12-07");
+  assert.equal(faster.remainingHours, 13);
+  assert.equal(faster.remainingWeeks, 3);
+  assert.equal(faster.projectedFinishDate, "2026-12-27");
+  assert.equal(faster.paceWeeks, 1.4);
+  assert.equal(faster.pace, "ahead");
+  assert.equal(faster.effectiveWeek, 2);
+
+  // No progress for two weeks: finish slides later, pace reads behind.
+  const idle = dynamicTimeline(path, start, "2026-12-21");
+  assert.equal(idle.remainingWeeks, 4);
+  assert.equal(idle.projectedFinishDate, "2027-01-17");
+  assert.equal(idle.paceWeeks, -2);
+  assert.equal(idle.pace, "behind");
+});
+
+test("dynamic timeline respects study days for the finish date", () => {
+  const skipped = pathProgress(
+    path,
+    { ...known("a", "2026-12-07T10:00:00.000Z"), ...known("b", "2026-12-07T10:05:00.000Z") },
+    {},
+    graph,
+    "2026-12-07",
+  );
+  // 13h left, 5h/week over Mon/Wed/Fri = 8 sessions from Mon 7 Dec -> Wed 23 Dec.
+  const timeline = dynamicTimeline(path, skipped, "2026-12-07", [1, 3, 5]);
+  assert.equal(timeline.remainingWeeks, 3);
+  assert.equal(timeline.projectedFinishDate, "2026-12-23");
+  // Invalid/duplicate study days are ignored, not trusted.
+  assert.equal(dynamicTimeline(path, skipped, "2026-12-07", [9, "x"]).projectedFinishDate, "2026-12-27");
+});
+
+test("dynamic week dates collapse resolved weeks and pull remaining forward", () => {
+  const completions = {
+    ...known("a", "2026-12-07T10:00:00.000Z"),
+    ...known("b", "2026-12-07T10:05:00.000Z"),
+  };
+  const dates = dynamicWeekDates(path, completions, {}, "2026-12-07");
+  assert.deepEqual(dates[0], { weekIndex: 0, startDate: "2026-12-07", remainingHours: 0, resolved: true });
+  assert.equal(dates[1].resolved, false);
+  assert.equal(dates[1].remainingHours, 3); // only c's slice remains
+  assert.equal(dates[1].startDate, "2026-12-07"); // pulled to today, was 14 Dec
+  assert.equal(dates[3].startDate, "2026-12-14"); // was 28 Dec
+  // Behind schedule: remaining weeks re-date from today instead of the past.
+  const behind = dynamicWeekDates(path, {}, {}, "2026-12-21");
+  assert.equal(behind[0].startDate, "2026-12-21");
+  assert.equal(behind[1].startDate, "2026-12-28");
 });

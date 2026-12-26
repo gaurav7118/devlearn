@@ -5,7 +5,14 @@ import {
 } from "lucide-react";
 import { SKILL_GRAPH } from "../data/skillGraph";
 import { generatePath, replanPath, type GeneratedPath } from "../lib/pathEngine";
-import { matchesSkillFilter, pathProgress, skillState, type SkillFilter } from "../lib/pathProgress";
+import {
+  dynamicTimeline,
+  dynamicWeekDates,
+  matchesSkillFilter,
+  pathProgress,
+  skillState,
+  type SkillFilter,
+} from "../lib/pathProgress";
 import {
   RATING_KEYS,
   answersFromProfile,
@@ -201,7 +208,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
     return (
       <PathView
         learningStyle={savedProfile.learningStyle}
-        learner={{ experienceBand: savedProfile.experienceBand, ratings: savedProfile.ratings }}
+        learner={{ experienceBand: savedProfile.experienceBand, ratings: savedProfile.ratings, studyDays: savedProfile.studyDays }}
         path={savedPath}
         heading="Your custom path"
         saved
@@ -218,7 +225,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
     return (
       <PathView
         learningStyle={preview.profile.learningStyle}
-        learner={{ experienceBand: preview.profile.experienceBand, ratings: preview.profile.ratings }}
+        learner={{ experienceBand: preview.profile.experienceBand, ratings: preview.profile.ratings, studyDays: preview.profile.studyDays }}
         path={preview.path}
         heading="Your path is ready"
         notice={notice}
@@ -547,7 +554,7 @@ function PathView({
   path: GeneratedPath;
   heading: string;
   learningStyle: LearningStyle;
-  learner: { experienceBand: ExperienceBand; ratings: Record<string, SkillRating> };
+  learner: { experienceBand: ExperienceBand; ratings: Record<string, SkillRating>; studyDays?: number[] };
   saved?: boolean;
   notice: string;
   signedIn: boolean;
@@ -571,12 +578,15 @@ function PathView({
   const [skillCompletions, setSkillCompletions] = useState<SkillCompletions>(() =>
     loadSkillCompletions(),
   );
-  const progress = pathProgress(
-    path,
-    skillCompletions,
-    completions,
-    SKILL_GRAPH,
-    new Date().toISOString().slice(0, 10),
+  const today = new Date().toISOString().slice(0, 10);
+  const progress = pathProgress(path, skillCompletions, completions, SKILL_GRAPH, today);
+  const timeline = dynamicTimeline(path, progress, today, learner.studyDays);
+  const weekDates = useMemo(
+    () => new Map(
+      dynamicWeekDates(path, skillCompletions, completions, today, learner.studyDays)
+        .map((item) => [item.weekIndex, item]),
+    ),
+    [path, skillCompletions, completions, today, learner.studyDays],
   );
   const completedProjects = progress.projectsDone;
 
@@ -602,11 +612,19 @@ function PathView({
       </p>
 
       <div className="mypath-headline" role="list" aria-label="Path summary">
-        <div role="listitem"><CalendarDays size={16} /><b>{path.totalWeeks} weeks</b><span>until {formatDate(path.estimatedEndDate)}</span></div>
-        <div role="listitem"><Clock3 size={16} /><b>{path.weeklyHours} hrs/week</b><span>{path.totalHours} hours total</span></div>
+        <div role="listitem"><CalendarDays size={16} /><b>{saved && !progress.allDone ? `~${timeline.remainingWeeks} weeks left` : `${path.totalWeeks} weeks`}</b><span>{saved && !progress.allDone ? `finish ~${formatDate(timeline.projectedFinishDate)}${timeline.projectedFinishDate !== timeline.plannedFinishDate ? ` (planned ${formatDate(timeline.plannedFinishDate)})` : ""}` : `until ${formatDate(path.estimatedEndDate)}`}</span></div>
+        <div role="listitem"><Clock3 size={16} /><b>{path.weeklyHours} hrs/week</b><span>{saved ? `${timeline.remainingHours}h left of ${progress.hoursTotal}h` : `${path.totalHours} hours total`}</span></div>
         <div role="listitem"><Route size={16} /><b>{progress.skillsTotal} skills</b><span>{saved ? `${progress.skillsDone} done${progress.skillsKnown > 0 ? ` · ${progress.skillsKnown} known` : ""} · ${progress.percent}% of path` : `${phases.length} phases`}</span></div>
         <div role="listitem"><FolderKanban size={16} /><b>{progress.projectsTotal} projects</b><span>{saved ? `${completedProjects} of ${progress.projectsTotal} complete` : "proof of skill"}</span></div>
       </div>
+
+      {saved && !progress.allDone && timeline.pace !== "on-track" && (
+        <p className="today-pace" role="status">
+          {timeline.pace === "ahead"
+            ? `You're ~${Math.abs(timeline.paceWeeks)} ${Math.abs(timeline.paceWeeks) === 1 ? "week" : "weeks"} ahead — remaining weeks below have pulled forward automatically.`
+            : `Dates below have shifted with your pace — finish ~${formatDate(timeline.projectedFinishDate)}. No catching-up debt; re-plan from the dashboard anytime to repack the weeks.`}
+        </p>
+      )}
 
       {!path.fitsTimeline && (
         <div className="mypath-honest" role="note">
@@ -702,7 +720,13 @@ function PathView({
           <article className="mypath-week" key={week.weekIndex}>
             <header>
               <b>Week {week.weekIndex + 1}</b>
-              <span>{formatDate(week.startDate)} · {week.hours}h</span>
+              <span>
+                {saved
+                  ? weekDates.get(week.weekIndex)?.resolved
+                    ? "Done / known ✓"
+                    : `from ${formatDate(weekDates.get(week.weekIndex)?.startDate ?? week.startDate)} · ${weekDates.get(week.weekIndex)?.remainingHours ?? week.hours}h left`
+                  : `${formatDate(week.startDate)} · ${week.hours}h`}
+              </span>
             </header>
             <ul>
               {items.map((item) => {

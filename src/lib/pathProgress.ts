@@ -306,6 +306,159 @@ export const todayFocus = (
   return { items, focusHours, projectId, projectStarted };
 };
 
+export type DynamicTimeline = {
+  remainingHours: number;
+  /** Whole weeks of work left at the learner's weekly pace. */
+  remainingWeeks: number;
+  /** Finish date if the remaining work proceeds at the weekly pace from today. */
+  projectedFinishDate: string;
+  /** Finish date on the saved plan, retained for comparison. */
+  plannedFinishDate: string;
+  /** Positive = ahead of the original plan, negative = behind (in weeks). */
+  paceWeeks: number;
+  pace: "ahead" | "on-track" | "behind";
+  /** Week position implied by work actually done/known, 1-based. */
+  effectiveWeek: number;
+};
+
+const addDays = (day: string, days: number): string =>
+  new Date(parseDay(day) + days * dayMs).toISOString().slice(0, 10);
+
+const validStudyDays = (studyDays?: number[]): number[] =>
+  [...new Set((studyDays ?? []).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
+
+/**
+ * Date of the n-th study session (0-based) on/after today, when weekly
+ * hours are spread evenly across the chosen study days. Without study
+ * days, sessions are treated as one block per week.
+ */
+const studySessionDate = (
+  today: string,
+  sessionIndex: number,
+  studyDays: number[],
+): string => {
+  if (studyDays.length === 0) return addDays(today, Math.floor(sessionIndex) * 7);
+  let remaining = Math.floor(sessionIndex);
+  let cursor = parseDay(today);
+  // Bounded scan: at most one week of waiting per session plus a week.
+  const maxScan = (remaining + 1) * 7 + 7;
+  for (let scanned = 0; scanned < maxScan; scanned += 1) {
+    if (studyDays.includes(new Date(cursor).getUTCDay())) {
+      if (remaining === 0) return new Date(cursor).toISOString().slice(0, 10);
+      remaining -= 1;
+    }
+    cursor += dayMs;
+  }
+  return today;
+};
+
+/**
+ * Live remaining-time model: skipping or completing work immediately
+ * shrinks the remaining hours, weeks and projected finish date — the
+ * initially assigned total time is a starting estimate, not a fixed
+ * sentence. Pace compares hours done/known against the hours the
+ * original plan expected by today.
+ */
+export const dynamicTimeline = (
+  path: GeneratedPath,
+  progress: PathProgress,
+  today: string,
+  studyDays?: number[],
+): DynamicTimeline => {
+  const weeklyHours = Math.max(1, path.weeklyHours);
+  const remainingHours = round1(Math.max(0, progress.hoursTotal - progress.hoursDone));
+  const remainingWeeks = remainingHours === 0 ? 0 : Math.ceil(remainingHours / weeklyHours);
+  const days = validStudyDays(studyDays);
+
+  let projectedFinishDate = today;
+  if (remainingHours > 0) {
+    if (days.length > 0) {
+      const hoursPerSession = weeklyHours / days.length;
+      const sessionsNeeded = Math.ceil(remainingHours / hoursPerSession);
+      projectedFinishDate = studySessionDate(today, sessionsNeeded - 1, days);
+    } else {
+      projectedFinishDate = addDays(today, remainingWeeks * 7 - 1);
+    }
+  }
+
+  const elapsedDays = Math.max(
+    0,
+    Math.floor((parseDay(today) - parseDay(path.startDate)) / dayMs) || 0,
+  );
+  const hoursExpectedByNow = Math.min(
+    progress.hoursTotal,
+    (elapsedDays / 7) * weeklyHours,
+  );
+  const paceWeeks = round1((progress.hoursDone - hoursExpectedByNow) / weeklyHours);
+  const pace = progress.allDone || paceWeeks >= 0.5
+    ? "ahead"
+    : paceWeeks <= -0.5
+      ? "behind"
+      : "on-track";
+
+  return {
+    remainingHours,
+    remainingWeeks,
+    projectedFinishDate,
+    plannedFinishDate: path.estimatedEndDate,
+    paceWeeks,
+    pace,
+    effectiveWeek: Math.min(
+      Math.max(1, path.totalWeeks - remainingWeeks + 1),
+      Math.max(1, path.totalWeeks),
+    ),
+  };
+};
+
+export type DynamicWeekDate = {
+  weekIndex: number;
+  /** Recomputed start date for remaining work; original date when resolved. */
+  startDate: string;
+  remainingHours: number;
+  resolved: boolean;
+};
+
+/**
+ * Auto pull-forward for the week view: fully done/known weeks collapse
+ * (labelled resolved, original date kept for the record) and remaining
+ * weeks re-date from today by cumulative remaining hours at the
+ * learner's pace — skipping early weeks visibly pulls later weeks
+ * earlier, with no manual re-plan tap needed. The saved path structure
+ * (grouping, part labels, filters) is untouched; only displayed dates
+ * move. Behind-schedule re-plan still repacks the plan itself.
+ */
+export const dynamicWeekDates = (
+  path: GeneratedPath,
+  skillCompletions: SkillCompletions,
+  projectCompletions: ProjectCompletions,
+  today: string,
+  studyDays?: number[],
+): DynamicWeekDate[] => {
+  const weeklyHours = Math.max(1, path.weeklyHours);
+  const days = validStudyDays(studyDays);
+  let cumulativeRemaining = 0;
+  return path.weeks.map((week) => {
+    const remainingHours = round1(
+      week.items.reduce((sum, item) => {
+        const resolved =
+          item.kind === "skill"
+            ? isSkillResolved(path, skillCompletions, item.id)
+            : isProjectDone(path, projectCompletions, item.id);
+        return resolved ? sum : sum + item.hours;
+      }, 0),
+    );
+    if (remainingHours === 0) {
+      return { weekIndex: week.weekIndex, startDate: week.startDate, remainingHours, resolved: true };
+    }
+    const startDate =
+      days.length > 0
+        ? studySessionDate(today, Math.floor(cumulativeRemaining / (weeklyHours / days.length)), days)
+        : addDays(today, Math.floor(cumulativeRemaining / weeklyHours) * 7);
+    cumulativeRemaining = round1(cumulativeRemaining + remainingHours);
+    return { weekIndex: week.weekIndex, startDate, remainingHours, resolved: false };
+  });
+};
+
 export type ScheduleStatus = {
   behind: boolean;
   elapsedWeeks: number;
