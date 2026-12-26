@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import DashboardPage from "../components/DashboardPage";
-import ResourcesPage from "../pages/ResourcesPage";
 import KnowledgePage from "../pages/KnowledgePage";
-import ProjectsPage from "../pages/ProjectsPage";
-import InterviewPage from "../pages/InterviewPage";
 import ReviewPage from "../pages/ReviewPage";
 import SettingsPage from "../pages/SettingsPage";
 import MyPathPage from "../pages/MyPathPage";
@@ -13,13 +10,13 @@ import WorkspaceModal from "../components/WorkspaceModal";
 import { useWorkspaceNavigation } from "../hooks/useWorkspaceNavigation";
 import { useLearningProgress } from "../hooks/useLearningProgress";
 import { useDailyQuote } from "../hooks/useDailyQuote";
-import { createBackupPayload, createNote, createProject, parseBackupPayload } from "../lib/workspaceActions";
+import { createBackupPayload, createNote, parseBackupPayload } from "../lib/workspaceActions";
 import { signInWithGoogle as runGoogleSignIn, signOut as runSignOut } from "../lib/authActions";
 import { loadSavedPath, loadSavedProfile } from "../lib/learnerPathStorage";
 import { resolveViewer } from "../lib/viewerState";
-import { BookOpen, BrainCircuit, CalendarDays, Check, ChevronLeft, Cloud, Download, FileText, FolderKanban, LayoutDashboard, LogOut, Moon, Route, Settings, Sun } from "lucide-react";
+import { BookOpen, CalendarDays, Check, ChevronLeft, Cloud, Download, LayoutDashboard, LogOut, Moon, Route, Settings, Sun } from "lucide-react";
 
-const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"mypath",label:"Roadmap",icon:Route},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban},{id:"resources",label:"Resources",icon:FileText},{id:"interview",label:"Interview prep",icon:BrainCircuit},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
+const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"mypath",label:"Roadmap",icon:Route},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
 export default function DevLearnWorkspace() {
   const [theme,setTheme]=useState<"dark"|"light">(()=>{try{return localStorage.getItem("devlearn-theme")==="light"?"light":"dark";}catch{return "dark";}});
   useEffect(()=>{try{localStorage.setItem("devlearn-theme",theme);}catch{}},[theme]);
@@ -31,19 +28,15 @@ export default function DevLearnWorkspace() {
     setMobileMoreOpen,
   } = useWorkspaceNavigation();
   const {
-    weeks, setWeeks, notes, setNotes, projects, setProjects, goal, setGoal, deleteNote, deleteProject, mergeBackup, deletedNoteIds, deletedProjectIds, taskUpdatedAt,
-    goalPlan, review, setReview, dsaDone, setDsaDone,
+    weeks, setWeeks, notes, setNotes, projects, setProjects, goal, setGoal, deleteNote, mergeBackup, deletedNoteIds, deletedProjectIds, taskUpdatedAt,
+    goalPlan, review, setReview, dsaDone,
     session, authLoading, syncStatus, syncMessage,
-    setProjectStatus,
   } = useLearningProgress();
   const [search,setSearch]=useState("");
-  const [modal,setModal]=useState<"note"|"project"|null>(null);
+  const [modal,setModal]=useState<"note"|null>(null);
   const [noteTitle,setNoteTitle]=useState("");
   const [noteBody,setNoteBody]=useState("");
   const [noteCategory,setNoteCategory]=useState("AI Engineering");
-  const [projectName,setProjectName]=useState("");
-  const [projectDescription,setProjectDescription]=useState("");
-  const [projectStack,setProjectStack]=useState("");
   const [toast,setToast]=useState("");
   const filteredNotes=notes.filter(n=>(n.title+" "+n.body+" "+n.category).toLowerCase().includes(search.toLowerCase()));
   const exportData=()=>{const data=createBackupPayload({weeks,notes,projects,goal,goalPlan,review,dsaDone,deletedNoteIds,deletedProjectIds,taskUpdatedAt},new Date().toISOString());const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearn-backup.json";document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);};
@@ -66,7 +59,6 @@ export default function DevLearnWorkspace() {
     }catch(error){notify("Backup import failed: "+(error instanceof Error?error.message:"Invalid backup file"));}
   };
   const addNote=()=>{if(!noteTitle.trim())return;setNotes(p=>[createNote({id:crypto.randomUUID(),title:noteTitle,body:noteBody,category:noteCategory,date:new Date().toLocaleDateString()}),...p]);setNoteTitle("");setNoteBody("");setModal(null);notify("Knowledge note saved");};
-  const addProject=()=>{if(!projectName.trim())return;setProjects(p=>[...p,createProject({id:crypto.randomUUID(),name:projectName,description:projectDescription,stack:projectStack})]);setProjectName("");setProjectDescription("");setProjectStack("");setModal(null);notify("Project added");};
   const { dailyQuote, refreshQuote } = useDailyQuote();
   const [learnerProfile, setLearnerProfile] = useState(() => loadSavedProfile());
   const [hasSavedPath, setHasSavedPath] = useState(() => Boolean(loadSavedPath()));
@@ -87,10 +79,7 @@ export default function DevLearnWorkspace() {
       {page==="overview"&&<DashboardPage dailyQuote={dailyQuote} refreshQuote={()=>refreshQuote(true)} goal={goal} projects={projects} setPage={setPage} viewer={viewer} profile={learnerProfile} onSignIn={signInWithGoogle} />}
       {page==="mypath"&&<MyPathPage signedIn={Boolean(session)} onSignIn={signInWithGoogle} onPathSaved={()=>{}} />}
       {page==="knowledge"&&<KnowledgePage notes={notes} filteredNotes={filteredNotes} search={search} setSearch={setSearch} onDeleteNote={deleteNote} onAddNote={()=>setModal("note")} />}
-      {page==="projects"&&<ProjectsPage projects={projects} onDeleteProject={deleteProject} setProjectStatus={setProjectStatus} onAddProject={()=>setModal("project")} />}
-      {page==="resources"&&<ResourcesPage />}
-      {page==="interview"&&<InterviewPage dsaDone={dsaDone} setDsaDone={setDsaDone} />}
-      {page==="review"&&<ReviewPage review={review} setReview={setReview} goal={goal} setGoal={setGoal} onSave={()=>notify("Weekly review saved automatically")} />}
+      {page==="review"&&<ReviewPage review={review} setReview={setReview} goal={goal} setGoal={setGoal} weeklyHours={learnerProfile?.weeklyHours} onSave={()=>notify("Weekly review saved automatically")} />}
       {page==="settings"&&<SettingsPage profile={learnerProfile} theme={theme} setTheme={setTheme} session={session} syncStatus={syncStatus} syncMessage={syncMessage} signOut={signOut} signInWithGoogle={signInWithGoogle} exportData={exportData} importBackup={importBackup} />}
 
       </div><footer className="footer"><span>DEVLEARN <i>·</i> BUILT FOR CONSISTENT GROWTH</span><span>React · TypeScript · Local-first</span></footer>
@@ -105,14 +94,7 @@ export default function DevLearnWorkspace() {
       setNoteBody={setNoteBody}
       noteCategory={noteCategory}
       setNoteCategory={setNoteCategory}
-      projectName={projectName}
-      setProjectName={setProjectName}
-      projectDescription={projectDescription}
-      setProjectDescription={setProjectDescription}
-      projectStack={projectStack}
-      setProjectStack={setProjectStack}
       onAddNote={addNote}
-      onAddProject={addProject}
     />
   </div>;
 }

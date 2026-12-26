@@ -18,12 +18,20 @@ test("home aliases resolve to overview and canonicalise to /", () => {
   assert.equal(workspacePagePath("overview"), "/");
 });
 
-test("non-roadmap sections remain routable and unknown routes go home", () => {
-  for (const page of ["knowledge", "projects", "resources", "interview", "review", "settings"]) {
+test("remaining sections remain routable and unknown routes go home", () => {
+  for (const page of ["knowledge", "review", "settings"]) {
     assert.equal(resolveWorkspacePage(`/${page}`), page);
     assert.equal(workspacePagePath(page), `/${page}`);
   }
   assert.equal(resolveWorkspacePage("/nope"), null);
   assert.equal(resolveWorkspacePage("/roadmap/week-3"), null);
   assert.ok(!WORKSPACE_PAGES.includes("roadmap"));
+});
+
+test("merged legacy sections redirect to Roadmap and leave the menu", () => {
+  for (const page of ["projects", "resources", "interview"]) {
+    assert.equal(resolveWorkspacePage(`/${page}`), "mypath");
+    assert.equal(workspacePagePath(page), "/mypath");
+    assert.ok(!WORKSPACE_PAGES.includes(page));
+  }
 });
