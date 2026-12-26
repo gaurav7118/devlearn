@@ -15,6 +15,8 @@ import { useLearningProgress } from "../hooks/useLearningProgress";
 import { useDailyQuote } from "../hooks/useDailyQuote";
 import { createBackupPayload, createNote, createProject, parseBackupPayload } from "../lib/workspaceActions";
 import { signInWithGoogle as runGoogleSignIn, signOut as runSignOut } from "../lib/authActions";
+import { loadSavedPath, loadSavedProfile } from "../lib/learnerPathStorage";
+import { resolveViewer } from "../lib/viewerState";
 import { BookOpen, BrainCircuit, CalendarDays, Check, ChevronLeft, Cloud, Download, FileText, FolderKanban, LayoutDashboard, LogOut, Moon, Route, Settings, Sun } from "lucide-react";
 
 const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"mypath",label:"Roadmap",icon:Route},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"projects",label:"Projects",icon:FolderKanban},{id:"resources",label:"Resources",icon:FileText},{id:"interview",label:"Interview prep",icon:BrainCircuit},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
@@ -66,19 +68,30 @@ export default function DevLearnWorkspace() {
   const addNote=()=>{if(!noteTitle.trim())return;setNotes(p=>[createNote({id:crypto.randomUUID(),title:noteTitle,body:noteBody,category:noteCategory,date:new Date().toLocaleDateString()}),...p]);setNoteTitle("");setNoteBody("");setModal(null);notify("Knowledge note saved");};
   const addProject=()=>{if(!projectName.trim())return;setProjects(p=>[...p,createProject({id:crypto.randomUUID(),name:projectName,description:projectDescription,stack:projectStack})]);setProjectName("");setProjectDescription("");setProjectStack("");setModal(null);notify("Project added");};
   const { dailyQuote, refreshQuote } = useDailyQuote();
+  const [learnerProfile, setLearnerProfile] = useState(() => loadSavedProfile());
+  const [hasSavedPath, setHasSavedPath] = useState(() => Boolean(loadSavedPath()));
+  useEffect(() => { setLearnerProfile(loadSavedProfile()); setHasSavedPath(Boolean(loadSavedPath())); }, [page, session]);
+  const viewer = resolveViewer({
+    signedIn: Boolean(session),
+    accountName: (session?.user.user_metadata?.full_name as string | undefined) ?? (session?.user.user_metadata?.name as string | undefined),
+    accountEmail: session?.user.email,
+    profile: learnerProfile,
+    hasSavedPath,
+  });
+  const weeklyGoalLabel = learnerProfile ? `${learnerProfile.weeklyHours} hours` : goal;
   const pageTitle = nav.find((item) => item.id === page)?.label ?? "Overview";
   return <div className="app-shell" data-theme={theme}>
-    <WorkspaceNavigation page={page} goal={goal} mobileMoreOpen={mobileMoreOpen} setMobileMoreOpen={setMobileMoreOpen} onNavigate={goToPage} />
-    <main className="main"><header className="topbar"><div className="crumb">{page!=="overview"&&<button className="back-to-home" onClick={()=>goToPage("overview")} aria-label="Back to overview"><ChevronLeft size={17}/><span>Back</span></button>}<span className="crumb-context">Workspace <i>/</i> {pageTitle}</span></div><div className="top-actions"><button className="theme-toggle" onClick={()=>setTheme(current=>current==="dark"?"light":"dark")} aria-label={theme==="dark"?"Switch to light theme":"Switch to dark theme"} title={theme==="dark"?"Switch to light theme":"Switch to dark theme"}>{theme==="dark"?<Sun size={16}/>:<Moon size={16}/>}<span>{theme==="dark"?"Light":"Dark"}</span></button><div className="week-pill"><span className="live-dot"/> Personal roadmap</div><span className={"sync-pill "+syncStatus} title={syncMessage}><Cloud size={14}/>{syncStatus==="local"?"Local only":syncStatus==="syncing"?"Syncing…":syncStatus==="synced"?"Synced":syncStatus==="offline"?"Offline":"Sync issue"}</span>{authLoading?null:session?<button className="auth-action" onClick={signOut} title={session.user.email||"Sign out"}><LogOut size={15}/><span>Sign out</span></button>:<button className="auth-action" onClick={signInWithGoogle}><Cloud size={15}/><span>Sign in to sync</span></button>}<button className="icon-btn" title="Export backup" onClick={exportData}><Download size={17}/></button><div className="avatar small">G</div></div></header>
+    <WorkspaceNavigation page={page} goal={weeklyGoalLabel} viewer={viewer} mobileMoreOpen={mobileMoreOpen} setMobileMoreOpen={setMobileMoreOpen} onNavigate={goToPage} />
+    <main className="main"><header className="topbar"><div className="crumb">{page!=="overview"&&<button className="back-to-home" onClick={()=>goToPage("overview")} aria-label="Back to overview"><ChevronLeft size={17}/><span>Back</span></button>}<span className="crumb-context">Workspace <i>/</i> {pageTitle}</span></div><div className="top-actions"><button className="theme-toggle" onClick={()=>setTheme(current=>current==="dark"?"light":"dark")} aria-label={theme==="dark"?"Switch to light theme":"Switch to dark theme"} title={theme==="dark"?"Switch to light theme":"Switch to dark theme"}>{theme==="dark"?<Sun size={16}/>:<Moon size={16}/>}<span>{theme==="dark"?"Light":"Dark"}</span></button>{viewer.mode!=="guest"&&<div className="week-pill"><span className="live-dot"/> Personal roadmap</div>}{viewer.mode!=="guest"&&<span className={"sync-pill "+syncStatus} title={syncMessage}><Cloud size={14}/>{syncStatus==="local"?"Local only":syncStatus==="syncing"?"Syncing…":syncStatus==="synced"?"Synced":syncStatus==="offline"?"Offline":"Sync issue"}</span>}{authLoading?null:session?<button className="auth-action" onClick={signOut} title={session.user.email||"Sign out"}><LogOut size={15}/><span>Sign out</span></button>:<button className="auth-action" onClick={signInWithGoogle}><Cloud size={15}/><span>Sign in to sync</span></button>}{viewer.showBackup&&<button className="icon-btn" title="Export backup" onClick={exportData}><Download size={17}/></button>}{viewer.mode!=="guest"&&<div className="avatar small">{viewer.initial}</div>}</div></header>
       <div className="content">
-      {page==="overview"&&<DashboardPage dailyQuote={dailyQuote} refreshQuote={()=>refreshQuote(true)} goal={goal} projects={projects} setPage={setPage} />}
+      {page==="overview"&&<DashboardPage dailyQuote={dailyQuote} refreshQuote={()=>refreshQuote(true)} goal={goal} projects={projects} setPage={setPage} viewer={viewer} profile={learnerProfile} onSignIn={signInWithGoogle} />}
       {page==="mypath"&&<MyPathPage signedIn={Boolean(session)} onSignIn={signInWithGoogle} onPathSaved={()=>{}} />}
       {page==="knowledge"&&<KnowledgePage notes={notes} filteredNotes={filteredNotes} search={search} setSearch={setSearch} onDeleteNote={deleteNote} onAddNote={()=>setModal("note")} />}
       {page==="projects"&&<ProjectsPage projects={projects} onDeleteProject={deleteProject} setProjectStatus={setProjectStatus} onAddProject={()=>setModal("project")} />}
       {page==="resources"&&<ResourcesPage />}
       {page==="interview"&&<InterviewPage dsaDone={dsaDone} setDsaDone={setDsaDone} />}
       {page==="review"&&<ReviewPage review={review} setReview={setReview} goal={goal} setGoal={setGoal} onSave={()=>notify("Weekly review saved automatically")} />}
-      {page==="settings"&&<SettingsPage theme={theme} setTheme={setTheme} session={session} syncStatus={syncStatus} syncMessage={syncMessage} signOut={signOut} signInWithGoogle={signInWithGoogle} exportData={exportData} importBackup={importBackup} />}
+      {page==="settings"&&<SettingsPage profile={learnerProfile} theme={theme} setTheme={setTheme} session={session} syncStatus={syncStatus} syncMessage={syncMessage} signOut={signOut} signInWithGoogle={signInWithGoogle} exportData={exportData} importBackup={importBackup} />}
 
       </div><footer className="footer"><span>DEVLEARN <i>·</i> BUILT FOR CONSISTENT GROWTH</span><span>React · TypeScript · Local-first</span></footer>
     </main>

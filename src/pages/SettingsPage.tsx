@@ -4,6 +4,7 @@ import PageIntro from "../components/PageIntro";
 import { Check, Cloud, Download, LogOut, Moon, Sun, Target, Upload } from "lucide-react";
 
 interface SettingsPageProps {
+  profile: import("../types").LearnerProfile | null;
   theme: "dark" | "light";
   setTheme: (theme: "dark" | "light") => void;
   session: Session | null;
@@ -16,7 +17,7 @@ interface SettingsPageProps {
 }
 
 export default function SettingsPage(props: SettingsPageProps) {
-  const { theme, setTheme, session, syncStatus, syncMessage, signOut, signInWithGoogle, exportData, importBackup } = props;
+  const { profile, theme, setTheme, session, syncStatus, syncMessage, signOut, signInWithGoogle, exportData, importBackup } = props;
   return <>
     <PageIntro eyebrow="PREFERENCES & DATA" title="Settings" subtitle="Manage your account, cloud sync and local backup."/>
     <div className="settings-grid">
@@ -29,11 +30,15 @@ export default function SettingsPage(props: SettingsPageProps) {
         <div className="setting-note">Use the theme button in the top bar to switch quickly at any time.</div>
       </section>
       <section className="panel settings-card">
-        <div className="settings-symbol"><Target size={20}/></div><h3>Learning profile</h3><p>Senior Software Engineer → AI Engineering</p>
-        <div className="setting-row"><span>Experience</span><b>7 years</b></div>
-        <div className="setting-row"><span>Current stack</span><b>React · Node · TypeScript</b></div>
-        <div className="setting-row"><span>Python level</span><b>Basic</b></div>
-        <div className="setting-row"><span>Target</span><b>Product-based companies</b></div>
+        <div className="settings-symbol"><Target size={20}/></div><h3>Learning profile</h3>
+        {profile ? <>
+          <p>From your roadmap answers — adjust them anytime from the Roadmap page.</p>
+          <div className="setting-row"><span>Experience</span><b>{{student:"Student","0-2":"0–2 years","2-5":"2–5 years","5+":"5+ years"}[profile.experienceBand]}</b></div>
+          <div className="setting-row"><span>Current role</span><b>{profile.currentRole}</b></div>
+          <div className="setting-row"><span>Stack</span><b>{profile.stack.length ? profile.stack.join(" · ") : "Starting fresh"}</b></div>
+          <div className="setting-row"><span>Weekly time</span><b>{profile.weeklyHours} hours</b></div>
+          <div className="setting-row"><span>Timeline</span><b>{profile.timelineMonths} months</b></div>
+        </> : <p>No learning profile yet. Answer the 6 roadmap questions and your profile will appear here — nothing is preset for you.</p>}
       </section>
       <section className="panel settings-card">
         <div className="settings-symbol"><Cloud size={20}/></div><h3>Cloud sync</h3>

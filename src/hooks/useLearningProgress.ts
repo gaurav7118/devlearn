@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { unifiedWeeks } from "../data/unifiedCurriculum";
-import { starterNotes, starterProjects } from "../data/seedData";
 import { createGoalPlan, defaultGoalPlan, todayKey } from "../lib/date";
 import { loadValue, loadWeeks, loadProjects, mergeBackupProgress, persistProgress, safeSetValue } from "../lib/progressStorage";
 import { useCloudProgressSync } from "./useCloudProgressSync";
@@ -17,9 +16,9 @@ const loadGoalPlan = (): GoalPlan => {
 
 export function useLearningProgress() {
   const [weeks, setWeeks] = useState<Week[]>(() => loadWeeks("devlearn-weeks-unified-v1", unifiedWeeks));
-  const [notes, setNotes] = useState<Note[]>(() => loadValue("devlearn-notes", starterNotes));
+  const [notes, setNotes] = useState<Note[]>(() => loadValue("devlearn-notes", []));
   const [projects, setProjects] = useState<Project[]>(() => loadProjects());
-  const [goal, setGoal] = useState(() => loadValue("devlearn-goal", "4 hours"));
+  const [goal, setGoal] = useState(() => loadValue("devlearn-goal", ""));
   const [goalPlan, setGoalPlan] = useState<GoalPlan>(loadGoalPlan);
   const [review, setReview] = useState(() => loadValue("devlearn-review", EMPTY_REVIEW));
   const [dsaDone, setDsaDone] = useState<string[]>(() => loadValue("devlearn-dsa-done", []));
@@ -71,13 +70,6 @@ export function useLearningProgress() {
   useEffect(() => { safeSetValue("devlearn-deleted-note-ids", deletedNoteIds); }, [deletedNoteIds]);
   useEffect(() => { safeSetValue("devlearn-deleted-project-ids", deletedProjectIds); }, [deletedProjectIds]);
   useEffect(() => { safeSetValue("devlearn-task-updated-at", taskUpdatedAt); }, [taskUpdatedAt]);
-  useEffect(() => {
-    setProjects((current) => {
-      const existingIds = new Set(current.map((project) => project.id));
-      const deletedIds = new Set(deletedProjectIds);
-      return [...current, ...starterProjects.filter((project) => !existingIds.has(project.id) && !deletedIds.has(project.id))];
-    });
-  }, [deletedProjectIds]);
 
   const allTasks = useMemo(() => weeks.flatMap((week) => week.tasks), [weeks]);
   const completed = allTasks.filter((task) => task.done).length;
