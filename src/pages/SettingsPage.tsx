@@ -1,9 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { Session } from "@supabase/supabase-js";
-import type { GoalPlan } from "../types";
 import PageIntro from "../components/PageIntro";
 import { Check, Cloud, Download, LogOut, Moon, Sun, Target, Upload } from "lucide-react";
-import { createGoalPlan, formatDate } from "../lib/date";
 
 interface SettingsPageProps {
   theme: "dark" | "light";
@@ -13,19 +11,14 @@ interface SettingsPageProps {
   syncMessage: string;
   signOut: () => void;
   signInWithGoogle: () => void;
-  goalPlan: GoalPlan;
-  setGoalPlan: Dispatch<SetStateAction<GoalPlan>>;
-  completedWeeks: number;
-  weeksBehind: number;
-  projectedDate: string;
   exportData: () => void;
   importBackup: (file: File) => void;
 }
 
 export default function SettingsPage(props: SettingsPageProps) {
-  const { theme, setTheme, session, syncStatus, syncMessage, signOut, signInWithGoogle, goalPlan, setGoalPlan, completedWeeks, weeksBehind, projectedDate, exportData, importBackup } = props;
+  const { theme, setTheme, session, syncStatus, syncMessage, signOut, signInWithGoogle, exportData, importBackup } = props;
   return <>
-    <PageIntro eyebrow="PREFERENCES & DATA" title="Settings" subtitle="Manage your account, learning schedule, cloud sync and local backup."/>
+    <PageIntro eyebrow="PREFERENCES & DATA" title="Settings" subtitle="Manage your account, cloud sync and local backup."/>
     <div className="settings-grid">
       <section className="panel settings-card">
         <div className="settings-symbol">{theme==="dark"?<Moon size={20}/>:<Sun size={20}/>}</div><h3>Appearance</h3><p>Choose a comfortable workspace theme. Your preference is saved on this device.</p>
@@ -52,31 +45,8 @@ export default function SettingsPage(props: SettingsPageProps) {
         <div className="setting-note">{syncMessage||"Your browser keeps a local copy. Cloud sync adds a private backup tied to your account."}</div>
       </section>
       <section className="panel settings-card">
-        <div className="settings-symbol"><Target size={20}/></div><h3>Learning schedule</h3>
-        <p>Select a date, then confirm when you're ready to begin. Choosing a date alone does not start the 24-week schedule.</p>
-        <div className="goal-date-fields">
-          <label>Planned start date
-            <input type="date" value={goalPlan.startDate} onChange={event => setGoalPlan(createGoalPlan(event.target.value, false))}/>
-          </label>
-          <label>Estimated end date
-            <input type="text" value={goalPlan.started && goalPlan.targetDate ? formatDate(goalPlan.targetDate) : "Available after you start"} readOnly aria-label="Estimated end date"/>
-          </label>
-        </div>
-        {goalPlan.startDate && !goalPlan.started && (
-          <button className="primary-btn schedule-start-btn" onClick={() => setGoalPlan(createGoalPlan(goalPlan.startDate, true))}>Confirm start date</button>
-        )}
-        {goalPlan.started && (
-          <button className="secondary-btn schedule-start-btn" onClick={() => setGoalPlan(createGoalPlan("", false))}>Reset learning schedule</button>
-        )}
-        <div className="setting-note">
-          {goalPlan.started
-            ? `Schedule started · 24 weeks · ${completedWeeks} curriculum weeks completed · ${weeksBehind} week(s) behind planned pace · projected finish ${projectedDate}.`
-            : "Not started. Your timeline and estimated finish date will appear only after you confirm your start date."}
-        </div>
-      </section>
-      <section className="panel settings-card">
         <div className="settings-symbol"><Download size={20}/></div><h3>Data & backup</h3>
-        <p>Export all your progress, notes, projects and review as a JSON file.</p>
+        <p>Export all your progress, notes, projects and review as a JSON file. Earlier roadmap progress is preserved in backups and sync even though the interface now uses one personal Roadmap.</p>
         <div className="backup-actions">
           <button className="primary-btn" onClick={exportData}><Download size={16}/> Export backup</button>
           <label className="secondary-btn backup-import"><Upload size={15}/> Import & merge backup

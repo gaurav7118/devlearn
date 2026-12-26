@@ -244,9 +244,9 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
   const canContinue = isStepComplete(answers, step);
 
   return (
-    <section className="mypath" aria-label="Build my custom path">
-      <div className="eyebrow">CUSTOM PATH</div>
-      <h1 className="mypath-title">Build my custom path</h1>
+    <section className="mypath" aria-label="Build your roadmap">
+      <div className="eyebrow">YOUR ROADMAP</div>
+      <h1 className="mypath-title">Build your roadmap</h1>
       <p className="mypath-sub">
         Six quick questions, under two minutes. No account needed — see your plan first,
         sign in later only if you want it synced.
@@ -604,8 +604,8 @@ function PathView({
   };
 
   return (
-    <section className="mypath" aria-label="Your custom path">
-      <div className="eyebrow">{saved ? "MY PATH" : "YOUR CUSTOM PATH"}</div>
+    <section className="mypath" aria-label="Your roadmap">
+      <div className="eyebrow">{saved ? "ROADMAP" : "YOUR ROADMAP"}</div>
       <h1 className="mypath-title">{heading}</h1>
       <p className="mypath-sub">
         {goal?.title ?? path.goalId} · {path.depthPreference === "depth" ? "Deep understanding" : "Job-ready core"}
