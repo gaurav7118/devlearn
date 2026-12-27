@@ -14,6 +14,9 @@ const cleanUrl =
   legacyHashRedirect(window.location.hash, window.location.search);
 if (cleanUrl && cleanUrl !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
   window.history.replaceState(null, "", cleanUrl);
+} else if (window.location.hash === "#") {
+  // Supabase leaves an empty "#" after auth redirect; strip it.
+  window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
 }
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
