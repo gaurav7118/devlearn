@@ -95,7 +95,7 @@ test("service worker waits for user reload instead of skipWaiting on install", (
 test("fonts are self-hosted: no Google Fonts request anywhere", () => {
   const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
   const main = readFileSync(new URL("../src/main.tsx", import.meta.url), "utf8");
-  assert.ok(!styles.includes("fonts.googleapis.com"));
+  assert.doesNotMatch(styles, /@import\s+url\(['"]?https?:\/\//, "no external CSS import (fonts are self-hosted)");
   assert.match(main, /@fontsource\/dm-sans\/latin-400\.css/);
   assert.match(main, /@fontsource\/manrope\/latin-800\.css/);
 });
