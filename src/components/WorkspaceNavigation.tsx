@@ -44,7 +44,7 @@ export default function WorkspaceNavigation({
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark"><BrainCircuit size={21} /></div>
-          <div><strong>DevLearn</strong><small>YOUR LEARNING OS</small></div>
+          <div><strong>DevLearner</strong><small>YOUR LEARNING OS</small></div>
         </div>
         <div className="profile">
           <div className="avatar">{viewer.initial}</div>

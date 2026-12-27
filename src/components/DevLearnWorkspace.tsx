@@ -5,6 +5,7 @@ import KnowledgePage from "../pages/KnowledgePage";
 import ReviewPage from "../pages/ReviewPage";
 import SettingsPage from "../pages/SettingsPage";
 import MyPathPage from "../pages/MyPathPage";
+import LegalPage from "../pages/LegalPage";
 import WorkspaceNavigation from "../components/WorkspaceNavigation";
 import WorkspaceModal from "../components/WorkspaceModal";
 import { useWorkspaceNavigation } from "../hooks/useWorkspaceNavigation";
@@ -42,7 +43,7 @@ export default function DevLearnWorkspace() {
   const [noteCategory,setNoteCategory]=useState("AI Engineering");
   const [toast,setToast]=useState("");
   const filteredNotes=notes.filter(n=>(n.title+" "+n.body+" "+n.category).toLowerCase().includes(search.toLowerCase()));
-  const exportData=()=>{const data=createBackupPayload({weeks,notes,projects,goal,goalPlan,review,dsaDone,deletedNoteIds,deletedProjectIds,taskUpdatedAt},new Date().toISOString(),readCoreStateLocal());const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearn-backup.json";document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);};
+  const exportData=()=>{const data=createBackupPayload({weeks,notes,projects,goal,goalPlan,review,dsaDone,deletedNoteIds,deletedProjectIds,taskUpdatedAt},new Date().toISOString(),readCoreStateLocal());const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearner-backup.json";document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);};
   const notify=(msg:string)=>{setToast(msg);window.setTimeout(()=>setToast(""),2400);};
   const signInWithGoogle=async()=>{
     const error = await runGoogleSignIn(supabase.auth, window.location.origin+import.meta.env.BASE_URL);
@@ -56,7 +57,7 @@ export default function DevLearnWorkspace() {
     if(file.size>10*1024*1024){notify("Backup file is larger than 10 MB.");return;}
     try{
       const backup=parseBackupPayload(await file.text());
-      if(!window.confirm("Merge this backup with your current DevLearn data? Existing items will be kept; duplicate items will use the imported version where applicable."))return;
+      if(!window.confirm("Merge this backup with your current DevLearner data? Existing items will be kept; duplicate items will use the imported version where applicable."))return;
       mergeBackup(backup);
       if(backup.coreState){
         const merged=mergeCoreState(readCoreStateLocal(),backup.coreState);
@@ -102,9 +103,11 @@ export default function DevLearnWorkspace() {
       {page==="mypath"&&<MyPathPage signedIn={Boolean(session)} onSignIn={signInWithGoogle} onPathSaved={()=>{}} />}
       {page==="knowledge"&&<KnowledgePage notes={notes} filteredNotes={filteredNotes} search={search} setSearch={setSearch} onDeleteNote={deleteNote} onAddNote={()=>setModal("note")} />}
       {page==="review"&&<ReviewPage review={review} setReview={setReview} goal={goal} setGoal={setGoal} weeklyHours={learnerProfile?.weeklyHours} onSave={()=>notify("Weekly review saved automatically")} />}
-      {page==="settings"&&<SettingsPage profile={learnerProfile} theme={theme} setTheme={setTheme} session={session} syncStatus={combinedSyncStatus} syncMessage={combinedSyncMessage} lastSyncedAt={coreSync.lastSyncedAt} signOut={signOut} signInWithGoogle={signInWithGoogle} exportData={exportData} importBackup={importBackup} />}
+      {page==="privacy"&&<LegalPage kind="privacy" setPage={setPage} />}
+      {page==="terms"&&<LegalPage kind="terms" setPage={setPage} />}
+      {page==="settings"&&<SettingsPage profile={learnerProfile} theme={theme} setTheme={setTheme} session={session} syncStatus={combinedSyncStatus} syncMessage={combinedSyncMessage} lastSyncedAt={coreSync.lastSyncedAt} signOut={signOut} signInWithGoogle={signInWithGoogle} exportData={exportData} importBackup={importBackup} setPage={setPage} />}
 
-      </div><footer className="footer"><span>DEVLEARN <i>·</i> BUILT FOR CONSISTENT GROWTH</span><span>React · TypeScript · Local-first</span></footer>
+      </div><footer className="footer"><span>DEVLEARNER <i>·</i> YOUR ROUTE, NOT EVERYONE'S ROADMAP</span><span className="footer-links"><button className="footer-link" onClick={()=>setPage("privacy")}>Privacy</button><button className="footer-link" onClick={()=>setPage("terms")}>Terms</button></span></footer>
     </main>
     {toast&&<div className="toast"><Check size={16}/>{toast}</div>}
     <WorkspaceModal
