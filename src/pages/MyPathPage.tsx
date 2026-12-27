@@ -23,6 +23,7 @@ import {
   type ToastAction,
 } from "../components/SkillActionBits";
 import {
+  CORE_STATE_APPLIED_EVENT,
   RATING_KEYS,
   answersFromProfile,
   assumedRatingKeys,
@@ -170,6 +171,21 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
   useEffect(() => {
     if (mode === "onboarding") saveOnboardingAnswers(answers);
   }, [answers, mode]);
+
+  // Phase 2c: cloud/backup core state applied locally — reload profile/path.
+  // Only auto-switch to the saved view when this device had no profile yet,
+  // so an in-progress "adjust answers" flow is never yanked away.
+  useEffect(() => {
+    const reload = () => {
+      const profile = loadSavedProfile();
+      const path = loadSavedPath();
+      setSavedProfile(profile);
+      setSavedPath(path);
+      if (profile && path && !savedProfile) setMode("saved");
+    };
+    window.addEventListener(CORE_STATE_APPLIED_EVENT, reload);
+    return () => window.removeEventListener(CORE_STATE_APPLIED_EVENT, reload);
+  }, [savedProfile]);
 
   const step = answers.step;
   const preview = useMemo(() => {
@@ -752,6 +768,17 @@ function PathView({
   const [interviewPractice, setInterviewPractice] = useState<InterviewPractice>(() =>
     loadInterviewPractice(),
   );
+  // Phase 2c: merged cloud/backup progress applied — reload local records.
+  useEffect(() => {
+    const reload = () => {
+      setCompletions(loadProjectCompletions());
+      setSkillCompletions(loadSkillCompletions());
+      setInterviewPractice(loadInterviewPractice());
+    };
+    window.addEventListener(CORE_STATE_APPLIED_EVENT, reload);
+    return () => window.removeEventListener(CORE_STATE_APPLIED_EVENT, reload);
+  }, []);
+
   const togglePractice = (skillId: string, item: string) => {
     const next = toggleInterviewPracticeItem(interviewPractice, skillId, item);
     setInterviewPractice(next);

@@ -45,6 +45,47 @@ test("backup parser accepts a valid exported snapshot and normalizes optional me
   assert.equal(parsed.weeks[0].tasks[0].done, true);
 });
 
+test("backup payload round-trips core state and old backups still parse", () => {
+  const progress = {
+    weeks: [], notes: [], projects: [], goal: "4 hours",
+    goalPlan: { startDate: "", targetDate: "", started: false },
+    review: { wins: "", blockers: "", next: "" }, dsaDone: [],
+  };
+  const coreState = {
+    profile: {
+      version: 1, experienceBand: "2-5", currentRole: "backend", stack: ["java"],
+      ratings: {}, goal: "ai-engineer-job", timelineMonths: 6, weeklyHours: 5,
+      learningStyle: "mixed", freeOnly: true, depthPreference: "core",
+      createdAt: "2026-12-20T00:00:00.000Z", updatedAt: "2026-12-26T00:00:00.000Z",
+    },
+    path: null,
+    skillCompletions: { a: { skillId: "a", completedAt: "2026-12-26T00:00:00.000Z", state: "done" } },
+    projectCompletions: {},
+    interviewPractice: { rag: ["explain chunking"] },
+    updatedAt: "2026-12-26T00:00:00.000Z",
+  };
+  const withCore = parseBackupPayload(
+    JSON.stringify(createBackupPayload(progress, "2026-12-27T00:00:00.000Z", coreState)),
+  );
+  assert.equal(withCore.coreState.profile.goal, "ai-engineer-job");
+  assert.equal(withCore.coreState.skillCompletions.a.state, "done");
+  assert.deepEqual(withCore.coreState.interviewPractice, { rag: ["explain chunking"] });
+
+  // Pre-Phase-2c backup: no coreState key at all.
+  const oldBackup = parseBackupPayload(
+    JSON.stringify(createBackupPayload(progress, "2026-12-08T00:00:00.000Z")),
+  );
+  assert.equal(oldBackup.coreState, undefined);
+
+  // Invalid coreState is ignored, not fatal to the import.
+  const invalidCore = parseBackupPayload(JSON.stringify({
+    ...createBackupPayload(progress, "2026-12-27T00:00:00.000Z"),
+    coreState: "junk",
+  }));
+  assert.equal(invalidCore.coreState, undefined);
+  assert.equal(invalidCore.goal, "4 hours");
+});
+
 test("backup parser rejects unsupported or malformed backup files", () => {
   assert.throws(() => parseBackupPayload("{"), /valid JSON/);
   assert.throws(() => parseBackupPayload(JSON.stringify({ curriculumVersion: 9 })), /not supported/);

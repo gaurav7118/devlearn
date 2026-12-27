@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, ExternalLink, Flame,
   FolderKanban, RefreshCw, Route, Sparkles,
@@ -6,6 +6,7 @@ import {
 import { SKILL_GRAPH } from "../data/skillGraph";
 import { interviewCountdownWeeks, replanPath, type GeneratedPath } from "../lib/pathEngine";
 import {
+  CORE_STATE_APPLIED_EVENT,
   loadProjectCompletions,
   loadSavedPath,
   loadSavedProfile,
@@ -58,7 +59,19 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
   const [skillCompletions, setSkillCompletions] = useState<SkillCompletions>(() =>
     loadSkillCompletions(),
   );
-  const [projectCompletions] = useState<ProjectCompletions>(() => loadProjectCompletions());
+  const [projectCompletions, setProjectCompletions] = useState<ProjectCompletions>(() => loadProjectCompletions());
+
+  // Phase 2c: merged cloud/backup core state applied — reload local state.
+  useEffect(() => {
+    const reload = () => {
+      setProfile(loadSavedProfile());
+      setPath(loadSavedPath());
+      setSkillCompletions(loadSkillCompletions());
+      setProjectCompletions(loadProjectCompletions());
+    };
+    window.addEventListener(CORE_STATE_APPLIED_EVENT, reload);
+    return () => window.removeEventListener(CORE_STATE_APPLIED_EVENT, reload);
+  }, []);
   const [replanPreview, setReplanPreview] = useState<GeneratedPath | null>(null);
   const [notice, setNotice] = useState("");
   const undoToast = useUndoToast<SkillCompletions>((previous) => {
