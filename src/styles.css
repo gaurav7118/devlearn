@@ -909,3 +909,10 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
 }
+
+/* Batch 4b: account deletion danger zone */
+.danger-zone{border-color:#6b3446}
+.app-shell[data-theme="light"] .danger-zone{border-color:#e5b4c0}
+.delete-confirm-label{display:block;font-size:12px;font-weight:600;margin:10px 0 6px}
+.delete-confirm-input{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid #6b3446;background:transparent;color:inherit;font:inherit;margin-bottom:12px}
+.delete-confirm-input:focus-visible{outline:2px solid #ffb4c2;outline-offset:2px}

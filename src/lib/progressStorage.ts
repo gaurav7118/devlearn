@@ -2,6 +2,7 @@ import { unifiedWeeks } from "../data/legacyWeeks";
 import { starterProjects } from "../data/seedData";
 import { defaultGoalPlan } from "./date";
 import type { GoalPlan, Note, ProgressSnapshot, Project, Week } from "../types";
+import { boundedStringArray, isBoundedString, isRecord } from "./payloadValidation";
 
 export const STORAGE_KEYS = {
   weeks: "devlearn-weeks-unified-v1",
@@ -46,13 +47,38 @@ export function loadWeeks(key = "devlearn-weeks", seed: Week[] = unifiedWeeks): 
   });
 }
 
+/** Drop malformed/oversized legacy records instead of crashing on them. */
+export function sanitizeNotes(value: unknown): Note[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 5000).filter((note): note is Note =>
+    isRecord(note) &&
+    isBoundedString(note.id, 128) && isBoundedString(note.title, 500) &&
+    isBoundedString(note.category, 128) && isBoundedString(note.body, 50000) &&
+    isBoundedString(note.date, 64));
+}
+
+export function sanitizeProjects(value: unknown): Project[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 1000).filter((project): project is Project =>
+    isRecord(project) &&
+    isBoundedString(project.id, 128) && isBoundedString(project.name, 500) &&
+    isBoundedString(project.description, 10000) && isBoundedString(project.status, 64) &&
+    isBoundedString(project.stack, 500));
+}
+
 export function loadProjects(): Project[] {
   // Fresh visitors start empty: starter projects are never inherited as if
   // they were the visitor's own. Existing users have their projects persisted
   // (seed copies included), so saved data is returned as-is; a saved record
   // that only carries a status for a starter id is hydrated from the seed.
-  const saved = loadValue<Project[] | null>(STORAGE_KEYS.projects, null);
-  if (!saved) return [];
+  const savedRaw = loadValue<unknown>(STORAGE_KEYS.projects, null);
+  if (!Array.isArray(savedRaw)) return [];
+  // Keep full records plus legacy partial records (starter status-only,
+  // or custom name/status) that hydration below completes; drop the rest.
+  const saved = savedRaw.slice(0, 1000).filter((project): project is Project =>
+    isRecord(project) && isBoundedString(project.id, 128) &&
+    (sanitizeProjects([project]).length === 1 ||
+      isBoundedString(project.status, 64) || isBoundedString(project.name, 500)));
   const deleted = new Set(loadValue<string[]>(STORAGE_KEYS.deletedProjectIds, []));
   return saved
     .filter((project) => !deleted.has(project.id))
@@ -65,14 +91,14 @@ export function loadProjects(): Project[] {
 export function readLocalProgress(): ProgressSnapshot {
   return {
     weeks: loadWeeks(STORAGE_KEYS.weeks, unifiedWeeks),
-    notes: loadValue<Note[]>(STORAGE_KEYS.notes, []),
+    notes: sanitizeNotes(loadValue<unknown>(STORAGE_KEYS.notes, [])),
     projects: loadProjects(),
-    goal: loadValue(STORAGE_KEYS.goal, ""),
+    goal: (() => { const g = loadValue<unknown>(STORAGE_KEYS.goal, ""); return isBoundedString(g, 2000) ? g : ""; })(),
     goalPlan: loadValue<GoalPlan>(STORAGE_KEYS.goalPlan, defaultGoalPlan()),
-    review: loadValue(STORAGE_KEYS.review, { wins: "", blockers: "", next: "" }),
-    dsaDone: loadValue<string[]>(STORAGE_KEYS.dsaDone, []),
-    deletedNoteIds: loadValue<string[]>(STORAGE_KEYS.deletedNoteIds, []),
-    deletedProjectIds: loadValue<string[]>(STORAGE_KEYS.deletedProjectIds, []),
+    review: (() => { const r = loadValue<unknown>(STORAGE_KEYS.review, null); return isRecord(r) && isBoundedString(r.wins, 10000) && isBoundedString(r.blockers, 10000) && isBoundedString(r.next, 10000) ? { wins: r.wins, blockers: r.blockers, next: r.next } : { wins: "", blockers: "", next: "" }; })(),
+    dsaDone: boundedStringArray(loadValue<unknown>(STORAGE_KEYS.dsaDone, []), 5000, 128) ?? [],
+    deletedNoteIds: boundedStringArray(loadValue<unknown>(STORAGE_KEYS.deletedNoteIds, []), 5000, 128) ?? [],
+    deletedProjectIds: boundedStringArray(loadValue<unknown>(STORAGE_KEYS.deletedProjectIds, []), 5000, 128) ?? [],
     taskUpdatedAt: loadValue<Record<string, string>>(STORAGE_KEYS.taskUpdatedAt, {}),
   };
 }

@@ -13,6 +13,7 @@ import {
 } from "./learnerPathStorage";
 
 export { isMissingTableError } from "./syncStatus";
+import { isTimestamp, migratePayload } from "./payloadValidation";
 
 /**
  * Phase 2c core sync: pure state, (de)serialisation and merge rules for
@@ -78,23 +79,26 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
  */
 export const parseCoreState = (value: unknown): CoreState | null => {
   if (!isRecord(value)) return null;
+  const migrated = migratePayload("core", value);
+  if (!migrated.ok || !migrated.value) return null;
+  const record: Record<string, unknown> = migrated.value;
   return {
     profile:
-      value.profile == null
+      record.profile == null
         ? null
-        : parseLearnerProfile(JSON.stringify(value.profile)),
+        : parseLearnerProfile(JSON.stringify(record.profile)),
     path:
-      value.path == null ? null : parseGeneratedPath(JSON.stringify(value.path)),
+      record.path == null ? null : parseGeneratedPath(JSON.stringify(record.path)),
     skillCompletions: parseSkillCompletions(
-      JSON.stringify(value.skillCompletions ?? {}),
+      JSON.stringify(record.skillCompletions ?? {}),
     ),
     projectCompletions: parseProjectCompletions(
-      JSON.stringify(value.projectCompletions ?? {}),
+      JSON.stringify(record.projectCompletions ?? {}),
     ),
     interviewPractice: parseInterviewPractice(
-      JSON.stringify(value.interviewPractice ?? {}),
+      JSON.stringify(record.interviewPractice ?? {}),
     ),
-    updatedAt: typeof value.updatedAt === "string" ? value.updatedAt : "",
+    updatedAt: isTimestamp(record.updatedAt) ? record.updatedAt : "",
   };
 };
 
