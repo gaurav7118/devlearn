@@ -66,6 +66,7 @@ import {
   levelLabel,
   orderResources,
   paceHint,
+  personalisationSummary,
   roadmapWeeks,
   speedTipFor,
   type LearnerContext,
@@ -101,6 +102,14 @@ const STACK_OPTIONS = [
   "python", "java", "spring", "javascript", "typescript", "react", "node",
   "go", "sql", "postgres", "aws", "docker", "kubernetes",
 ];
+
+/** Display labels only — stored stack values stay lower-case ids. */
+const STACK_LABELS: Record<string, string> = {
+  python: "Python", java: "Java", spring: "Spring", javascript: "JavaScript",
+  typescript: "TypeScript", react: "React", node: "Node.js", go: "Go",
+  sql: "SQL", postgres: "PostgreSQL", aws: "AWS", docker: "Docker",
+  kubernetes: "Kubernetes",
+};
 
 const RATING_LABELS: Record<RatingKey, string> = {
   python: "Python",
@@ -157,6 +166,22 @@ const formatDate = (iso: string): string => {
   return Number.isNaN(date.getTime())
     ? iso
     : date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+};
+
+/** Honest slice label: this week's hours, whole total, continuation. */
+const sliceLabel = (
+  item: {
+    hours: number;
+    totalHours: number;
+    continued: boolean;
+    continuesNext: boolean;
+    partIndex: number;
+    partCount: number;
+  },
+  weeklyHours: number,
+): string => {
+  if (item.partCount <= 1) return paceHint(item.totalHours, weeklyHours);
+  return `Part ${item.partIndex} of ${item.partCount} · ${item.totalHours}h total`;
 };
 
 export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
@@ -443,7 +468,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
                     update({ stack: selected ? answers.stack.filter((s) => s !== item) : [...answers.stack, item] })
                   }
                 >
-                  {selected && <Check size={13} />} {item}
+                  {selected && <Check size={13} />} {STACK_LABELS[item] ?? item}
                 </button>
               );
             })}
@@ -765,6 +790,18 @@ function PathView({
     [path, skillCompletions, completions, today, learner.studyDays],
   );
   const completedProjects = progress.projectsDone;
+  // One calendar model everywhere: week count, honest check and
+  // finish dates all derive from the current pace, so a pace change
+  // in Weekly review updates this page instead of leaving stale
+  // saved totals/messages behind.
+  const fitsTimeline =
+    progress.totalWeeks <= Math.round(path.profileSnapshot.timelineMonths * 4.33);
+  const whyLines = personalisationSummary(path, SKILL_GRAPH);
+  const visibleMessages = path.messages.filter(
+    (message) =>
+      !message.startsWith("Honest check:") &&
+      !/^Skipped \d+ skill/.test(message),
+  );
 
   const [skillFilter, setSkillFilter] = useState<SkillFilter>("all");
   const [interviewPractice, setInterviewPractice] = useState<InterviewPractice>(() =>
@@ -875,7 +912,7 @@ function PathView({
       )}
 
       <div className="mypath-headline" role="list" aria-label="Path summary">
-        <div role="listitem"><CalendarDays size={16} /><b>{saved && !progress.allDone ? `~${timeline.remainingWeeks} weeks left` : `${progress.totalWeeks} weeks`}</b><span>{saved && !progress.allDone ? `finish ~${formatDate(timeline.projectedFinishDate)}${timeline.projectedFinishDate !== timeline.plannedFinishDate ? ` (planned ${formatDate(timeline.plannedFinishDate)})` : ""}` : `until ${formatDate(path.estimatedEndDate)}`}</span></div>
+        <div role="listitem"><CalendarDays size={16} /><b>{saved && !progress.allDone ? `~${timeline.remainingWeeks} weeks left` : `${progress.totalWeeks} weeks`}</b><span>{saved && !progress.allDone ? `finish ~${formatDate(timeline.projectedFinishDate)}${timeline.projectedFinishDate !== timeline.plannedFinishDate ? ` (planned ${formatDate(timeline.plannedFinishDate)})` : ""}` : `until ${formatDate(timeline.plannedFinishDate)}`}</span></div>
         <div role="listitem"><Clock3 size={16} /><b>{path.weeklyHours} hrs/week</b><span>{saved ? `${timeline.remainingHours}h left of ${progress.hoursTotal}h` : `${path.totalHours} hours total`}</span></div>
         <div role="listitem"><Route size={16} /><b>{progress.skillsTotal} skills</b><span>{saved ? `${progress.skillsDone} done${progress.skillsKnown > 0 ? ` · ${progress.skillsKnown} known` : ""} · ${progress.percent}% of path` : `${phases.length} phases`}</span></div>
         <div role="listitem"><FolderKanban size={16} /><b>{progress.projectsTotal} projects</b><span>{saved ? `${completedProjects} of ${progress.projectsTotal} complete` : "proof of skill"}</span></div>
@@ -889,20 +926,35 @@ function PathView({
         </p>
       )}
 
-      {!path.fitsTimeline && (
+      {!fitsTimeline && (
         <div className="mypath-honest" role="note">
           <Gauge size={16} />
           <p>
-            Honest check: at {path.weeklyHours} hrs/week this takes {progress.totalWeeks} weeks
-            (until {formatDate(path.estimatedEndDate)}). To hit your target date you would need
-            about {path.requiredWeeklyHours} hrs/week — or keep this pace and let the date move.
-            Nothing was silently compressed.
+            Honest check: {path.totalHours}h at {path.weeklyHours} hrs/week takes{" "}
+            {progress.totalWeeks} weeks (until {formatDate(timeline.plannedFinishDate)}),
+            longer than your {path.profileSnapshot.timelineMonths}-month timeline. To hit
+            that date you would need about {path.requiredWeeklyHours} hrs/week — or keep
+            this pace and let the date move. Nothing was silently compressed, and no
+            week plans more than {path.weeklyHours}h.
           </p>
         </div>
       )}
-      {path.messages.length > 0 && (
+      {whyLines.length > 0 && (
+        <>
+          <h2 className="mypath-section">Why this route fits you</h2>
+          <ul className="mypath-reasons">
+            {whyLines.map((line) => (
+              <li key={line}>
+                <Check size={14} />
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {visibleMessages.length > 0 && (
         <ul className="mypath-messages">
-          {path.messages.map((message) => (
+          {visibleMessages.map((message) => (
             <li key={message}><Sparkles size={13} /> {message}</li>
           ))}
         </ul>
@@ -1006,16 +1058,16 @@ function PathView({
             ),
           }))
           .filter(({ items }) => items.length > 0)
-          .map(({ week, items }, visibleIndex) => (
+          .map(({ week, items }) => (
           <article className="mypath-week" key={week.weekIndex}>
             <header>
-              <b>Week {visibleIndex + 1}</b>
+              <b>Week {week.displayWeek}</b>
               <span>
                 {saved
                   ? weekDates.get(week.weekIndex)?.resolved
                     ? "Done / known ✓"
                     : `from ${formatDate(weekDates.get(week.weekIndex)?.startDate ?? week.startDate)} · ${weekDates.get(week.weekIndex)?.remainingHours ?? week.hours}h left`
-                  : `${formatDate(week.startDate)} · ${week.hours}h planned`}
+                  : `from ${formatDate(week.startDate)} · ${week.hours}h planned`}
               </span>
             </header>
             <ul>
@@ -1025,7 +1077,7 @@ function PathView({
                     <ProjectCard
                       projectId={item.id}
                       hours={item.hours}
-                      paceText={paceHint(item.hours, path.weeklyHours)}
+                      paceText={sliceLabel(item, path.weeklyHours)}
                       showCompletion={saved}
                       completion={completions[item.id] ?? emptyProjectCompletion(item.id)}
                       onCompletionChange={updateCompletion}
@@ -1036,7 +1088,7 @@ function PathView({
                     <SkillRow
                       skillId={item.id}
                       hours={item.hours}
-                      paceText={paceHint(item.hours, path.weeklyHours)}
+                      paceText={sliceLabel(item, path.weeklyHours)}
                       learningStyle={learningStyle}
                       learner={learner}
                       state={saved ? skillState(path, skillCompletions, item.id) : "todo"}

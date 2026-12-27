@@ -2,10 +2,11 @@ import type {
   ExperienceBand,
   LearningStyle,
   ResourceLevel,
+  SkillGraph,
   SkillRating,
   SkillResource,
 } from "../types";
-import { weekCapacityHours, type GeneratedPath } from "./pathEngine";
+import { alignToStudyDay, type GeneratedPath } from "./pathEngine";
 
 /**
  * Presentation helpers for the custom-path view (Phase 2a feedback).
@@ -133,33 +134,44 @@ export const presentedResources = (
 export type RoadmapWeekItem = {
   kind: "skill" | "project";
   id: string;
-  /** Whole-item hours across every scheduled slice. */
+  /** Hours of this item planned in this calendar week (a slice). */
   hours: number;
+  /** Whole-item hours across every scheduled slice. */
+  totalHours: number;
+  /** True when this slice continues an item started in an earlier week. */
+  continued: boolean;
+  /** True when this item continues into the next week. */
+  continuesNext: boolean;
+  /** 1-based part number when the item splits across weeks (else 1). */
+  partIndex: number;
+  /** Total parts when the item splits across weeks (else 1). */
+  partCount: number;
 };
 
 export type RoadmapWeek = {
-  /** Original week index where this group starts (stable key/date lookup). */
+  /** Calendar week index (0-based); stable key/date lookup. */
   weekIndex: number;
   startDate: string;
-  /** Sequential display number; weeks with no starting items disappear. */
+  /** Sequential display number (1-based calendar week). */
   displayWeek: number;
   items: RoadmapWeekItem[];
-  /** Sum of whole items starting in this week. */
+  /** Planned hours this week — never above the stated weekly pace. */
   hours: number;
 };
 
 /**
- * Roadmap grouping: every skill/project appears exactly once, as a full
- * actionable entry with its whole-item hours. Items are re-packed in
- * plan order into display weeks capped near the learner's weekly pace
- * (see weekCapacityHours), so older saved paths that sliced long items
- * across engine weeks do not display as overloaded starting weeks.
- * A single item larger than the cap gets a week to itself and carries
- * a pace hint in the UI.
+ * Roadmap calendar weeks: whole items in plan order, sliced at week
+ * boundaries so no week plans more than the learner's weekly hours.
+ * A long skill/project appears in each week it spans, labelled
+ * continued/continues, with its whole-item total — honest splitting
+ * instead of a silently overloaded week. Older saved paths (whole
+ * items packed over pace, or a pace changed since generation) are
+ * normalised here, so Roadmap, Today and the headline week count
+ * all derive from the same calendar.
  */
 export const roadmapWeeks = (path: GeneratedPath): RoadmapWeek[] => {
-  const totals = new Map<string, RoadmapWeekItem>();
-  const ordered: RoadmapWeekItem[] = [];
+  const totals = new Map<string, { kind: "skill" | "project"; id: string; hours: number }>();
+  const ordered: { kind: "skill" | "project"; id: string; hours: number }[] = [];
   for (const week of path.weeks) {
     for (const item of week.items) {
       const key = `${item.kind}:${item.id}`;
@@ -175,28 +187,144 @@ export const roadmapWeeks = (path: GeneratedPath): RoadmapWeek[] => {
   }
 
   const weeklyHours = Math.max(1, path.weeklyHours || 1);
-  const capacity = weekCapacityHours(weeklyHours);
-  const groups: RoadmapWeek[] = [];
+  const startDate = path.startDate
+    ? alignToStudyDay(path.startDate, path.profileSnapshot?.studyDays)
+    : "";
   const addDays = (iso: string, days: number): string => {
     const [year, month, day] = iso.split("-").map(Number);
     return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
   };
+  const round1 = (value: number): number => Math.round(value * 10) / 10;
+
+  const weeks: RoadmapWeek[] = [];
+  const openWeek = (): RoadmapWeek => {
+    const week: RoadmapWeek = {
+      weekIndex: weeks.length,
+      startDate: startDate ? addDays(startDate, weeks.length * 7) : "",
+      displayWeek: weeks.length + 1,
+      items: [],
+      hours: 0,
+    };
+    weeks.push(week);
+    return week;
+  };
+  let current = openWeek();
   for (const item of ordered) {
-    let group = groups[groups.length - 1];
-    if (!group || (group.items.length > 0 && group.hours + item.hours > capacity)) {
-      group = {
-        weekIndex: groups.length,
-        startDate: path.startDate ? addDays(path.startDate, groups.length * 7) : "",
-        displayWeek: groups.length + 1,
-        items: [],
-        hours: 0,
-      };
-      groups.push(group);
+    // Pre-compute this item's slices so Part 1/2 labels know the total.
+    const slices: { week: RoadmapWeek; hours: number }[] = [];
+    let remaining = item.hours;
+    let probe = current;
+    while (remaining > 0) {
+      const room = round1(weeklyHours - probe.hours);
+      if (room <= 0) {
+        probe = openWeek();
+        continue;
+      }
+      const slice = round1(Math.min(remaining, room));
+      slices.push({ week: probe, hours: slice });
+      probe.hours = round1(probe.hours + slice);
+      remaining = round1(remaining - slice);
+      if (remaining > 0) probe = openWeek();
     }
-    group.items.push(item);
-    group.hours = Math.round((group.hours + item.hours) * 10) / 10;
+    slices.forEach(({ week, hours }, index) => {
+      week.items.push({
+        kind: item.kind,
+        id: item.id,
+        hours,
+        totalHours: item.hours,
+        continued: index > 0,
+        continuesNext: index < slices.length - 1,
+        partIndex: index + 1,
+        partCount: slices.length,
+      });
+    });
+    current = probe;
   }
-  return groups;
+  return weeks.filter((week) => week.items.length > 0);
+};
+
+const RATING_AREA_LABELS: Record<string, string> = {
+  python: "Python",
+  apis: "APIs & backend",
+  databases: "Databases",
+  cloud: "Cloud & deployment",
+  "ml-basics": "ML basics",
+};
+
+/** Core skills a broad area rating fast-tracks but never skips (engine rule). */
+const KEPT_DESPITE_RATING: Record<string, string> = {
+  "fastapi-services": "a broad APIs rating doesn't prove FastAPI/Pydantic fluency",
+  embeddings: "a broad rating doesn't prove embeddings knowledge",
+  "vector-databases": "a databases rating doesn't prove vector-search knowledge",
+  "docker-deployment": "a cloud rating doesn't prove Docker deployment fluency",
+};
+
+/**
+ * Short "why this route fits you" lines for the reveal, derived from
+ * the engine's own skip reasons and the learner's ratings — so an
+ * experienced developer can see what was skipped, what was kept and
+ * why, instead of the plan feeling generic. At most five lines.
+ */
+export const personalisationSummary = (
+  path: GeneratedPath,
+  graph: SkillGraph,
+): string[] => {
+  const skillById = new Map(graph.skills.map((skill) => [skill.id, skill]));
+  const titleOf = (id: string): string => skillById.get(id)?.title ?? id;
+  const lines: string[] = [];
+
+  const ratingSkips = new Map<string, string[]>();
+  const toolingSkips: string[] = [];
+  for (const skipped of path.skipped) {
+    const match = /you rated ([a-z-]+) as (\w+)/.exec(skipped.reason);
+    if (match) {
+      const key = `${RATING_AREA_LABELS[match[1]] ?? match[1]} ${match[2]}`;
+      ratingSkips.set(key, [...(ratingSkips.get(key) ?? []), titleOf(skipped.skillId)]);
+    } else {
+      toolingSkips.push(titleOf(skipped.skillId));
+    }
+  }
+  if (ratingSkips.size > 0) {
+    const parts = [...ratingSkips.entries()].map(
+      ([area, titles]) => `${area} (${titles.join(", ")})`,
+    );
+    lines.push(`Skipped from your ratings: ${parts.join("; ")}.`);
+  }
+  if (toolingSkips.length > 0) {
+    lines.push(
+      `Skipped ${toolingSkips.join(", ")} — treated as known tooling for an experienced professional.`,
+    );
+  }
+
+  const ratings = path.profileSnapshot?.ratings ?? {};
+  for (const skillId of path.skillIds) {
+    const why = KEPT_DESPITE_RATING[skillId];
+    const ratingKey = skillById.get(skillId)?.ratingKey;
+    const rating = ratingKey ? ratings[ratingKey] : undefined;
+    if (why && (rating === "comfortable" || rating === "strong")) {
+      lines.push(
+        `Kept ${titleOf(skillId)}, fast-tracked — ${why}. Mark it known in the roadmap if you already use it.`,
+      );
+      break;
+    }
+  }
+
+  const firstSkillId = path.skillIds[0];
+  const firstSkill = firstSkillId ? skillById.get(firstSkillId) : undefined;
+  if (firstSkill && !firstSkill.ratingKey) {
+    lines.push(
+      `Starts with ${firstSkill.title} because it wasn't rated in onboarding — core for this route, and one tap to skip with "I know this" if it's already familiar.`,
+    );
+  }
+
+  const studyDays = path.profileSnapshot?.studyDays ?? [];
+  if (studyDays.length > 0) {
+    const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    lines.push(
+      `Fitted to ${path.weeklyHours}h/week on ${studyDays.map((d) => dayNames[d]).join(" · ")} — long skills and projects span several weeks instead of overloading one.`,
+    );
+  }
+  return lines.slice(0, 5);
 };
 
 /** Quiet pace hint for an item longer than one week at the learner's pace. */
