@@ -62,7 +62,7 @@ test("legal pages exist, are linked, and placeholders are explicit", () => {
   assert.match(legal, /Privacy Policy/);
   assert.match(legal, /Terms of Service/);
   assert.match(legal, /support@devlearner\.co\.in/);
-  assert.match(legal, /does not run product analytics/);
+  assert.match(legal, /uses Plausible Analytics/);
   const dashboard = readFileSync(join(root, "src/components/DashboardPage.tsx"), "utf8");
   assert.match(dashboard, /setPage\("privacy"\)/);
   assert.match(dashboard, /setPage\("terms"\)/);
