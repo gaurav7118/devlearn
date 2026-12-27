@@ -18,6 +18,7 @@ const args = [
   "src/lib/pathEngine.ts",
   "src/lib/learnerPathStorage.ts",
   "src/lib/coreStateSync.ts",
+  "src/lib/syncStatus.ts",
   "src/lib/pathPresentation.ts",
   "src/lib/pathProgress.ts",
   "src/lib/navigation.ts",
