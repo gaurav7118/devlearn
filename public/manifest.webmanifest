@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "DevLearn — Learning OS",
-  "short_name": "DevLearn",
-  "description": "Your personal AI engineering learning workspace.",
+  "name": "DevLearner — Your route, not everyone's roadmap",
+  "short_name": "DevLearner",
+  "description": "Your route, not everyone's roadmap. A personal roadmap engine for developers.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

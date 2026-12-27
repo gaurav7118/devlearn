@@ -18,7 +18,7 @@ if ("serviceWorker" in navigator && window.location.hostname !== "localhost") {
     navigator.serviceWorker
       .register("/devlearn/sw.js", { scope: "/devlearn/" })
       .catch((error) => {
-        console.error("DevLearn service worker registration failed:", error);
+        console.error("DevLearner service worker registration failed:", error);
       });
   });
 }
