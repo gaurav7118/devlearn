@@ -4,11 +4,14 @@ import { supabase } from "../lib/supabase";
 import {
   coreStateToRow,
   hasCoreData,
-  isMissingTableError,
   mergeCoreState,
   rowToCoreState,
   type CoreState,
 } from "../lib/coreStateSync";
+import {
+  classifyCoreSyncError,
+  type CoreSyncStatus,
+} from "../lib/syncStatus";
 import {
   CORE_STATE_CHANGED_EVENT,
   dispatchCoreStateApplied,
@@ -18,13 +21,7 @@ import {
   recordCoreSyncSuccess,
 } from "../lib/learnerPathStorage";
 
-export type CoreSyncStatus =
-  | "local"
-  | "syncing"
-  | "synced"
-  | "offline"
-  | "error"
-  | "setup-needed";
+export type { CoreSyncStatus };
 
 const SETUP_MESSAGE =
   "Sync paused — table setup needed. Your roadmap stays saved on this device until the learner_core_state table is created in Supabase (run supabase/migrations/20261227000000_learner_core_state.sql in the SQL editor).";
@@ -69,10 +66,15 @@ export function useCoreStateSync(session: Session | null) {
 
   const markSynced = useCallback((syncedMessage: string) => {
     pendingRef.current = false;
+    // A completed request proves the table exists and Supabase is
+    // reachable, whatever navigator.onLine claims: clear any earlier
+    // setup-needed state so uploads resume without a reload, and
+    // report synced rather than offline.
+    setupNeededRef.current = false;
     const now = new Date().toISOString();
     recordCoreSyncSuccess(now);
     setLastSyncedAt(now);
-    setStatus(isOnline() ? "synced" : "offline");
+    setStatus("synced");
     setMessage(noteRef.current ? `${noteRef.current} ${syncedMessage}` : syncedMessage);
     noteRef.current = "";
   }, []);
@@ -85,11 +87,26 @@ export function useCoreStateSync(session: Session | null) {
   }, []);
 
   const markError = useCallback((error: unknown, fallback: string) => {
-    if (isMissingTableError(error)) {
+    const classified = classifyCoreSyncError(error, isOnline());
+    if (classified === "setup-needed") {
       markSetupNeeded();
       return;
     }
-    setStatus(isOnline() ? "error" : "offline");
+    // Once setup-needed is known it stays the headline state: a later
+    // network failure during a setup retry probe must not overwrite
+    // "Sync paused" with "Offline" — the migration is still the
+    // actionable step, and the next focus/online probe re-checks.
+    if (setupNeededRef.current) {
+      setStatus("setup-needed");
+      setMessage(SETUP_MESSAGE);
+      return;
+    }
+    if (classified === "offline") {
+      setStatus("offline");
+      setMessage(OFFLINE_MESSAGE);
+      return;
+    }
+    setStatus("error");
     setMessage(
       error instanceof Error
         ? error.message
@@ -140,12 +157,12 @@ export function useCoreStateSync(session: Session | null) {
 
       pendingRef.current = true;
       try {
-        if (!isOnline()) {
-          setStatus("offline");
-          setMessage(OFFLINE_MESSAGE);
-          return false;
-        }
-        setStatus("syncing");
+        // Attempt the request instead of trusting navigator.onLine,
+        // which can report offline on a working connection (VPN /
+        // virtual adapters) and online with no route to Supabase.
+        // The result classifies the status: network failure is
+        // offline, missing table is setup-needed, server errors error.
+        if (!setupNeededRef.current) setStatus("syncing");
         const knownVersion = versionRef.current;
         if (knownVersion === null) {
           const { data, error } = await supabase
@@ -201,11 +218,6 @@ export function useCoreStateSync(session: Session | null) {
   flushRef.current = async () => {
     const userId = userIdRef.current;
     if (!userId || !readyRef.current || setupNeededRef.current) return;
-    if (!isOnline()) {
-      setStatus("offline");
-      setMessage(OFFLINE_MESSAGE);
-      return;
-    }
     if (busyRef.current) {
       scheduleFlush(300);
       return;
@@ -225,8 +237,13 @@ export function useCoreStateSync(session: Session | null) {
       if (busyRef.current) return;
       busyRef.current = true;
       lastAttemptRef.current = Date.now();
-      setStatus("syncing");
-      setMessage("Loading your roadmap from your account…");
+      // A setup-needed retry probe keeps the "Sync paused" headline
+      // until it actually succeeds; flipping to syncing (then possibly
+      // offline on a network failure) would hide the actionable state.
+      if (!setupNeededRef.current) {
+        setStatus("syncing");
+        setMessage("Loading your roadmap from your account…");
+      }
       try {
         const { data, error } = await fetchRow(userId);
         if (userIdRef.current !== userId) return;
@@ -234,6 +251,7 @@ export function useCoreStateSync(session: Session | null) {
           markError(error, "Roadmap sync failed.");
           return;
         }
+        setupNeededRef.current = false;
         const local = readCoreStateLocal();
         if (!data) {
           // No cloud row yet: claim this device's roadmap, if it has one.
@@ -290,7 +308,7 @@ export function useCoreStateSync(session: Session | null) {
       await initialLoad(userId);
       return;
     }
-    if (!isOnline() || document.visibilityState !== "visible") return;
+    if (document.visibilityState !== "visible") return;
     busyRef.current = true;
     try {
       const { data, error } = await fetchRow(userId);
@@ -299,6 +317,7 @@ export function useCoreStateSync(session: Session | null) {
         markError(error, "Roadmap refresh failed.");
         return;
       }
+      setupNeededRef.current = false;
       if (!data) {
         versionRef.current = null;
         const local = readCoreStateLocal();

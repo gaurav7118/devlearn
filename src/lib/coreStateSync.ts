@@ -12,6 +12,8 @@ import {
   type SkillCompletions,
 } from "./learnerPathStorage";
 
+export { isMissingTableError } from "./syncStatus";
+
 /**
  * Phase 2c core sync: pure state, (de)serialisation and merge rules for
  * the learner's core roadmap state — profile, generated path, skill
@@ -123,27 +125,6 @@ export const rowToCoreState = (row: unknown): CoreState | null => {
     interviewPractice: row.interview_practice ?? {},
     updatedAt: typeof row.updated_at === "string" ? row.updated_at : "",
   });
-};
-
-/**
- * True when a Supabase/PostgREST error means the learner_core_state
- * table does not exist yet (migration not run). 42P01 is Postgres
- * "undefined table"; PGRST205 is PostgREST "table not found in schema
- * cache". Message checks cover clients that only surface text.
- */
-export const isMissingTableError = (error: unknown): boolean => {
-  if (!error || typeof error !== "object") return false;
-  const { code, message, details, hint } = error as Record<string, unknown>;
-  if (code === "42P01" || code === "PGRST205") return true;
-  const text = [message, details, hint]
-    .filter((part): part is string => typeof part === "string")
-    .join(" ")
-    .toLowerCase();
-  return (
-    text.includes("learner_core_state") ||
-    text.includes("schema cache") ||
-    text.includes("does not exist")
-  );
 };
 
 // --- Merge rules -----------------------------------------------------------
