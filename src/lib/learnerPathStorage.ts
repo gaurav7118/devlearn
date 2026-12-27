@@ -11,13 +11,15 @@ import type {
   SkillRating,
 } from "../types";
 import type { GeneratedPath } from "./pathEngine";
+import type { CoreState } from "./coreStateSync";
 
 /**
  * Local-first storage for custom paths (Phase 2a).
  * Plan before sign-in, full local use: onboarding answers autosave so a
  * refresh resumes where the learner left off; the finished profile + path
  * live under their own namespaced keys and never touch legacy progress keys.
- * Supabase sync of these payloads is Phase 2c.
+ * Phase 2c syncs these payloads to Supabase (learner_core_state) when
+ * signed in; local storage stays the source the UI reads.
  */
 
 export const ONBOARDING_KEY = "devlearn.onboarding.v1";
@@ -406,7 +408,7 @@ export const parseGeneratedPath = (raw: string | null): GeneratedPath | null => 
   return data as unknown as GeneratedPath;
 };
 
-// --- Project completion + validation (local only; Supabase sync is Phase 2c) ---
+// --- Project completion + validation (local-first; Phase 2c core sync) ---
 
 export type ProjectCompletion = {
   projectId: string;
@@ -482,7 +484,7 @@ export const parseProjectCompletions = (raw: string | null): ProjectCompletions 
   return completions;
 };
 
-// --- Skill completion (local only; Supabase sync is Phase 2c) ---
+// --- Skill completion (local-first; Phase 2c core sync) ---
 
 export type SkillState = "todo" | "done" | "known";
 
@@ -577,6 +579,113 @@ const write = (key: string, value: string): boolean => {
   }
 };
 
+const remove = (key: string): boolean => {
+  try {
+    localStorage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+// --- Phase 2c core sync: local meta + change events ---
+
+/** Sync bookkeeping for core state: last local change / last cloud sync. */
+export const CORE_SYNC_META_KEY = "devlearn.coreSync.v1";
+/** Fired after a local core-state save; the sync hook uploads (debounced). */
+export const CORE_STATE_CHANGED_EVENT = "devlearn:core-state-changed";
+/** Fired after merged/cloud core state is persisted; UI reloads local state. */
+export const CORE_STATE_APPLIED_EVENT = "devlearn:core-state-applied";
+
+export type CoreSyncMeta = {
+  /** ISO timestamp of the last local core-state change; "" if none. */
+  updatedAt: string;
+  /** ISO timestamp of the last successful cloud sync; "" if never. */
+  lastSyncedAt: string;
+};
+
+export const loadCoreSyncMeta = (): CoreSyncMeta => {
+  const raw = read(CORE_SYNC_META_KEY);
+  if (!raw) return { updatedAt: "", lastSyncedAt: "" };
+  try {
+    const data: unknown = JSON.parse(raw);
+    if (!isRecord(data)) return { updatedAt: "", lastSyncedAt: "" };
+    return {
+      updatedAt: typeof data.updatedAt === "string" ? data.updatedAt : "",
+      lastSyncedAt: typeof data.lastSyncedAt === "string" ? data.lastSyncedAt : "",
+    };
+  } catch {
+    return { updatedAt: "", lastSyncedAt: "" };
+  }
+};
+
+const saveCoreSyncMeta = (meta: CoreSyncMeta): boolean =>
+  write(CORE_SYNC_META_KEY, JSON.stringify(meta));
+
+/** Record a successful cloud sync (keeps the local-change timestamp). */
+export const recordCoreSyncSuccess = (at: string): void => {
+  saveCoreSyncMeta({ ...loadCoreSyncMeta(), lastSyncedAt: at });
+};
+
+const dispatchCoreEvent = (name: string): void => {
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new CustomEvent(name));
+  }
+};
+
+/**
+ * Mark core state as locally changed: bump the meta timestamp and notify
+ * listeners (the sync hook debounces an upload when signed in). Called by
+ * every core save function below; also used after a backup import merge.
+ */
+export const dispatchCoreStateChanged = (): void => {
+  saveCoreSyncMeta({ ...loadCoreSyncMeta(), updatedAt: new Date().toISOString() });
+  dispatchCoreEvent(CORE_STATE_CHANGED_EVENT);
+};
+
+/** Notify the UI that merged/cloud core state was persisted locally. */
+export const dispatchCoreStateApplied = (): void => {
+  dispatchCoreEvent(CORE_STATE_APPLIED_EVENT);
+};
+
+/** Snapshot of all core state currently stored on this device. */
+export const readCoreStateLocal = (): CoreState => {
+  const profile = loadSavedProfile();
+  return {
+    profile,
+    path: loadSavedPath(),
+    skillCompletions: loadSkillCompletions(),
+    projectCompletions: loadProjectCompletions(),
+    interviewPractice: loadInterviewPractice(),
+    // Devices that saved a profile before core sync existed have no meta;
+    // the profile's own timestamp is the best "last changed" signal.
+    updatedAt: loadCoreSyncMeta().updatedAt || profile?.updatedAt || "",
+  };
+};
+
+/**
+ * Persist a merged/cloud core state over the local keys WITHOUT firing
+ * the changed event (applying remote state must not trigger an upload
+ * loop). Null profile/path remove their keys. The meta updatedAt follows
+ * the applied state; lastSyncedAt is preserved.
+ */
+export const persistCoreStateLocal = (state: CoreState): boolean => {
+  const results = [
+    state.profile
+      ? write(PROFILE_KEY, JSON.stringify(state.profile))
+      : remove(PROFILE_KEY),
+    state.path ? write(PATH_KEY, JSON.stringify(state.path)) : remove(PATH_KEY),
+    write(SKILL_COMPLETIONS_KEY, JSON.stringify(state.skillCompletions)),
+    write(PROJECT_COMPLETIONS_KEY, JSON.stringify(state.projectCompletions)),
+    write(INTERVIEW_PRACTICE_KEY, JSON.stringify(state.interviewPractice)),
+    saveCoreSyncMeta({
+      updatedAt: state.updatedAt || loadCoreSyncMeta().updatedAt,
+      lastSyncedAt: loadCoreSyncMeta().lastSyncedAt,
+    }),
+  ];
+  return results.every(Boolean);
+};
+
 export const loadOnboardingAnswers = (): OnboardingAnswers | null =>
   parseOnboardingAnswers(read(ONBOARDING_KEY));
 
@@ -598,18 +707,25 @@ export const loadSavedPath = (): GeneratedPath | null => parseGeneratedPath(read
 export const loadProjectCompletions = (): ProjectCompletions =>
   parseProjectCompletions(read(PROJECT_COMPLETIONS_KEY));
 
-export const saveProjectCompletions = (completions: ProjectCompletions): boolean =>
-  write(PROJECT_COMPLETIONS_KEY, JSON.stringify(completions));
+export const saveProjectCompletions = (completions: ProjectCompletions): boolean => {
+  const ok = write(PROJECT_COMPLETIONS_KEY, JSON.stringify(completions));
+  if (ok) dispatchCoreStateChanged();
+  return ok;
+};
 
 export const loadSkillCompletions = (): SkillCompletions =>
   parseSkillCompletions(read(SKILL_COMPLETIONS_KEY));
 
-export const saveSkillCompletions = (completions: SkillCompletions): boolean =>
-  write(SKILL_COMPLETIONS_KEY, JSON.stringify(completions));
+export const saveSkillCompletions = (completions: SkillCompletions): boolean => {
+  const ok = write(SKILL_COMPLETIONS_KEY, JSON.stringify(completions));
+  if (ok) dispatchCoreStateChanged();
+  return ok;
+};
 
 export const saveProfileAndPath = (profile: LearnerProfile, path: GeneratedPath): boolean => {
   const profileOk = write(PROFILE_KEY, JSON.stringify(profile));
   const pathOk = write(PATH_KEY, JSON.stringify(path));
+  if (profileOk && pathOk) dispatchCoreStateChanged();
   return profileOk && pathOk;
 };
 
@@ -639,7 +755,7 @@ export const markResourceOpened = (skillId: string): string[] => {
   return next;
 };
 
-// --- Interview practice checklist (local only) ---
+// --- Interview practice checklist (local-first; Phase 2c core sync) ---
 
 export const INTERVIEW_PRACTICE_KEY = "devlearn.interviewPractice.v1";
 
@@ -681,5 +797,8 @@ export const toggleInterviewPracticeItem = (
 export const loadInterviewPractice = (): InterviewPractice =>
   parseInterviewPractice(read(INTERVIEW_PRACTICE_KEY));
 
-export const saveInterviewPractice = (practice: InterviewPractice): boolean =>
-  write(INTERVIEW_PRACTICE_KEY, JSON.stringify(practice));
+export const saveInterviewPractice = (practice: InterviewPractice): boolean => {
+  const ok = write(INTERVIEW_PRACTICE_KEY, JSON.stringify(practice));
+  if (ok) dispatchCoreStateChanged();
+  return ok;
+};

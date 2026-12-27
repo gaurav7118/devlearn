@@ -10,6 +10,7 @@ interface SettingsPageProps {
   session: Session | null;
   syncStatus: string;
   syncMessage: string;
+  lastSyncedAt?: string | null;
   signOut: () => void;
   signInWithGoogle: () => void;
   exportData: () => void;
@@ -17,7 +18,10 @@ interface SettingsPageProps {
 }
 
 export default function SettingsPage(props: SettingsPageProps) {
-  const { profile, theme, setTheme, session, syncStatus, syncMessage, signOut, signInWithGoogle, exportData, importBackup } = props;
+  const { profile, theme, setTheme, session, syncStatus, syncMessage, lastSyncedAt, signOut, signInWithGoogle, exportData, importBackup } = props;
+  const lastSyncedLabel = lastSyncedAt
+    ? new Date(lastSyncedAt).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })
+    : "";
   return <>
     <PageIntro eyebrow="PREFERENCES & DATA" title="Settings" subtitle="Manage your account, cloud sync and local backup."/>
     <div className="settings-grid">
@@ -44,14 +48,15 @@ export default function SettingsPage(props: SettingsPageProps) {
         <div className="settings-symbol"><Cloud size={20}/></div><h3>Cloud sync</h3>
         <p>{session ? "Signed in as "+(session.user.email||"your Google account") : "Sign in with Google to sync progress across your laptop and iPhone."}</p>
         {session ? <>
-          <div className={"sync-detail "+syncStatus}>{syncStatus==="synced"?"Your progress is backed up in the cloud.":syncStatus==="syncing"?"Sync in progress…":syncStatus==="offline"?"Offline — changes remain saved on this device.":syncStatus==="error"?"Sync needs attention.":"Using local storage."}</div>
+          <div className={"sync-detail "+syncStatus}>{syncStatus==="synced"?"Your roadmap and progress are backed up in the cloud.":syncStatus==="syncing"?"Sync in progress…":syncStatus==="offline"?"Offline — changes remain saved on this device.":syncStatus==="setup-needed"?"Sync paused — table setup needed. Your roadmap is safe on this device; sync turns on once the learner_core_state table is created in Supabase.":syncStatus==="error"?"Sync needs attention.":"Using local storage."}</div>
+          {lastSyncedLabel&&<div className="setting-row"><span>Last roadmap sync</span><b>{lastSyncedLabel}</b></div>}
           <button className="secondary-btn" onClick={signOut}><LogOut size={15}/> Sign out</button>
         </> : <button className="primary-btn" onClick={signInWithGoogle}><Cloud size={16}/> Sign in with Google</button>}
-        <div className="setting-note">{syncMessage||"Your browser keeps a local copy. Cloud sync adds a private backup tied to your account."}</div>
+        <div className="setting-note">{syncMessage||"Your browser keeps a local copy. Cloud sync adds a private backup tied to your account, including your roadmap profile, generated path and skill progress."}</div>
       </section>
       <section className="panel settings-card">
         <div className="settings-symbol"><Download size={20}/></div><h3>Data & backup</h3>
-        <p>Export all your progress, notes, projects and review as a JSON file. Earlier roadmap progress is preserved in backups and sync even though the interface now uses one personal Roadmap.</p>
+        <p>Export all your progress, notes, projects and review as a JSON file, including your roadmap profile, generated path, and skill, project and interview-practice progress. Earlier roadmap progress is preserved in backups and sync even though the interface now uses one personal Roadmap.</p>
         <div className="backup-actions">
           <button className="primary-btn" onClick={exportData}><Download size={16}/> Export backup</button>
           <label className="secondary-btn backup-import"><Upload size={15}/> Import & merge backup
@@ -62,7 +67,7 @@ export default function SettingsPage(props: SettingsPageProps) {
             }}/>
           </label>
         </div>
-        <div className="setting-note">Import merges valid backup data with your current workspace; it does not delete existing notes, projects or progress. Keep a copy of your JSON backup outside this device.</div>
+        <div className="setting-note">Import merges valid backup data with your current workspace, including roadmap profile and progress; it does not delete existing notes, projects or progress. Keep a copy of your JSON backup outside this device.</div>
       </section>
     </div>
   </>;

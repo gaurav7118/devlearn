@@ -19,7 +19,7 @@ DevLearn is a personal roadmap engine for developers. Instead of handing everyon
 - **Dynamic timeline + forgiving re-plan** — completing or skipping skills pulls your remaining time and finish date forward live, with an ahead/behind pace indicator. Fall behind and the remaining route re-dates itself around completed work — no overdue guilt.
 - **Project briefs + validation** — each proof project has what to build, example ideas, a must-have checklist, stretch goals, and a definition of done. Completing one means ticking the checklist, adding evidence (GitHub/demo link), and self-validating.
 - **Prerequisite awareness** — skills that build on unfinished prerequisites say so upfront ("Builds on Prompt design fundamentals"), with "Do that first" / "I know that too" options. A heads-up, never a hard block.
-- **Local-first** — full use without an account; your plan and progress live on your device, with JSON backup export/import. Optional Google sign-in syncs progress via Supabase. (Phase 2c, in progress/next: syncing the learner profile, generated path, and skill progress across devices, with local plans claimed on sign-in.)
+- **Local-first** — full use without an account; your plan and progress live on your device, with JSON backup export/import (including roadmap profile and progress). Optional Google sign-in syncs progress via Supabase, and Phase 2c core sync mirrors your learner profile, generated path, and skill/project/interview progress across devices — local plans are claimed on first sign-in, and progress from two devices merges instead of overwriting. Core sync activates once the SQL migration in `supabase/migrations/` has been run in the Supabase SQL editor; until then the app stays local-only for roadmap state and shows "Sync paused".
 
 ## How it works
 
@@ -82,7 +82,7 @@ Legacy curriculum data files remain under `src/data/` for preserved user progres
 - **Phase 1 — Skill graph + path engine** ✅
 - **Phase 2a — Onboarding + generated path view** ✅
 - **Phase 2b — Dashboard integration** (Today home, completion, skip, dynamic timeline) ✅
-- **Phase 2c — Persistence** (Supabase sync for profile/path/progress, cross-device) — next
+- **Phase 2c — Persistence** (Supabase sync for profile/path/progress, cross-device) — implemented; run `supabase/migrations/20261227000000_learner_core_state.sql` in the Supabase SQL editor before sync activates (app stays local-only until then)
 - **Phase 3 — Retention & intelligence** (micro-checks/placement, recap quizzes, AI mentor, reminders)
 - **Phase 4 — Launch** (landing/SEO, analytics + error tracking, beta cohort)
 - **Phase 5 — Expansion** (more role packs, Android/iOS via Capacitor)
