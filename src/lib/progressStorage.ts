@@ -175,3 +175,22 @@ export function mergeBackupProgress(backup: ProgressSnapshot, current: ProgressS
   // records that currently exist on this device.
   return mergeProgress({ ...backup, deletedNoteIds: [], deletedProjectIds: [] }, current);
 }
+
+/** True for DevLearner-owned localStorage keys (current + legacy names). */
+export const isDevLearnerStorageKey = (key: string): boolean =>
+  key.startsWith("devlearn") || key.startsWith("devlearner");
+
+/**
+ * Remove every DevLearner local record from this browser. Cloud-synced
+ * data is untouched (sign out first, or request account deletion), and
+ * unrelated site storage is never removed.
+ */
+export const clearLocalDevLearnerData = (): number => {
+  try {
+    const keys = Object.keys(localStorage).filter(isDevLearnerStorageKey);
+    keys.forEach((key) => localStorage.removeItem(key));
+    return keys.length;
+  } catch {
+    return 0;
+  }
+};

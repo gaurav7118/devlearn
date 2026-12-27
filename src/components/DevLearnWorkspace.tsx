@@ -12,16 +12,18 @@ import { useWorkspaceNavigation } from "../hooks/useWorkspaceNavigation";
 import { useLearningProgress } from "../hooks/useLearningProgress";
 import { useDailyQuote } from "../hooks/useDailyQuote";
 import { createBackupPayload, createNote, parseBackupPayload } from "../lib/workspaceActions";
-import { signInWithGoogle as runGoogleSignIn, signOut as runSignOut } from "../lib/authActions";
+import { signInWithEmailMagicLink as runEmailSignIn, signInWithGitHub as runGitHubSignIn, signInWithGoogle as runGoogleSignIn, signOut as runSignOut } from "../lib/authActions";
+import SignInOptions from "./SignInOptions";
 import { CORE_STATE_APPLIED_EVENT, dispatchCoreStateApplied, dispatchCoreStateChanged, loadSavedPath, loadSavedProfile, updateProfileWeeklyHours, persistCoreStateLocal, readCoreStateLocal } from "../lib/learnerPathStorage";
 import { mergeCoreState } from "../lib/coreStateSync";
 import { useCoreStateSync } from "../hooks/useCoreStateSync";
 import { combineSyncStatus } from "../lib/syncStatus";
 import { resolveViewer } from "../lib/viewerState";
 import { weeklyTargetLabel } from "../lib/weeklyTarget";
-import { BookOpen, CalendarDays, Check, ChevronLeft, Cloud, Download, LayoutDashboard, LogOut, Moon, Route, Settings, Sun } from "lucide-react";
+import { PAGE_LABELS, documentTitleForPage } from "../lib/navigation";
+import { clearLocalDevLearnerData } from "../lib/progressStorage";
+import { Check, ChevronLeft, Cloud, Download, LogOut, Moon, Sun } from "lucide-react";
 
-const nav = [{id:"overview",label:"Overview",icon:LayoutDashboard},{id:"mypath",label:"Roadmap",icon:Route},{id:"knowledge",label:"Knowledge base",icon:BookOpen},{id:"review",label:"Weekly review",icon:CalendarDays},{id:"settings",label:"Settings",icon:Settings}];
 export default function DevLearnWorkspace() {
   const [theme,setTheme]=useState<"dark"|"light">(()=>{try{return localStorage.getItem("devlearn-theme")==="light"?"light":"dark";}catch{return "dark";}});
   useEffect(()=>{try{localStorage.setItem("devlearn-theme",theme);}catch{}},[theme]);
@@ -46,10 +48,12 @@ export default function DevLearnWorkspace() {
   const filteredNotes=notes.filter(n=>(n.title+" "+n.body+" "+n.category).toLowerCase().includes(search.toLowerCase()));
   const exportData=()=>{const data=createBackupPayload({weeks,notes,projects,goal,goalPlan,review,dsaDone,deletedNoteIds,deletedProjectIds,taskUpdatedAt},new Date().toISOString(),readCoreStateLocal());const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearner-backup.json";document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);};
   const notify=(msg:string)=>{setToast(msg);window.setTimeout(()=>setToast(""),2400);};
-  const signInWithGoogle=async()=>{
-    const error = await runGoogleSignIn(supabase.auth, window.location.origin+import.meta.env.BASE_URL);
-    if(error)notify("Google sign-in failed: "+error);
-  };
+  const [signInOpen,setSignInOpen]=useState(false);
+  const authRedirect = () => window.location.origin+import.meta.env.BASE_URL;
+  const signInWithGoogle=async()=>runGoogleSignIn(supabase.auth, authRedirect());
+  const signInWithGitHub=async()=>runGitHubSignIn(supabase.auth, authRedirect());
+  const signInWithEmail=async(email:string)=>runEmailSignIn(supabase.auth, email, authRedirect());
+  const openSignIn=()=>setSignInOpen(true);
   const signOut=async()=>{
     const error = await runSignOut(supabase.auth);
     if(error)notify("Sign-out failed: "+error); else notify("Signed out. Your local copy is still available.");
@@ -95,24 +99,43 @@ export default function DevLearnWorkspace() {
     hasSavedPath,
   });
   const weeklyGoalLabel = weeklyTargetLabel(learnerProfile?.weeklyHours, goal);
-  const pageTitle = nav.find((item) => item.id === page)?.label ?? "Overview";
+  const pageTitle = PAGE_LABELS[page];
+  // Route changes start at the top with a matching tab title; without
+  // this, lazy pages appeared to retain the previous page's scroll.
+  useEffect(() => {
+    document.title = documentTitleForPage(page);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [page]);
+  const hasExportableData = Boolean(
+    learnerProfile || hasSavedPath || notes.length || projects.length ||
+    goal || review.wins || review.blockers || review.next,
+  );
+  const clearLocalData = () => {
+    const warning = session
+      ? "Clear DevLearner data stored in this browser? You are signed in, so cloud-synced data may return on the next sync. Sign out first for a local-only reset, or contact support@devlearner.co.in to delete your account and synced data."
+      : "Clear all DevLearner data stored in this browser? This removes your local roadmap, progress, notes and review. Export a backup first if you may want them back.";
+    if (!window.confirm(warning)) return;
+    clearLocalDevLearnerData();
+    window.location.assign("/");
+  };
   return <div className="app-shell" data-theme={theme}>
     <WorkspaceNavigation page={page} goal={weeklyGoalLabel} viewer={viewer} mobileMoreOpen={mobileMoreOpen} setMobileMoreOpen={setMobileMoreOpen} onNavigate={goToPage} />
-    <main className="main"><header className="topbar"><div className="crumb">{page!=="overview"&&<button className="back-to-home" onClick={()=>goToPage("overview")} aria-label="Back to overview"><ChevronLeft size={17}/><span>Back</span></button>}<span className="crumb-context">Workspace <i>/</i> {pageTitle}</span></div><div className="top-actions"><button className="theme-toggle" onClick={()=>setTheme(current=>current==="dark"?"light":"dark")} aria-label={theme==="dark"?"Switch to light theme":"Switch to dark theme"} title={theme==="dark"?"Switch to light theme":"Switch to dark theme"}>{theme==="dark"?<Sun size={16}/>:<Moon size={16}/>}<span>{theme==="dark"?"Light":"Dark"}</span></button>{viewer.mode!=="guest"&&<div className="week-pill"><span className="live-dot"/> Personal roadmap</div>}{viewer.mode!=="guest"&&<span className={"sync-pill "+combinedSyncStatus} title={syncPillTitle}><Cloud size={14}/>{combinedSyncStatus==="local"?"Local only":combinedSyncStatus==="syncing"?"Syncing…":combinedSyncStatus==="synced"?"Synced":combinedSyncStatus==="offline"?"Offline":combinedSyncStatus==="setup-needed"?"Sync paused":"Sync issue"}</span>}{authLoading?null:session?<button className="auth-action" onClick={signOut} title={session.user.email||"Sign out"}><LogOut size={15}/><span>Sign out</span></button>:<button className="auth-action" onClick={signInWithGoogle}><Cloud size={15}/><span>Sign in to sync</span></button>}{viewer.showBackup&&<button className="icon-btn" title="Export backup" onClick={exportData}><Download size={17}/></button>}{viewer.mode!=="guest"&&<div className="avatar small">{viewer.initial}</div>}</div></header>
+    <main className="main"><header className="topbar"><div className="crumb">{page!=="overview"&&<button className="back-to-home" onClick={()=>goToPage("overview")} aria-label="Back to overview"><ChevronLeft size={17}/><span>Back</span></button>}<span className="crumb-context">Workspace <i>/</i> {pageTitle}</span></div><div className="top-actions"><button className="theme-toggle" onClick={()=>setTheme(current=>current==="dark"?"light":"dark")} aria-label={theme==="dark"?"Switch to light theme":"Switch to dark theme"} title={theme==="dark"?"Switch to light theme":"Switch to dark theme"}>{theme==="dark"?<Sun size={16}/>:<Moon size={16}/>}<span>{theme==="dark"?"Light":"Dark"}</span></button>{viewer.mode!=="guest"&&<div className="week-pill"><span className="live-dot"/> Personal roadmap</div>}{viewer.mode!=="guest"&&<span className={"sync-pill "+combinedSyncStatus} title={syncPillTitle}><Cloud size={14}/>{combinedSyncStatus==="local"?"Local only":combinedSyncStatus==="syncing"?"Syncing…":combinedSyncStatus==="synced"?"Synced":combinedSyncStatus==="offline"?"Offline":combinedSyncStatus==="setup-needed"?"Sync paused":"Sync issue"}</span>}{authLoading?null:session?<button className="auth-action" onClick={signOut} title={session.user.email||"Sign out"}><LogOut size={15}/><span>Sign out</span></button>:<button className="auth-action" onClick={openSignIn}><Cloud size={15}/><span>Sign in to sync</span></button>}{viewer.showBackup&&<button className="icon-btn" title="Export backup" onClick={exportData}><Download size={17}/></button>}{viewer.mode==="member"&&<div className="avatar small" aria-hidden="true">{viewer.initial}</div>}</div></header>
       <div className="content">
-      <Suspense fallback={<p className="page-loading" role="status">Loading…</p>}>
-      {page==="overview"&&<DashboardPage dailyQuote={dailyQuote} refreshQuote={()=>refreshQuote(true)} goal={goal} projects={projects} setPage={setPage} viewer={viewer} profile={learnerProfile} onSignIn={signInWithGoogle} />}
-      {page==="mypath"&&<MyPathPage signedIn={Boolean(session)} onSignIn={signInWithGoogle} onPathSaved={()=>{}} />}
+      <Suspense key={page} fallback={<p className="page-loading" role="status">Loading…</p>}>
+      {page==="overview"&&<DashboardPage dailyQuote={dailyQuote} refreshQuote={()=>refreshQuote(true)} goal={goal} projects={projects} setPage={setPage} viewer={viewer} profile={learnerProfile} onSignIn={openSignIn} />}
+      {page==="mypath"&&<MyPathPage signedIn={Boolean(session)} onSignIn={openSignIn} onPathSaved={()=>{}} />}
       {page==="knowledge"&&<KnowledgePage notes={notes} filteredNotes={filteredNotes} search={search} setSearch={setSearch} onDeleteNote={deleteNote} onAddNote={()=>setModal("note")} />}
-      {page==="review"&&<ReviewPage review={review} setReview={setReview} goal={goal} setGoal={setGoal} weeklyHours={learnerProfile?.weeklyHours} onWeeklyHoursChange={(hours)=>{ if(hours!==null) updateProfileWeeklyHours(hours); setLearnerProfile(loadSavedProfile()); }} onSave={()=>notify("Weekly review saved automatically")} />}
+      {page==="review"&&<ReviewPage review={review} setReview={setReview} goal={goal} setGoal={setGoal} weeklyHours={learnerProfile?.weeklyHours} studyDays={learnerProfile?.studyDays} onWeeklyHoursChange={(hours)=>{ if(hours!==null) updateProfileWeeklyHours(hours); setLearnerProfile(loadSavedProfile()); }} onSave={()=>notify("Weekly review saved automatically")} />}
       {page==="privacy"&&<LegalPage kind="privacy" setPage={setPage} />}
       {page==="terms"&&<LegalPage kind="terms" setPage={setPage} />}
-      {page==="settings"&&<SettingsPage profile={learnerProfile} theme={theme} setTheme={setTheme} session={session} syncStatus={combinedSyncStatus} syncMessage={combinedSyncMessage} lastSyncedAt={coreSync.lastSyncedAt} signOut={signOut} signInWithGoogle={signInWithGoogle} exportData={exportData} importBackup={importBackup} setPage={setPage} />}
+      {page==="settings"&&<SettingsPage profile={learnerProfile} theme={theme} setTheme={setTheme} session={session} syncStatus={combinedSyncStatus} syncMessage={combinedSyncMessage} lastSyncedAt={coreSync.lastSyncedAt} signOut={signOut} signInWithGoogle={signInWithGoogle} signInWithGitHub={signInWithGitHub} signInWithEmail={signInWithEmail} exportData={exportData} importBackup={importBackup} setPage={setPage} hasExportableData={hasExportableData} onClearLocalData={clearLocalData} />}
 
       </Suspense>
       </div><footer className="footer"><span>DEVLEARNER <i>·</i> YOUR ROUTE, NOT EVERYONE'S ROADMAP</span><span className="footer-links"><button className="footer-link" onClick={()=>setPage("privacy")}>Privacy</button><button className="footer-link" onClick={()=>setPage("terms")}>Terms</button><a className="footer-link" href="mailto:support@devlearner.co.in?subject=DevLearner%20feedback">Feedback</a></span></footer>
     </main>
     {toast&&<div className="toast"><Check size={16}/>{toast}</div>}
+    {signInOpen&&!session&&<div className="modal-backdrop" onMouseDown={(event)=>{if(event.target===event.currentTarget)setSignInOpen(false);}}><div className="modal signin-modal" role="dialog" aria-modal="true" aria-labelledby="signin-title"><div className="modal-head"><h3 id="signin-title">Sign in to sync</h3><button type="button" className="icon-btn" onClick={()=>setSignInOpen(false)} aria-label="Close sign-in">×</button></div><p className="signin-intro">Your roadmap stays on this device until you sign in. Choose Google, GitHub, or an email magic link.</p><SignInOptions onGoogle={signInWithGoogle} onGitHub={signInWithGitHub} onEmailMagicLink={signInWithEmail}/></div></div>}
     <WorkspaceModal
       modal={modal}
       setModal={setModal}

@@ -216,7 +216,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
           <Flame size={13} />{" "}
           {streak > 0
             ? `${streak}-week streak`
-            : "Finish one skill this week to start a streak"}
+            : "Weekly streak: finish one skill this week to start"}
         </span>
         <span>
           <CalendarDays size={13} />{" "}
@@ -242,7 +242,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
         <>
           <p className="today-focus-label">
             {focus.items.length > 0
-              ? `Your focus now — about ${focus.focusHours}h, one week at your pace:`
+              ? `Your focus now — about ${focus.focusHours}h at your ${path.weeklyHours}h/week pace:`
               : "Skills done — your project is the focus now:"}
           </p>
           <ul className="today-focus">

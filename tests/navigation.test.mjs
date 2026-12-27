@@ -65,3 +65,12 @@ test("github pages fallback round-trips deep links with query and hash", () => {
   assert.equal(path, "/");
   assert.equal(pagesFallbackRedirect(search), "/settings?a=1&b=2");
 });
+
+test("page labels and document titles cover legal pages", () => {
+  const { PAGE_LABELS, documentTitleForPage } =
+    require("../node_modules/.cache/devlearn-tests/lib/navigation.js");
+  assert.equal(PAGE_LABELS.privacy, "Privacy Policy");
+  assert.equal(PAGE_LABELS.terms, "Terms of Service");
+  assert.equal(documentTitleForPage("privacy"), "Privacy Policy · DevLearner");
+  assert.match(documentTitleForPage("overview"), /^DevLearner/);
+});

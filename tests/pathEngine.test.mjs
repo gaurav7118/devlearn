@@ -26,7 +26,7 @@ const profile = (overrides = {}) => ({
 const phaseOf = new Map(SKILLS.map((skill) => [skill.id, skill.phase]));
 const phasesIn = (path) => [...new Set(path.skillIds.map((id) => phaseOf.get(id)))];
 
-test("archetype A: backend dev skips APIs/DB/cloud and fits job-ready core in 6 months", () => {
+test("archetype A: backend dev skips broad basics, fast-tracks core AI skills, fits core in 6 months", () => {
   const path = generatePath(
     profile({ ratings: { apis: "strong", databases: "strong", cloud: "comfortable", python: "basic" } }),
     SKILL_GRAPH,
@@ -38,7 +38,13 @@ test("archetype A: backend dev skips APIs/DB/cloud and fits job-ready core in 6 
   const skipped = path.skipped.map((item) => item.skillId);
   assert.ok(skipped.includes("http-apis-basics"));
   assert.ok(skipped.includes("sql-basics"));
-  assert.ok(skipped.includes("docker-deployment"));
+  assert.ok(!skipped.includes("docker-deployment"));
+  assert.ok(path.skillIds.includes("docker-deployment"));
+  assert.ok(path.skillIds.includes("fastapi-services"));
+  assert.ok(path.skillIds.includes("vector-databases"));
+  assert.ok(skipped.includes("dev-environment"));
+  assert.ok(skipped.includes("git-github"));
+  assert.ok(skipped.includes("json-data-formats"));
   assert.ok(path.skillIds.includes("rag-pipeline"));
   assert.ok(path.skillIds.includes("agent-frameworks"));
   // Depth theory is not in the default core path.
@@ -146,7 +152,14 @@ test("generation is deterministic and weeks respect the weekly budget", () => {
   const first = generatePath(input, SKILL_GRAPH, { startDate: START });
   const second = generatePath(input, SKILL_GRAPH, { startDate: START });
   assert.deepEqual(first, second);
-  for (const week of first.weeks) assert.ok(week.hours <= first.weeklyHours + 0.001);
+  for (const week of first.weeks) {
+    // Whole-item packing: near the weekly pace, unless one item alone
+    // is larger than the cap (then it gets the week to itself).
+    assert.ok(
+      week.hours <= first.weeklyHours * 1.25 + 0.001 || week.items.length === 1,
+      `week ${week.weekIndex} has ${week.hours}h`,
+    );
+  }
   assert.equal(first.weeks[0].startDate, START);
   assert.ok(first.estimatedEndDate > START);
 });
@@ -309,4 +322,41 @@ test("interview profile: big-tech vs AI-startup weighting differs, weak round ge
   assert.ok(bigPath.messages.some((m) => m.includes("Personalised for ai engineer")));
   assert.equal(interviewCountdownWeeks(bigTech, "2027-01-18"), 4);
   assert.equal(interviewCountdownWeeks(profile(), START), null);
+});
+
+test("audit profile: senior backend does not start with tooling basics or lose core AI skills", () => {
+  const path = generatePath(
+    profile({
+      experienceBand: "5+",
+      stack: ["python", "postgres", "aws", "docker"],
+      ratings: {
+        python: "comfortable",
+        apis: "strong",
+        databases: "comfortable",
+        cloud: "comfortable",
+        "ml-basics": "none",
+      },
+      studyDays: [2, 4, 6],
+    }),
+    SKILL_GRAPH,
+    { startDate: "2026-12-27" },
+  );
+  for (const basic of ["dev-environment", "git-github", "json-data-formats"]) {
+    assert.ok(!path.skillIds.includes(basic), basic);
+  }
+  for (const core of ["fastapi-services", "embeddings", "vector-databases", "docker-deployment"]) {
+    assert.ok(path.skillIds.includes(core), core);
+  }
+  assert.ok(path.weeks.every((week) => week.hours <= 10.001 || week.items.length === 1));
+});
+
+test("fresher still starts with foundations basics", () => {
+  const path = generatePath(
+    profile({ experienceBand: "student", currentRole: "student", stack: [], timelineMonths: 12 }),
+    SKILL_GRAPH,
+    { startDate: START },
+  );
+  for (const basic of ["dev-environment", "git-github", "json-data-formats"]) {
+    assert.ok(path.skillIds.includes(basic), basic);
+  }
 });
