@@ -128,7 +128,7 @@ test("resource freshness: videos carry year + last-checked, volatile topics stay
       assert.match(resource.lastChecked ?? "", /^\d{4}-\d{2}$/,
         `${skill.id}: ${resource.title} needs lastChecked`);
       // Ongoing channel hubs have no single publish year; everything else does.
-      const isOngoingHub = resource.url.includes("youtube.com/@");
+      const isOngoingHub = new URL(resource.url).pathname.startsWith("/@");
       if (!isOngoingHub) {
         assert.ok(Number.isInteger(resource.publishedYear),
           `${skill.id}: ${resource.title} needs publishedYear`);
