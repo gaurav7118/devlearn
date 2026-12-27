@@ -20,7 +20,7 @@ type Props = {
 };
 
 const HOW_IT_WORKS = [
-  { title: "Answer 6 questions", text: "Experience, stack, goal, timeline and weekly time." },
+  { title: "Answer 6 questions", text: "Goal, experience, stack, skill comfort, weekly time and depth." },
   { title: "Get your personal route", text: "Skills you know are skipped; honest dates, no overwhelm." },
   { title: "Learn with free resources", text: "Video-first, level-aware, quality-checked. Nothing to buy." },
   { title: "Prove it with projects", text: "Build, check the definition of done, ship evidence." },

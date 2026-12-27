@@ -57,29 +57,96 @@ const defaultStorage = (): OnceStorage | null => {
   }
 };
 
-/**
- * Pure once-guard: returns true (and records the flag) only the first
- * time an event is claimed on this device. Storage failures fail open
- * for counting but never throw.
- */
-export const claimOnceEvent = (
+/** Has this once-per-device event already been sent from here? */
+export const hasFiredOnceEvent = (
   event: FunnelEvent,
   storage: OnceStorage | null = defaultStorage(),
 ): boolean => {
-  if (!storage) return true;
+  if (!storage) return false;
   try {
-    const key = ONCE_PREFIX + event;
-    if (storage.getItem(key)) return false;
-    storage.setItem(key, "1");
-    return true;
+    return Boolean(storage.getItem(ONCE_PREFIX + event));
   } catch {
-    return true;
+    return false;
   }
 };
 
-/** Fire a once-per-device funnel event. */
-export const trackFunnelEventOnce = (event: FunnelEvent): void => {
-  if (claimOnceEvent(event)) trackFunnelEvent(event);
+/** Record a once-per-device event as sent. Never throws. */
+export const markOnceEventFired = (
+  event: FunnelEvent,
+  storage: OnceStorage | null = defaultStorage(),
+): void => {
+  if (!storage) return;
+  try {
+    storage.setItem(ONCE_PREFIX + event, "1");
+  } catch {
+    // Storage blocked: the event may recount next visit, never crash.
+  }
+};
+
+export type OnceEventDeps = {
+  storage?: OnceStorage | null;
+  send?: (event: FunnelEvent) => boolean;
+};
+
+/**
+ * Fire a once-per-device funnel event, claiming the flag only after
+ * a successful send. If Plausible is absent/blocked the flag stays
+ * unclaimed, so a later trigger can retry instead of the event being
+ * permanently lost (one device is 10-20% of a small cohort).
+ * Returns true when the event was sent now.
+ */
+export const trackFunnelEventOnce = (
+  event: FunnelEvent,
+  deps: OnceEventDeps = {},
+): boolean => {
+  const storage = deps.storage === undefined ? defaultStorage() : deps.storage;
+  if (hasFiredOnceEvent(event, storage)) return false;
+  const send = deps.send ?? sendWhenPlausibleReady;
+  let sent = false;
+  try {
+    sent = send(event);
+  } catch {
+    sent = false;
+  }
+  if (!sent) return false;
+  markOnceEventFired(event, storage);
+  return true;
+};
+
+/**
+ * The inline Plausible stub queues calls even when the real script
+ * is blocked, so calling it is not proof of delivery. index.html
+ * sets a flag + event when the real script loads; until then,
+ * once-events wait here (deduplicated) and flush on ready. If the
+ * script never loads, nothing is claimed and the next trigger on a
+ * later visit retries.
+ */
+const pendingOnceEvents = new Set<FunnelEvent>();
+let readyListenerArmed = false;
+
+const plausibleReady = (): boolean =>
+  typeof window !== "undefined" &&
+  (window as { __devlearnPlausibleLoaded?: boolean }).__devlearnPlausibleLoaded === true &&
+  plausible() !== null;
+
+const flushPendingOnceEvents = (): void => {
+  for (const event of [...pendingOnceEvents]) {
+    pendingOnceEvents.delete(event);
+    trackFunnelEventOnce(event);
+  }
+};
+
+const sendWhenPlausibleReady = (event: FunnelEvent): boolean => {
+  if (plausibleReady()) return trackFunnelEvent(event);
+  if (typeof window === "undefined") return false;
+  pendingOnceEvents.add(event);
+  if (!readyListenerArmed) {
+    readyListenerArmed = true;
+    window.addEventListener("devlearn:plausible-ready", flushPendingOnceEvents);
+  }
+  // Queued, not sent: caller must not claim the once-flag yet. The
+  // flush above re-runs trackFunnelEventOnce once Plausible is real.
+  return false;
 };
 
 export const trackSignedIn = (provider: string | undefined): void => {
