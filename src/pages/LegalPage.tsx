@@ -31,7 +31,7 @@ const PRIVACY: Section[] = [
   {
     heading: "Analytics and error tracking",
     body: [
-      "DevLearner uses Plausible Analytics for privacy-respecting, aggregate usage statistics (page views, referrers, device type). Plausible works without cookies and does not track you across sites or collect personal data. We plan to add error tracking (Sentry) before wider launch to fix crashes; this policy will be updated first to name exactly what is collected.",
+      "DevLearner uses Plausible Analytics for privacy-respecting, aggregate usage statistics (page views, referrers, device type). Plausible works without cookies and does not track you across sites or collect personal data. We use Sentry for error tracking: when the app crashes, Sentry receives the error, stack trace, browser/device type and page URL so we can fix it. It does not receive your learning content, notes or account password.",
       "Our hosting and database providers necessarily process technical data (such as IP address and request logs) to serve the site securely, under their own terms.",
     ],
   },
