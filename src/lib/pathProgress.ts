@@ -1,5 +1,5 @@
 import type { LearnerProfile, Skill, SkillGraph, SkillResource } from "../types";
-import type { GeneratedPath } from "./pathEngine";
+import { weekCapacityHours, type GeneratedPath } from "./pathEngine";
 import type { ProjectCompletions, SkillCompletions, SkillState } from "./learnerPathStorage";
 import { skillStateOf } from "./learnerPathStorage";
 import { presentedResources, roadmapWeeks, type PresentedResource } from "./pathPresentation";
@@ -187,7 +187,8 @@ export const pathProgress = (
   const calendarWeek = Number.isNaN(elapsedDays) || elapsedDays < 0
     ? 1
     : Math.floor(elapsedDays / 7) + 1;
-  const currentWeek = Math.min(Math.max(1, calendarWeek), Math.max(1, path.totalWeeks));
+  const displayTotalWeeks = Math.max(1, roadmapWeeks(path).length || path.totalWeeks);
+  const currentWeek = Math.min(Math.max(1, calendarWeek), displayTotalWeeks);
 
   const nextSkillId = path.skillIds.find((id) => !isSkillDone(path, skillCompletions, id));
   const lastSkillId = skillIds[skillIds.length - 1];
@@ -204,7 +205,7 @@ export const pathProgress = (
     hoursDone,
     hoursTotal,
     currentWeek,
-    totalWeeks: path.totalWeeks,
+    totalWeeks: displayTotalWeeks,
     currentPhaseId,
     allDone: total > 0 && done === total,
   };
@@ -318,6 +319,16 @@ export const todayFocus = (
   for (const skillId of path.skillIds) {
     if (items.length >= 3) break;
     if (items.length > 0 && focusHours >= path.weeklyHours) break;
+    // Keep focus near one week: allow the same small tolerance as week
+    // packing, or fill an otherwise under-used week. A single first
+    // skill may exceed the pace and gets a pace hint in the UI.
+    const candidateHours =
+      inPathHours.get(`skill:${skillId}`) ?? skillById.get(skillId)?.estimatedHours ?? 0;
+    if (
+      items.length > 0 &&
+      focusHours + candidateHours > weekCapacityHours(path.weeklyHours) &&
+      focusHours >= path.weeklyHours * 0.75
+    ) break;
     if (isSkillDone(path, skillCompletions, skillId)) continue;
     const skill = skillById.get(skillId);
     if (!skill) continue;
@@ -507,6 +518,7 @@ export const dynamicWeekDates = (
   const weeklyHours = Math.max(1, path.weeklyHours);
   const days = validStudyDays(studyDays);
   let cumulativeRemaining = 0;
+  let seenRemaining = false;
   return roadmapWeeks(path).map((week) => {
     const remainingHours = round1(
       week.items.reduce((sum, item) => {
@@ -520,10 +532,18 @@ export const dynamicWeekDates = (
     if (remainingHours === 0) {
       return { weekIndex: week.weekIndex, startDate: week.startDate, remainingHours, resolved: true };
     }
-    const startDate =
-      days.length > 0
+    // A just-started plan keeps its promised start date in both the
+    // reveal and saved views, even when today is not a chosen study day.
+    const justStarted =
+      !seenRemaining &&
+      cumulativeRemaining === 0 &&
+      parseDay(today) <= parseDay(path.startDate) + 6 * dayMs;
+    const startDate = justStarted
+      ? path.startDate
+      : days.length > 0
         ? studySessionDate(today, Math.floor(cumulativeRemaining / (weeklyHours / days.length)), days)
         : addDays(today, Math.floor(cumulativeRemaining / weeklyHours) * 7);
+    seenRemaining = true;
     cumulativeRemaining = round1(cumulativeRemaining + remainingHours);
     return { weekIndex: week.weekIndex, startDate, remainingHours, resolved: false };
   });

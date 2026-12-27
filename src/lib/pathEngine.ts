@@ -77,6 +77,41 @@ export type GeneratedPath = {
 const WEEKS_PER_MONTH = 4.33;
 const BASIC_RATING_MULTIPLIER = 0.6;
 
+/**
+ * Core AI skills are never skipped from a broad area rating alone.
+ * "Databases: comfortable" does not prove vector-search knowledge, and
+ * "APIs: strong" does not prove FastAPI/Pydantic fluency. A strong area
+ * rating fast-tracks these skills instead; learners can still mark an
+ * individual skill known from the Roadmap.
+ */
+const RATING_PROTECTED_SKILLS = new Set([
+  "embeddings",
+  "vector-databases",
+  "docker-deployment",
+  "fastapi-services",
+]);
+
+/** Universal tooling basics experienced professionals can safely skip. */
+const EXPERIENCED_BASIC_SKILLS = new Set([
+  "dev-environment",
+  "git-github",
+  "json-data-formats",
+]);
+
+const isExperiencedProfessional = (profile: LearnerProfile): boolean =>
+  profile.experienceBand === "5+" ||
+  (profile.experienceBand === "2-5" &&
+    ["backend", "fullstack", "devops", "data"].includes(profile.currentRole));
+
+/**
+ * Whole items are packed into a week up to a small tolerance over the
+ * stated pace. This avoids both sliced part-rows and absurd weeks
+ * (for example 14h of starting items at an 8h/week pace), while a
+ * single item larger than the cap still gets a week to itself.
+ */
+export const weekCapacityHours = (weeklyHours: number): number =>
+  round1(weeklyHours + Math.min(2, weeklyHours * 0.25));
+
 const addDays = (date: string, days: number): string => {
   const [year, month, day] = date.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
@@ -332,8 +367,22 @@ const selectSkills = (
       }
       return;
     }
+    if (
+      EXPERIENCED_BASIC_SKILLS.has(skill.id) &&
+      isExperiencedProfessional(profile)
+    ) {
+      skippedIds.add(skill.id);
+      skipped.push({
+        skillId: skill.id,
+        reason: "Skipped — experienced professional; treated as known tooling. Bring it back from Adjust answers if needed.",
+      });
+      return;
+    }
     const rating = ratingOf(skill);
-    if (rating === "comfortable" || rating === "strong") {
+    if (
+      (rating === "comfortable" || rating === "strong") &&
+      !RATING_PROTECTED_SKILLS.has(skill.id)
+    ) {
       skippedIds.add(skill.id);
       skipped.push({
         skillId: skill.id,
@@ -380,8 +429,13 @@ const selectSkills = (
   const revision = revisionMultiplier(profile, template);
   const hoursBySkill = new Map<string, number>();
   for (const skill of selected.values()) {
+    const rating = ratingOf(skill);
     const multiplier =
-      (ratingOf(skill) === "basic" ? BASIC_RATING_MULTIPLIER : 1) *
+      (rating === "basic" ||
+      ((rating === "comfortable" || rating === "strong") &&
+        RATING_PROTECTED_SKILLS.has(skill.id))
+        ? BASIC_RATING_MULTIPLIER
+        : 1) *
       revision *
       interviewWeight(profile, skill.id);
     hoursBySkill.set(skill.id, round1(skill.estimatedHours * multiplier));
@@ -488,6 +542,7 @@ const packWeeks = (
   }
 
   const weeks: PathWeek[] = [];
+  const capacity = weekCapacityHours(weeklyHours);
   let current: PathWeek | null = null;
   const openWeek = (): PathWeek => {
     const week: PathWeek = {
@@ -502,16 +557,16 @@ const packWeeks = (
     return week;
   };
   for (const item of items) {
-    let remaining = item.hours;
-    while (remaining > 0) {
-      if (!current || current.hours >= weeklyHours) current = openWeek();
-      const slice = Math.min(remaining, round1(weeklyHours - current.hours));
-      current.items.push({ kind: item.kind, id: item.id, hours: slice });
-      if (item.kind === "skill" && !current.skillIds.includes(item.id)) current.skillIds.push(item.id);
-      if (item.kind === "project" && !current.projectIds.includes(item.id)) current.projectIds.push(item.id);
-      current.hours = round1(current.hours + slice);
-      remaining = round1(remaining - slice);
+    // Whole-item packing: a skill/project is one actionable entry, never
+    // split into part rows. Start a new week when adding it would take
+    // the week beyond the small tolerance over the learner's pace.
+    if (!current || (current.items.length > 0 && current.hours + item.hours > capacity)) {
+      current = openWeek();
     }
+    current.items.push(item);
+    if (item.kind === "skill") current.skillIds.push(item.id);
+    else current.projectIds.push(item.id);
+    current.hours = round1(current.hours + item.hours);
   }
   return weeks;
 };

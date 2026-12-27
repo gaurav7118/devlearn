@@ -120,9 +120,10 @@ test("today focus gathers next incomplete skills to about one week, capped at th
   assert.equal(focus.items[0].resource.title, "a video");
   assert.equal(focus.items[0].resourceLevelLabel, "Basics");
   assert.equal(focus.items[0].speedTip, "1x, code along");
-  // Completing a moves focus forward even though b spans weeks 1-2.
+  // Completing a moves focus forward; b alone fills most of the week,
+  // so c is not added just to overshoot the pace.
   const next = todayFocus(path, done("a", "2026-12-08T10:00:00.000Z"), {}, graph, profile);
-  assert.deepEqual(next.items.map((item) => item.skill.id), ["b", "c"]);
+  assert.deepEqual(next.items.map((item) => item.skill.id), ["b"]);
   // A started project is surfaced as in progress.
   const started = todayFocus(path, {}, {
     p1: { projectId: "p1", checkedItems: ["Runs"], evidenceUrl: "", notes: "", selfValidated: false, completedAt: "" },
@@ -273,7 +274,7 @@ test("known counts toward progress and hours, distinguished from done", () => {
 
 test("today focus excludes known skills and moves to the next", () => {
   const focus = todayFocus(path, known("a", "2026-12-08T10:00:00.000Z"), {}, graph, profile);
-  assert.deepEqual(focus.items.map((item) => item.skill.id), ["b", "c"]);
+  assert.deepEqual(focus.items.map((item) => item.skill.id), ["b"]);
 });
 
 test("known does not feed the streak; done does", () => {
@@ -352,21 +353,23 @@ test("dynamic week dates use whole-item groups and pull remaining forward", () =
     ...known("b", "2026-12-07T10:05:00.000Z"),
   };
   const dates = dynamicWeekDates(path, completions, {}, "2026-12-07");
-  // Groups: week 0 = a+b (whole), week 1 = c, week 2 = p1, week 3 = d.
-  assert.deepEqual(dates.map((item) => item.weekIndex), [0, 1, 2, 3]);
+  // Whole items re-pack near the 5h pace: a, b, c, p1, d.
+  assert.deepEqual(dates.map((item) => item.weekIndex), [0, 1, 2, 3, 4]);
   assert.deepEqual(dates[0], { weekIndex: 0, startDate: "2026-12-07", remainingHours: 0, resolved: true });
-  assert.equal(dates[1].remainingHours, 6); // c whole, not just its slice
-  assert.equal(dates[1].startDate, "2026-12-07"); // pulled to today, was 14 Dec
-  assert.equal(dates[2].remainingHours, 5); // project whole
-  assert.equal(dates[2].startDate, "2026-12-14");
-  assert.equal(dates[3].startDate, "2026-12-21");
+  assert.equal(dates[1].resolved, true);
+  assert.equal(dates[2].remainingHours, 6); // c whole, not just its slice
+  assert.equal(dates[2].startDate, "2026-12-07"); // just-started plan keeps start date
+  assert.equal(dates[3].remainingHours, 5); // project whole
+  assert.equal(dates[3].startDate, "2026-12-14");
+  assert.equal(dates[4].startDate, "2026-12-21");
   // Remaining total unchanged: 6 + 5 + 2 = 13h, matching dynamicTimeline.
   assert.equal(dates.reduce((sum, item) => sum + item.remainingHours, 0), 13);
   // Behind schedule: remaining groups re-date from today instead of the past.
   const behind = dynamicWeekDates(path, {}, {}, "2026-12-21");
   assert.equal(behind[0].startDate, "2026-12-21");
-  assert.equal(behind[0].remainingHours, 7); // a 3h + b 4h whole
-  assert.equal(behind[1].startDate, "2026-12-28");
+  assert.equal(behind[0].remainingHours, 3);
+  assert.equal(behind[1].remainingHours, 4);
+  assert.equal(behind[2].startDate, "2026-12-28");
 });
 
 test("incomplete prerequisites: only in-path todo prerequisites warn, in path order", () => {
