@@ -70,3 +70,12 @@ test("legal pages exist, are linked, and placeholders are explicit", () => {
   assert.match(settings, /setPage\("privacy"\)/);
   assert.match(settings, /setPage\("terms"\)/);
 });
+
+test("no user-visible GitHub repository link; legal links remain", () => {
+  const nav = readFileSync(join(root, "src/components/WorkspaceNavigation.tsx"), "utf8");
+  assert.doesNotMatch(nav, /github\.com\/gaurav7118/);
+  assert.doesNotMatch(nav, /GitHub repository/);
+  const dashboard = readFileSync(join(root, "src/components/DashboardPage.tsx"), "utf8");
+  assert.match(dashboard, /setPage\("privacy"\)/);
+  assert.match(dashboard, /setPage\("terms"\)/);
+});

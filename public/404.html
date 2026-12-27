@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>DevLearner</title>
+    <script>
+      // GitHub Pages SPA fallback: encode the deep link (e.g. /mypath?x=1)
+      // into /?mypath&x=1, which the app restores to the clean URL on load.
+      // Keep in sync with encodePagesFallback in src/lib/navigation.ts.
+      (function () {
+        var l = window.location;
+        var path = l.pathname.replace(/^\//, "").replace(/&/g, "~and~");
+        var query = l.search.replace(/^\?/, "").replace(/&/g, "~and~");
+        l.replace(l.origin + "/?/" + path + (query ? "&" + query : "") + l.hash);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { resolveWorkspacePage, workspacePagePath, WORKSPACE_PAGES } =
+const { resolveWorkspacePage, workspacePagePath, WORKSPACE_PAGES, legacyHashRedirect, encodePagesFallback, pagesFallbackRedirect } =
   require("../node_modules/.cache/devlearn-tests/lib/navigation.js");
 
 test("legacy /roadmap route redirects to the single personal Roadmap page", () => {
@@ -34,4 +34,34 @@ test("merged legacy sections redirect to Roadmap and leave the menu", () => {
     assert.equal(workspacePagePath(page), "/mypath");
     assert.ok(!WORKSPACE_PAGES.includes(page));
   }
+});
+
+test("old hash bookmarks redirect to clean URLs", () => {
+  assert.equal(legacyHashRedirect("#/"), "/");
+  assert.equal(legacyHashRedirect("#/mypath"), "/mypath");
+  assert.equal(legacyHashRedirect("#/privacy"), "/privacy");
+  assert.equal(legacyHashRedirect("#/roadmap"), "/mypath");
+  assert.equal(legacyHashRedirect("#/mypath?week=3"), "/mypath?week=3");
+  assert.equal(legacyHashRedirect("#/settings", "?from=email"), "/settings?from=email");
+  assert.equal(legacyHashRedirect("#/nope"), "/");
+});
+
+test("supabase auth fragments are never treated as routes", () => {
+  assert.equal(legacyHashRedirect("#access_token=abc&refresh_token=def"), null);
+  assert.equal(legacyHashRedirect("#error=access_denied"), null);
+  assert.equal(legacyHashRedirect(""), null);
+  assert.equal(pagesFallbackRedirect("?code=auth-code"), null);
+  assert.equal(pagesFallbackRedirect("", "#access_token=abc"), null);
+});
+
+test("github pages fallback round-trips deep links with query and hash", () => {
+  assert.equal(encodePagesFallback("/mypath"), "/?/mypath");
+  assert.equal(encodePagesFallback("/mypath", "?week=3&tab=a"), "/?/mypath&week=3~and~tab=a");
+  assert.equal(pagesFallbackRedirect("?/mypath"), "/mypath");
+  assert.equal(pagesFallbackRedirect("?/mypath&week=3~and~tab=a"), "/mypath?week=3&tab=a");
+  assert.equal(pagesFallbackRedirect("?/privacy", "#section"), "/privacy#section");
+  const encoded = encodePagesFallback("/settings", "?a=1&b=2");
+  const [path, search] = encoded.split(/(?=\?)/);
+  assert.equal(path, "/");
+  assert.equal(pagesFallbackRedirect(search), "/settings?a=1&b=2");
 });
