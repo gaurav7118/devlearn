@@ -6,6 +6,7 @@ export const WORKSPACE_PAGES = [
   "settings",
   "privacy",
   "terms",
+  "sample-route",
   "not-found",
 ] as const;
 
@@ -84,6 +85,7 @@ export const PAGE_LABELS: Record<WorkspacePage, string> = {
   settings: "Settings",
   privacy: "Privacy Policy",
   terms: "Terms of Service",
+  "sample-route": "Example route",
   "not-found": "Page not found",
 };
 

@@ -58,7 +58,8 @@ test("brand surfaces say DevLearner with the tagline", () => {
 });
 
 test("legal pages exist, are linked, and placeholders are explicit", () => {
-  const legal = readFileSync(join(root, "src/pages/LegalPage.tsx"), "utf8");
+  const legal = readFileSync(join(root, "src/pages/LegalPage.tsx"), "utf8") +
+    readFileSync(join(root, "src/data/legalContent.ts"), "utf8");
   assert.match(legal, /Privacy Policy/);
   assert.match(legal, /Terms of Service/);
   assert.match(legal, /support@devlearner\.co\.in/);

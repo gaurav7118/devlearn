@@ -13,6 +13,14 @@ import type {
 import type { GeneratedPath } from "./pathEngine";
 import type { CoreState } from "./coreStateSync";
 import { withWeeklyHours } from "./weeklyTarget";
+import {
+  boundedStringArray,
+  isBoundedString,
+  isFiniteInRange,
+  isTimestamp,
+  migratePayload,
+  validateGeneratedPath,
+} from "./payloadValidation";
 
 /**
  * Local-first storage for custom paths (Phase 2a).
@@ -223,7 +231,7 @@ export const parseOnboardingAnswers = (raw: string | null): OnboardingAnswers | 
       typeof data.currentRole === "string" && ROLES.has(data.currentRole)
         ? (data.currentRole as CurrentRole)
         : "",
-    stack: asStringArray(data.stack),
+    stack: asStringArray(data.stack).slice(0, 32),
     ratings,
     timelineMonths: [1, 2, 3, 6, 9, 12].includes(timeline) ? timeline : 0,
     weeklyHours: hours >= 1 && hours <= 20 ? Math.round(hours) : 0,
@@ -390,45 +398,55 @@ export const parseLearnerProfile = (raw: string | null): LearnerProfile | null =
   } catch {
     return null;
   }
-  if (!isRecord(data) || data.version !== 1) return null;
-  if (typeof data.goal !== "string" || data.goal === "") return null;
-  if (typeof data.experienceBand !== "string" || !EXPERIENCE_BANDS.has(data.experienceBand)) return null;
-  if (typeof data.currentRole !== "string" || !ROLES.has(data.currentRole)) return null;
-  if (typeof data.timelineMonths !== "number" || data.timelineMonths <= 0) return null;
-  if (typeof data.weeklyHours !== "number" || data.weeklyHours <= 0) return null;
-  if (data.depthPreference !== "core" && data.depthPreference !== "depth") return null;
+  const migrated = migratePayload("profile", data);
+  if (!migrated.ok || !migrated.value) return null;
+  const record: Record<string, unknown> = migrated.value;
+  data = record;
+  if (!isBoundedString(record.goal, 128) || record.goal === "") return null;
+  if (typeof record.experienceBand !== "string" || !EXPERIENCE_BANDS.has(record.experienceBand)) return null;
+  if (typeof record.currentRole !== "string" || !ROLES.has(record.currentRole)) return null;
+  if (!isFiniteInRange(record.timelineMonths, 0.1, 36)) return null;
+  if (!isFiniteInRange(record.weeklyHours, 1, 20)) return null;
+  const stack = boundedStringArray(record.stack ?? [], 32, 64);
+  if (!stack) return null;
+  if (record.depthPreference !== "core" && record.depthPreference !== "depth") return null;
   const ratings: Record<string, SkillRating> = {};
-  if (isRecord(data.ratings)) {
-    for (const [key, value] of Object.entries(data.ratings)) {
-      if (typeof value === "string" && RATINGS.has(value)) ratings[key] = value as SkillRating;
+  if (isRecord(record.ratings)) {
+    for (const [key, value] of Object.entries(record.ratings).slice(0, 64)) {
+      if (key.length <= 64 && typeof value === "string" && RATINGS.has(value)) ratings[key] = value as SkillRating;
     }
   }
   return {
     version: 1,
-    experienceBand: data.experienceBand as ExperienceBand,
-    currentRole: data.currentRole as CurrentRole,
-    stack: asStringArray(data.stack),
+    experienceBand: record.experienceBand as ExperienceBand,
+    currentRole: record.currentRole as CurrentRole,
+    stack,
     ratings,
-    goal: data.goal,
-    timelineMonths: data.timelineMonths,
-    weeklyHours: data.weeklyHours,
-    ...(asDayArray(data.studyDays).length ? { studyDays: asDayArray(data.studyDays) } : {}),
+    goal: record.goal,
+    timelineMonths: record.timelineMonths,
+    weeklyHours: record.weeklyHours,
+    ...(asDayArray(record.studyDays).length ? { studyDays: asDayArray(record.studyDays) } : {}),
     learningStyle:
-      typeof data.learningStyle === "string" && STYLES.has(data.learningStyle)
-        ? (data.learningStyle as LearningStyle)
+      typeof record.learningStyle === "string" && STYLES.has(record.learningStyle)
+        ? (record.learningStyle as LearningStyle)
         : "mixed",
     freeOnly: true,
-    depthPreference: data.depthPreference,
-    ...(typeof data.templateId === "string" ? { templateId: data.templateId } : {}),
-    ...(parseInterviewProfile(data.interview)
-      ? { interview: parseInterviewProfile(data.interview) as InterviewProfile }
+    depthPreference: record.depthPreference,
+    ...(typeof record.templateId === "string" ? { templateId: record.templateId } : {}),
+    ...(parseInterviewProfile(record.interview)
+      ? { interview: parseInterviewProfile(record.interview) as InterviewProfile }
       : {}),
-    createdAt: typeof data.createdAt === "string" ? data.createdAt : "",
-    updatedAt: typeof data.updatedAt === "string" ? data.updatedAt : "",
+    createdAt: isTimestamp(record.createdAt) ? record.createdAt : "",
+    updatedAt: isTimestamp(record.updatedAt) ? record.updatedAt : "",
   };
 };
 
-/** Light structural validation of a saved generated path (full shape is engine-owned). */
+/**
+ * Deep validation of a saved generated path (Batch 4b): every week,
+ * item, id list, date and total is checked, and the embedded profile
+ * snapshot must itself parse. Corrupt paths return null so the UI
+ * replans from the saved profile instead of crashing on bad data.
+ */
 export const parseGeneratedPath = (raw: string | null): GeneratedPath | null => {
   if (!raw) return null;
   let data: unknown;
@@ -437,14 +455,13 @@ export const parseGeneratedPath = (raw: string | null): GeneratedPath | null => 
   } catch {
     return null;
   }
-  if (!isRecord(data)) return null;
-  if (typeof data.goalId !== "string" || typeof data.graphVersion !== "string") return null;
-  if (!Array.isArray(data.weeks) || !Array.isArray(data.skillIds) || !Array.isArray(data.projectIds)) {
-    return null;
-  }
-  if (typeof data.totalWeeks !== "number" || typeof data.totalHours !== "number") return null;
-  if (!isRecord(data.profileSnapshot)) return null;
-  return data as unknown as GeneratedPath;
+  const migrated = migratePayload("path", data);
+  if (!migrated.ok || !migrated.value) return null;
+  const path = validateGeneratedPath(migrated.value);
+  if (!path) return null;
+  const snapshot = parseLearnerProfile(JSON.stringify(path.profileSnapshot));
+  if (!snapshot) return null;
+  return { ...path, profileSnapshot: snapshot };
 };
 
 // --- Project completion + validation (local-first; Phase 2c core sync) ---
@@ -509,13 +526,13 @@ export const parseProjectCompletions = (raw: string | null): ProjectCompletions 
   }
   if (!isRecord(data)) return {};
   const completions: ProjectCompletions = {};
-  for (const [projectId, value] of Object.entries(data)) {
-    if (!isRecord(value)) continue;
+  for (const [projectId, value] of Object.entries(data).slice(0, 1000)) {
+    if (!isRecord(value) || projectId.length > 128) continue;
     completions[projectId] = {
       projectId,
-      checkedItems: asStringArray(value.checkedItems),
-      evidenceUrl: typeof value.evidenceUrl === "string" ? value.evidenceUrl : "",
-      notes: typeof value.notes === "string" ? value.notes : "",
+      checkedItems: (boundedStringArray(value.checkedItems ?? [], 100, 500) ?? []),
+      evidenceUrl: isBoundedString(value.evidenceUrl, 2048) ? value.evidenceUrl : "",
+      notes: isBoundedString(value.notes, 10000) ? value.notes : "",
       selfValidated: value.selfValidated === true,
       completedAt: typeof value.completedAt === "string" ? value.completedAt : "",
     };
@@ -551,9 +568,9 @@ export const parseSkillCompletions = (raw: string | null): SkillCompletions => {
   }
   if (!isRecord(data)) return {};
   const completions: SkillCompletions = {};
-  for (const [skillId, value] of Object.entries(data)) {
-    if (!isRecord(value)) continue;
-    if (typeof value.completedAt !== "string" || value.completedAt === "") continue;
+  for (const [skillId, value] of Object.entries(data).slice(0, 1000)) {
+    if (!isRecord(value) || skillId.length > 128) continue;
+    if (!isTimestamp(value.completedAt)) continue;
     if (value.state !== undefined && value.state !== "done" && value.state !== "known") continue;
     completions[skillId] = {
       skillId,
@@ -836,8 +853,9 @@ export const parseInterviewPractice = (raw: string | null): InterviewPractice =>
   }
   if (!isRecord(data)) return {};
   const practice: InterviewPractice = {};
-  for (const [skillId, value] of Object.entries(data)) {
-    const items = asStringArray(value);
+  for (const [skillId, value] of Object.entries(data).slice(0, 1000)) {
+    if (skillId.length > 128) continue;
+    const items = asStringArray(value).filter((item) => item.length <= 500).slice(0, 100);
     if (items.length > 0) practice[skillId] = [...new Set(items)];
   }
   return practice;

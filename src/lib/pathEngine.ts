@@ -78,25 +78,13 @@ const WEEKS_PER_MONTH = 4.33;
 const BASIC_RATING_MULTIPLIER = 0.6;
 
 /**
- * Core AI skills are never skipped from a broad area rating alone.
- * "Databases: comfortable" does not prove vector-search knowledge, and
- * "APIs: strong" does not prove FastAPI/Pydantic fluency. A strong area
- * rating fast-tracks these skills instead; learners can still mark an
- * individual skill known from the Roadmap.
+ * Which skills are rating-protected / experienced-basics / interview-mapped
+ * is graph data (Skill.ratingProtected / experiencedBasic / interviewRounds
+ * in src/data/skillGraph.ts), not engine code — a new role pack declares
+ * its own sets in data. Core skills are never skipped from a broad area
+ * rating alone: "Databases: comfortable" does not prove vector-search
+ * knowledge. A strong rating fast-tracks them instead.
  */
-const RATING_PROTECTED_SKILLS = new Set([
-  "embeddings",
-  "vector-databases",
-  "docker-deployment",
-  "fastapi-services",
-]);
-
-/** Universal tooling basics experienced professionals can safely skip. */
-const EXPERIENCED_BASIC_SKILLS = new Set([
-  "dev-environment",
-  "git-github",
-  "json-data-formats",
-]);
 
 const isExperiencedProfessional = (profile: LearnerProfile): boolean =>
   profile.experienceBand === "5+" ||
@@ -174,14 +162,21 @@ const addDays = (date: string, days: number): string => {
 
 const round1 = (value: number): number => Math.round(value * 10) / 10;
 
-/** Which stack track a profile is on; drives variant selection. */
-export const stackTrack = (profile: LearnerProfile): string => {
+/** Which stack track a profile is on; drives variant selection.
+ *  Tracks/signals/roles are graph data (SkillGraph.stackTracks); the
+ *  last track is the default. Without graph data, falls back to the
+ *  original python/typescript behaviour. */
+export const stackTrack = (profile: LearnerProfile, graph?: SkillGraph): string => {
   const stack = profile.stack.map((item) => item.toLowerCase());
-  const typescriptSignals = ["typescript", "javascript", "react", "nextjs", "next.js", "node", "vue", "angular"];
-  if (profile.currentRole === "frontend" || stack.some((item) => typescriptSignals.includes(item))) {
-    return "typescript";
+  const tracks = graph?.stackTracks ?? [
+    { id: "typescript", signals: ["typescript", "javascript", "react", "nextjs", "next.js", "node", "vue", "angular"], roles: ["frontend"] },
+    { id: "python", signals: ["python"] },
+  ];
+  for (const track of tracks) {
+    if (track.roles?.includes(profile.currentRole)) return track.id;
+    if (stack.some((item) => track.signals.includes(item))) return track.id;
   }
-  return "python";
+  return tracks[tracks.length - 1]?.id ?? "python";
 };
 
 const resolveGoal = (graph: SkillGraph, goalId: string): GoalDefinition => {
@@ -290,34 +285,18 @@ const revisionMultiplier = (profile: LearnerProfile, template: GoalTemplate): nu
  *   design + DSA 1.2x; GenAI RAG/agents 1.2x.
  * Multipliers compose, capped at 2.2x, floored at 0.4x.
  */
-export const SKILL_ROUNDS: Record<string, InterviewRound[]> = {
-  "dsa-interview": ["dsa"],
-  "ml-llm-interview": ["ml-llm-theory"],
-  "transformers-intuition": ["ml-llm-theory"],
-  "llm-apis": ["ml-llm-theory", "project-deep-dive"],
-  "prompt-design": ["ml-llm-theory", "project-deep-dive"],
-  "structured-outputs": ["ml-llm-theory", "project-deep-dive"],
-  "context-engineering": ["ml-llm-theory", "system-design"],
-  embeddings: ["ml-llm-theory", "system-design"],
-  "retrieval-quality": ["ml-llm-theory", "system-design", "project-deep-dive"],
-  "rag-evaluation": ["ml-llm-theory", "project-deep-dive"],
-  "advanced-rag": ["ml-llm-theory", "system-design", "project-deep-dive"],
-  "tool-use-agents": ["system-design", "project-deep-dive"],
-  "agent-frameworks": ["system-design", "project-deep-dive"],
-  "evals-fundamentals": ["ml-llm-theory", "project-deep-dive"],
-  "guardrails-safety": ["ml-llm-theory", "system-design"],
-  "cost-latency": ["system-design"],
-  "ai-system-design": ["system-design"],
-  "system-design-interview": ["system-design"],
-  "portfolio-projects": ["project-deep-dive", "behavioural"],
-  "resume-linkedin": ["behavioural"],
-  "job-search-india": ["behavioural"],
-};
 
-export const interviewWeight = (profile: LearnerProfile, skillId: string): number => {
+export const interviewWeight = (
+  profile: LearnerProfile,
+  skill: Skill | string,
+  graph?: SkillGraph,
+): number => {
   const interview = profile.interview;
-  if (!interview || profile.goal !== "ai-interview-prep") return 1;
-  const rounds = SKILL_ROUNDS[skillId] ?? [];
+  if (!interview) return 1;
+  const rounds =
+    typeof skill === "string"
+      ? (graph?.skills.find((item) => item.id === skill)?.interviewRounds ?? [])
+      : (skill.interviewRounds ?? []);
   if (rounds.length === 0) return 1;
   let weight = 1;
   if (!rounds.some((round) => interview.rounds.includes(round))) weight *= 0.6;
@@ -381,7 +360,7 @@ const selectSkills = (
   template: GoalTemplate,
   completed: Set<string>,
 ): Selection => {
-  const track = stackTrack(profile);
+  const track = stackTrack(profile, graph);
   const byId = new Map(graph.skills.map((skill) => [skill.id, skill]));
   const onTrack = (skill: Skill): boolean =>
     !skill.stackTags || skill.stackTags.length === 0 || skill.stackTags.includes(track);
@@ -423,7 +402,7 @@ const selectSkills = (
       return;
     }
     if (
-      EXPERIENCED_BASIC_SKILLS.has(skill.id) &&
+      skill.experiencedBasic &&
       isExperiencedProfessional(profile)
     ) {
       skippedIds.add(skill.id);
@@ -436,7 +415,7 @@ const selectSkills = (
     const rating = ratingOf(skill);
     if (
       (rating === "comfortable" || rating === "strong") &&
-      !RATING_PROTECTED_SKILLS.has(skill.id)
+      !skill.ratingProtected
     ) {
       skippedIds.add(skill.id);
       skipped.push({
@@ -488,17 +467,17 @@ const selectSkills = (
     const multiplier =
       (rating === "basic" ||
       ((rating === "comfortable" || rating === "strong") &&
-        RATING_PROTECTED_SKILLS.has(skill.id))
+        skill.ratingProtected)
         ? BASIC_RATING_MULTIPLIER
         : 1) *
       revision *
-      interviewWeight(profile, skill.id);
+      interviewWeight(profile, skill);
     hoursBySkill.set(skill.id, round1(skill.estimatedHours * multiplier));
   }
   // Interview weighting redistributes the sprint, it does not inflate it:
   // weak/company-critical rounds get a bigger share, strong rounds less,
   // total stays at the unweighted revision total so timelines stay honest.
-  if (profile.interview && profile.goal === "ai-interview-prep") {
+  if (profile.interview) {
     let baseTotal = 0;
     let weightedTotal = 0;
     for (const skill of selected.values()) {
@@ -533,7 +512,7 @@ const orderSkills = (
     (phaseIndex.get(a.phase) ?? 99) - (phaseIndex.get(b.phase) ?? 99) ||
     // Interview prep: heavier-weighted (weak/company-critical) skills
     // surface earlier within their phase; prerequisites still rule.
-    (profile ? interviewWeight(profile, b.id) - interviewWeight(profile, a.id) : 0) ||
+    (profile ? interviewWeight(profile, b) - interviewWeight(profile, a) : 0) ||
     a.difficulty - b.difficulty ||
     a.id.localeCompare(b.id);
   while (remaining.size > 0) {
@@ -686,15 +665,17 @@ export const generatePath = (
   const untrimmedHours = totalOf(ordered, projects);
   const requiredWeeklyHours = round1(untrimmedHours / Math.max(1, profile.timelineMonths * WEEKS_PER_MONTH));
 
-  // CHECK: honest timelines. Trim optionals first, then defer career-phase
-  // skills, then non-core projects. Foundations are never trimmed.
+  // CHECK: honest timelines. Trim optionals first, then defer
+  // deferrable-phase skills (graph data, e.g. Career), then non-core
+  // projects. Foundations are never trimmed.
+  const deferrablePhases = new Set(graph.phases.filter((phase) => phase.deferrable).map((phase) => phase.id));
   if (untrimmedHours > capacityHours && strategy === "trim") {
     const dependedOn = new Set(ordered.flatMap((skill) => skill.prerequisites));
     const templateSkills = new Set(template.includeSkillIds ?? []);
     const trimCandidates = [
       ...ordered.filter((skill) => skill.optional && !templateSkills.has(skill.id)),
       ...ordered.filter(
-        (skill) => !skill.optional && skill.phase === "career" && !templateSkills.has(skill.id),
+        (skill) => !skill.optional && deferrablePhases.has(skill.phase) && !templateSkills.has(skill.id),
       ),
     ].sort((a, b) => b.estimatedHours - a.estimatedHours);
     for (const candidate of trimCandidates) {
@@ -754,7 +735,7 @@ export const generatePath = (
         : "Revision pace: hours assume you are revising topics you have used before, not learning them from scratch. Skip anything you already know.",
     );
   }
-  if (profile.interview && profile.goal === "ai-interview-prep") {
+  if (profile.interview) {
     const { targetRole, companyType, weeksUntilInterview, weakestRounds } = profile.interview;
     messages.push(
       `Personalised for ${targetRole.replace(/-/g, " ")} interviews at a ${companyType.replace(/-/g, " ")} in ~${weeksUntilInterview} weeks` +
