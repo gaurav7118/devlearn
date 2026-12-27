@@ -46,7 +46,7 @@ if (typeof window !== "undefined") {
   // immediately so they flush. Once Sentry is ready its own global
   // handlers own these events, so we step aside to avoid duplicates.
   const queueEarly = (error: unknown) => {
-    if (isErrorCaptureReady()) return;
+    if (!error || isErrorCaptureReady()) return;
     reportError(error);
     initSentry();
   };
