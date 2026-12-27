@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { Session } from "@supabase/supabase-js";
 import PageIntro from "../components/PageIntro";
+import { weeklyTargetLabel } from "../lib/weeklyTarget";
 import { Check, Cloud, Download, LogOut, Moon, Sun, Target, Upload } from "lucide-react";
 
 interface SettingsPageProps {
@@ -41,9 +42,9 @@ export default function SettingsPage(props: SettingsPageProps) {
           <div className="setting-row"><span>Experience</span><b>{{student:"Student","0-2":"0–2 years","2-5":"2–5 years","5+":"5+ years"}[profile.experienceBand]}</b></div>
           <div className="setting-row"><span>Current role</span><b>{profile.currentRole}</b></div>
           <div className="setting-row"><span>Stack</span><b>{profile.stack.length ? profile.stack.join(" · ") : "Starting fresh"}</b></div>
-          <div className="setting-row"><span>Weekly time</span><b>{profile.weeklyHours} hours</b></div>
+          <div className="setting-row"><span>Weekly time</span><b>{weeklyTargetLabel(profile.weeklyHours)}</b></div>
           <div className="setting-row"><span>Timeline</span><b>{profile.timelineMonths} months</b></div>
-        </> : <p>No learning profile yet. Answer the 6 roadmap questions and your profile will appear here — nothing is preset for you.</p>}
+        </> : <p>No learning profile yet — weekly time: Not set yet. Answer the 6 roadmap questions and your profile will appear here; nothing is preset for you.</p>}
       </section>
       <section className="panel settings-card">
         <div className="settings-symbol"><Cloud size={20}/></div><h3>Cloud sync</h3>

@@ -788,3 +788,67 @@ body,.app-shell { background: var(--dl-bg); color:var(--dl-text); }
 .guest-legal{display:flex;align-items:center;gap:8px;margin-top:14px;color:#7c89a4}
 .app-shell[data-theme="light"] .legal-page p{color:#5b6b82}
 .app-shell[data-theme="light"] .legal-page section{border-top-color:#dce4ee}
+
+/* Phase 2d: live phases list */
+.mypath-phases li.current{border-color:var(--dl-accent);box-shadow:0 0 0 1px var(--dl-accent-soft)}
+.mypath-phases li.complete{opacity:.82}
+.mypath-phases .mypath-phase-num{flex:0 0 auto}
+.mypath-phases li.complete .mypath-phase-num{background:#1d3b32;color:#7fe0b2}
+.mypath-phase-main{flex:1;min-width:0;display:grid;gap:5px;width:auto;height:auto;background:none;color:inherit}
+.mypath-phase-main b{font-size:13px;overflow-wrap:anywhere}
+.mypath-phase-main em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dl-accent)}
+.mypath-phase-track{display:block;width:100%;height:5px;border-radius:99px;background:var(--dl-border);overflow:hidden}
+.mypath-phase-track>span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--dl-accent),#8fd8ff);transition:width .25s}
+.mypath-phases .mypath-phase-count{width:auto;height:auto;background:none;color:var(--dl-muted);font-size:11px;font-weight:600;white-space:nowrap}
+@media(max-width:560px){.mypath-phases li{align-items:flex-start}.mypath-phases .mypath-phase-count{white-space:normal;text-align:right}}
+
+/* Phase 2d: collapsible desktop sidebar (icon rail). Mobile drawer/bottom nav unchanged. */
+.sidebar{transition:width .2s ease}
+.sidebar-toggle{margin-left:auto;display:grid;place-items:center;width:28px;height:28px;flex:0 0 auto;border:1px solid var(--dl-border,#29334a);border-radius:8px;background:transparent;color:var(--dl-muted,#929db5);cursor:pointer}
+.sidebar-toggle:hover{color:var(--dl-text,#e8eaff)}
+.sidebar-toggle:focus-visible,.nav-item:focus-visible{outline:2px solid var(--dl-accent,#a995ff);outline-offset:2px}
+@media(min-width:761px){
+  .sidebar.collapsed{width:72px;padding-left:10px;padding-right:10px}
+  .sidebar.collapsed .brand{flex-direction:column;gap:10px;padding:0 0 22px}
+  .sidebar.collapsed .brand-text,.sidebar.collapsed .profile-text,.sidebar.collapsed .nav-label{display:none}
+  .sidebar.collapsed .sidebar-toggle{margin-left:0}
+  .sidebar.collapsed .profile{justify-content:center;padding:8px 0;background:transparent;border:0;margin-bottom:18px}
+  .sidebar.collapsed .nav-item{justify-content:center;padding:12px 0}
+  .sidebar.collapsed .nav-item span{display:none}
+  .sidebar.collapsed .sidebar-more>summary{font-size:0;text-align:center;padding:8px 0}
+  .sidebar.collapsed .sidebar-more>summary::after{content:"•••";float:none;font-size:14px}
+  .sidebar.collapsed .goal-card{padding:10px 4px;text-align:center;margin:0 0 12px}
+  .sidebar.collapsed .goal-card b,.sidebar.collapsed .goal-card span{display:none}
+  .sidebar.collapsed .goal-card strong{font-size:12px;margin:4px 0 0;overflow-wrap:anywhere}
+  .sidebar.collapsed .goal-icon{margin-bottom:2px}
+}
+@media(prefers-reduced-motion:reduce){.sidebar{transition:none}}
+
+/* Phase 2d: mobile polish (overflow, tap targets, safe areas) */
+.page-loading{padding:28px 4px;color:var(--dl-muted,#8c97b0);font-size:13px}
+@media(max-width:760px){
+  .content{padding-left:max(15px,env(safe-area-inset-left));padding-right:max(15px,env(safe-area-inset-right))}
+  .footer{flex-wrap:wrap;gap:8px 14px;padding-left:max(15px,env(safe-area-inset-left));padding-right:max(15px,env(safe-area-inset-right))}
+  .footer span:last-child{display:flex}
+  .footer-link{padding:8px 2px;min-height:36px}
+  .theme-toggle span{display:none}
+  .top-actions{gap:7px}
+  .icon-btn{width:38px;height:38px}
+  .quote-refresh{flex-basis:40px;height:40px}
+  .today-check{width:40px;height:40px}
+  .text-btn,.mypath-link,.today-know,.today-more-options{min-height:36px;padding-top:6px;padding-bottom:6px}
+  .guest-legal .text-btn{min-height:40px}
+  .mypath-headline{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mypath-week header{flex-wrap:wrap}
+  .mypath-resources a,.today-focus a,.legal-page p,.mypath-skill-head b{overflow-wrap:anywhere}
+  .mypath-actions .mypath-secondary{flex:1;justify-content:center}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom));left:12px;right:12px;justify-content:center}
+  .stat-card strong{overflow-wrap:anywhere}
+  /* 16px form text stops iOS Safari auto-zoom on focus */
+  input,select,textarea{font-size:16px}
+  .goal-setting select,.review-field textarea{min-height:44px}
+}
+@media(max-width:420px){
+  .crumb-context{display:none}
+  .sync-pill{max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+}
