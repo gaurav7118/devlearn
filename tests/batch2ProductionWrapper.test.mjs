@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { decideLocalOwner } = require("../node_modules/.cache/devlearn-tests/lib/localOwner.js");
-const { claimOnceEvent, isWeek2Return } = require("../node_modules/.cache/devlearn-tests/lib/analytics.js");
+const { hasFiredOnceEvent, markOnceEventFired, isWeek2Return } = require("../node_modules/.cache/devlearn-tests/lib/analytics.js");
 const { scrubUrl, scrubSentryEvent } = require("../node_modules/.cache/devlearn-tests/lib/sentryScrub.js");
 const { emptyProgressSnapshot, hasMeaningfulProgress } = require("../node_modules/.cache/devlearn-tests/lib/progressStorage.js");
 
@@ -30,21 +30,23 @@ test("meaningful legacy progress detection ignores the empty seed snapshot", () 
   assert.equal(hasMeaningfulProgress(withTask), true);
 });
 
-test("funnel once-guard fires once per device and survives storage failure", () => {
+test("funnel once-flag: unclaimed until marked, survives storage failure", () => {
   const store = new Map();
   const storage = {
     getItem: (key) => store.get(key) ?? null,
     setItem: (key, value) => store.set(key, value),
   };
-  assert.equal(claimOnceEvent("path_saved", storage), true);
-  assert.equal(claimOnceEvent("path_saved", storage), false);
-  assert.equal(claimOnceEvent("onboarding_started", storage), true);
+  assert.equal(hasFiredOnceEvent("path_saved", storage), false);
+  markOnceEventFired("path_saved", storage);
+  assert.equal(hasFiredOnceEvent("path_saved", storage), true);
+  assert.equal(hasFiredOnceEvent("onboarding_started", storage), false);
   const broken = {
     getItem: () => { throw new Error("blocked"); },
     setItem: () => { throw new Error("blocked"); },
   };
-  assert.equal(claimOnceEvent("path_saved", broken), true);
-  assert.equal(claimOnceEvent("path_saved", null), true);
+  assert.equal(hasFiredOnceEvent("path_saved", broken), false);
+  markOnceEventFired("path_saved", broken);
+  assert.equal(hasFiredOnceEvent("path_saved", null), false);
 });
 
 test("week-2 return derives from profile age only", () => {

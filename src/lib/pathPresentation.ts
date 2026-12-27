@@ -268,7 +268,11 @@ const KEPT_DESPITE_RATING: Record<string, string> = {
 export const personalisationSummary = (
   path: GeneratedPath,
   graph: SkillGraph,
+  audience: "you" | "sample" = "you",
 ): string[] => {
+  // The sample route describes an example learner, not the visitor,
+  // so its lines must not leak second-person "your ratings" copy.
+  const sample = audience === "sample";
   const skillById = new Map(graph.skills.map((skill) => [skill.id, skill]));
   const titleOf = (id: string): string => skillById.get(id)?.title ?? id;
   const lines: string[] = [];
@@ -288,7 +292,7 @@ export const personalisationSummary = (
     const parts = [...ratingSkips.entries()].map(
       ([area, titles]) => `${area} (${titles.join(", ")})`,
     );
-    lines.push(`Skipped from your ratings: ${parts.join("; ")}.`);
+    lines.push(`Skipped from ${sample ? "their" : "your"} ratings: ${parts.join("; ")}.`);
   }
   if (toolingSkips.length > 0) {
     lines.push(
@@ -303,7 +307,9 @@ export const personalisationSummary = (
     const rating = ratingKey ? ratings[ratingKey] : undefined;
     if (why && (rating === "comfortable" || rating === "strong")) {
       lines.push(
-        `Kept ${titleOf(skillId)}, fast-tracked — ${why}. Mark it known in the roadmap if you already use it.`,
+        sample
+          ? `Kept ${titleOf(skillId)}, fast-tracked — ${why}. They can mark it known in the roadmap if they already use it.`
+          : `Kept ${titleOf(skillId)}, fast-tracked — ${why}. Mark it known in the roadmap if you already use it.`,
       );
       break;
     }
@@ -313,7 +319,9 @@ export const personalisationSummary = (
   const firstSkill = firstSkillId ? skillById.get(firstSkillId) : undefined;
   if (firstSkill && !firstSkill.ratingKey) {
     lines.push(
-      `Starts with ${firstSkill.title} because it wasn't rated in onboarding — core for this route, and one tap to skip with "I know this" if it's already familiar.`,
+      sample
+        ? `Starts with ${firstSkill.title} because it wasn't rated in onboarding — core for this route, and they can skip it in one tap with "I know this" if it is already familiar.`
+        : `Starts with ${firstSkill.title} because it wasn't rated in onboarding — core for this route, and one tap to skip with "I know this" if it's already familiar.`,
     );
   }
 

@@ -11,6 +11,7 @@ DevLearner is a personal roadmap engine for developers. Instead of handing every
 ## What it does
 
 - **6-question onboarding** — goal, experience, current role/stack, skill ratings, timeline + weekly hours + study days, and an explicit job-ready-core vs deep-understanding choice. Questions adapt: students aren't asked about "your stack today", and a React-only developer isn't asked to rate Python/APIs/databases/cloud. Plan first, sign-in only to save/sync.
+- **Sample route + guided first session** — see an example route before answering anything, then a short guided first session once your own route is ready.
 - **Deterministic path engine** — generates your route from a curated skill graph (72 skills, 7 proof projects) with prerequisites, hour estimates, and goal templates. No LLM in path generation: rules operate on skills, so the same answers always produce the same route, and skips/deferrals are explained. If your timeline doesn't fit, it says so honestly and shows the weekly hours that would.
 - **Free resources only** — every skill offers pick-one options (video / docs / notes), never a checklist of everything. Resources are level-tagged (basics / core / deep) and ordered for you: freshers see basics first, experienced developers see core/deep first with basics as a refresher. Playback-speed tips included (e.g. "Watch at 1.5–2x" for a basics refresher, "1x, code along" for freshers). Each video shows its published year and last-checked date; a freshness checker flags dead links and stale resources on fast-moving topics.
 - **Today dashboard** — one focused next step sized to your weekly hours, with the recommended resource and expandable alternatives. Thought for Today on top, weekly streak (forgiving — a quiet week doesn't break it early), no daily-streak guilt.
@@ -19,7 +20,8 @@ DevLearner is a personal roadmap engine for developers. Instead of handing every
 - **Dynamic timeline + forgiving re-plan** — completing or skipping skills pulls your remaining time and finish date forward live, with an ahead/behind pace indicator. Fall behind and the remaining route re-dates itself around completed work — no overdue guilt.
 - **Project briefs + validation** — each proof project has what to build, example ideas, a must-have checklist, stretch goals, and a definition of done. Completing one means ticking the checklist, adding evidence (GitHub/demo link), and self-validating.
 - **Prerequisite awareness** — skills that build on unfinished prerequisites say so upfront ("Builds on Prompt design fundamentals"), with "Do that first" / "I know that too" options. A heads-up, never a hard block.
-- **Local-first** — full use without an account; your plan and progress live on your device, with JSON backup export/import (including roadmap profile and progress). Optional sign-in (Google, GitHub, or email magic link via Supabase) syncs progress via Supabase, and Phase 2c core sync mirrors your learner profile, generated path, and skill/project/interview progress across devices — local plans are claimed on first sign-in, and progress from two devices merges instead of overwriting. Core sync activates once the SQL migration in `supabase/migrations/` has been run in the Supabase SQL editor; until then the app stays local-only for roadmap state and shows "Sync paused".
+- **Calendar export + account control** — export your study sessions as a calendar `.ics` file, and delete your account yourself from Settings (export your backup first, then type DELETE to confirm).
+- **Local-first** — full use without an account; your plan and progress live on your device, with JSON backup export/import (including roadmap profile and progress). Optional sign-in (Google, GitHub, or email magic link via Supabase) syncs progress via Supabase, and Phase 2c core sync mirrors your learner profile, generated path, and skill/project/interview progress across devices — local plans are claimed on first sign-in, and progress from two devices merges instead of overwriting. Core sync is live in production: the migration in `supabase/migrations/` has been run, Row Level Security is owner-only, and Google, GitHub, and email magic-link sign-in are verified on devlearner.co.in.
 
 ## How it works
 
@@ -41,7 +43,7 @@ Learner profile ──► Path engine (deterministic rules)
 - **Backend:** Supabase (Google/GitHub/email auth + Postgres with Row Level Security) for optional sync. The browser uses only the publishable key; never commit a service-role key.
 - **Hosting:** production on GitHub Pages at [devlearner.co.in](https://devlearner.co.in) with clean URLs (Pages source must be **GitHub Actions**); AWS Amplify for staging and per-PR previews. Cloudflare account is set up for future CDN/DNS evaluation; DNS has not moved.
 - **Analytics & errors:** Plausible Analytics and Sentry error monitoring are live (see the Privacy Policy for exactly what is collected).
-- **Quality gates:** `main` is protected — PR + build check + CodeQL required. The deploy workflow runs tests, dependency audit, and the production build before publishing.
+- **Quality gates:** `main` is protected — PR + build check + CodeQL required. PRs into `develop` and `main` also run the Playwright + axe smoke suite (18 tests) via `.github/workflows/e2e.yml`. The deploy workflow runs tests, dependency audit, and the production build before publishing.
 
 ## Getting started
 
@@ -53,7 +55,6 @@ npm run dev             # local dev server
 npm test                # unit suite (engine, graph, storage, validation, freshness)
 npm run build           # production build + prerendered landing/legal/sample pages
 npm run test:e2e        # Playwright smoke + axe (needs: npm run test:e2e:install once)
-npm run build           # type-check + production build
 npm run preview         # preview the production build
 npm run check:freshness # check resource links/age (add -- --offline for metadata only)
 ```
@@ -75,7 +76,7 @@ scripts/
   check-resource-freshness.mjs   # dead-link / staleness checker for resources
   resource-freshness.config.mjs  # volatility policy shared by checker + tests
 tests/                      # node:test suites for engine, graph, storage, UI logic
-.github/workflows/          # CI + GitHub Pages deploy
+.github/workflows/          # CI + GitHub Pages deploy + E2E (Playwright/axe)
 ```
 
 Legacy curriculum data files remain under `src/data/` for preserved user progress, notes, and backups; the single Roadmap UI is driven by the skill graph. Fonts are self-hosted (Fontsource); Supabase and Sentry load lazily so the guest landing stays lean.
@@ -87,9 +88,9 @@ Legacy curriculum data files remain under `src/data/` for preserved user progres
 - **Phase 2b — Dashboard integration** (Today home, completion, skip, dynamic timeline) ✅
 - **Phase 2c — Persistence** (Supabase sync for profile/path/progress, cross-device) ✅
 - **Phase 2d — UI/UX hardening** (live phase progress, dynamic weekly target, collapsible sidebar, lazy-loaded pages, mobile polish) ✅
-- **Audit hardening (Dec 2026)** — sample plan + guided first session, consistent pacing maths, account-switch safety, funnel analytics, accessibility/performance pass, account deletion, prerendered SEO pages, deep payload validation, Playwright/axe smoke suite ✅ (Batch 4, in develop)
+- **Audit hardening (Dec 2026)** — sample plan + guided first session, consistent pacing maths, account-switch safety, funnel analytics, accessibility/performance pass, account deletion, prerendered SEO pages, deep payload validation, Playwright/axe smoke suite ✅ — Batches 1–4b released to production 27 Dec 2026, with the E2E workflow and Sentry release tagging following the same night (PR #57)
 - **Phase 3 — Retention & intelligence** (micro-checks/placement, recap quizzes, AI mentor, reminders)
-- **Phase 4 — Launch** (beta cohort, public announcement; SEO basics, Plausible analytics and Sentry error tracking already live)
+- **Phase 4 — Launch** (private cohort planned 7–17 Jan 2027, then public announcement; SEO basics, Plausible analytics and Sentry error tracking already live)
 - **Phase 5 — Expansion** (more role packs, Android/iOS via Capacitor)
 
 ## Contributing & feedback
