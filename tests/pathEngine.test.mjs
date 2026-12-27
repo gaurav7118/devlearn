@@ -360,3 +360,35 @@ test("fresher still starts with foundations basics", () => {
     assert.ok(path.skillIds.includes(basic), basic);
   }
 });
+
+test("audit regression: 166.8h at 5h/week is 34 weeks everywhere, Week 1 on a study day", () => {
+  const auditProfile = profile({
+    experienceBand: "5+",
+    stack: ["python", "sql", "docker"],
+    ratings: { python: "comfortable", apis: "strong", databases: "comfortable", cloud: "basic", "ml-basics": "basic" },
+    weeklyHours: 5,
+    studyDays: [1, 3, 6],
+    createdAt: "2026-12-27T00:00:00.000Z",
+    updatedAt: "2026-12-27T00:00:00.000Z",
+  });
+  // 27 Dec 2026 is a Sunday; study days are Mon/Wed/Sat.
+  const path = generatePath(auditProfile, SKILL_GRAPH, { startDate: "2026-12-27" });
+  assert.equal(path.totalHours, 166.8);
+  assert.equal(path.startDate, "2026-12-28"); // Monday, next study day
+  assert.equal(path.totalWeeks, 34); // ceil(166.8 / 5), not packed-capacity 31
+  assert.equal(path.weeks.length, 34);
+  assert.ok(path.weeks.every((week) => week.hours <= 5));
+  assert.equal(path.estimatedEndDate, "2027-08-18");
+  const honest = path.messages.find((message) => message.startsWith("Honest check"));
+  assert.ok(honest.includes("34 weeks"), honest);
+  assert.ok(honest.includes("2027-08-18"), honest);
+  // No week silently overloads: the 14h project slices across weeks.
+  const projectSlices = path.weeks.flatMap((week) =>
+    week.items.filter((item) => item.id === "proj-rag-docs"),
+  );
+  assert.ok(projectSlices.length > 1);
+  assert.equal(
+    Math.round(projectSlices.reduce((sum, item) => sum + item.hours, 0) * 10) / 10,
+    14,
+  );
+});

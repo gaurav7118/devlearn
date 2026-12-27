@@ -104,13 +104,68 @@ const isExperiencedProfessional = (profile: LearnerProfile): boolean =>
     ["backend", "fullstack", "devops", "data"].includes(profile.currentRole));
 
 /**
- * Whole items are packed into a week up to a small tolerance over the
- * stated pace. This avoids both sliced part-rows and absurd weeks
- * (for example 14h of starting items at an 8h/week pace), while a
- * single item larger than the cap still gets a week to itself.
+ * Strict cap at the chosen weekly hours — no overflow tolerance
+ * (Gaurav's Batch 1 decision). Calendar weeks and the Today focus
+ * list never plan more than the stated pace; a skill/project longer
+ * than a week splits across weeks with Part 1/2 labels.
  */
 export const weekCapacityHours = (weeklyHours: number): number =>
-  round1(weeklyHours + Math.min(2, weeklyHours * 0.25));
+  round1(Math.max(1, weeklyHours));
+
+/** Calendar weeks needed for `totalHours` at the stated pace. */
+export const calendarWeeksForHours = (totalHours: number, weeklyHours: number): number =>
+  totalHours <= 0 ? 0 : Math.ceil(totalHours / Math.max(1, weeklyHours));
+
+export const validStudyDays = (studyDays?: number[]): number[] =>
+  [...new Set((studyDays ?? []).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
+
+/** First chosen study day on/after `date` (the date itself without study days). */
+export const alignToStudyDay = (date: string, studyDays?: number[]): string => {
+  const days = validStudyDays(studyDays);
+  if (days.length === 0 || !/^\d{4}-\d{2}-\d{2}/.test(date)) return date.slice(0, 10);
+  let cursor = date.slice(0, 10);
+  for (let i = 0; i < 7; i += 1) {
+    const [y, m, d] = cursor.split("-").map(Number);
+    if (days.includes(new Date(Date.UTC(y, m - 1, d)).getUTCDay())) return cursor;
+    cursor = addDays(cursor, 1);
+  }
+  return cursor;
+};
+
+/**
+ * Finish date for `totalHours` of work starting on/after `startDate`
+ * at the stated pace. With study days, hours spread evenly across
+ * those sessions and the finish is the last session day; without,
+ * it is the last day of the final calendar week. This is the single
+ * finish-date model used by the engine, reveal, Today and Roadmap.
+ */
+export const finishDateForHours = (
+  startDate: string,
+  totalHours: number,
+  weeklyHours: number,
+  studyDays?: number[],
+): string => {
+  const pace = Math.max(1, weeklyHours);
+  const start = alignToStudyDay(startDate, studyDays);
+  if (totalHours <= 0) return start;
+  const days = validStudyDays(studyDays);
+  if (days.length === 0) {
+    return addDays(start, calendarWeeksForHours(totalHours, pace) * 7 - 1);
+  }
+  const sessionsNeeded = Math.ceil(totalHours / (pace / days.length));
+  let remaining = sessionsNeeded;
+  let cursor = start;
+  // Bounded scan: at most one week of waiting per session plus a week.
+  for (let scanned = 0; scanned < sessionsNeeded * 7 + 7; scanned += 1) {
+    const [y, m, d] = cursor.split("-").map(Number);
+    if (days.includes(new Date(Date.UTC(y, m - 1, d)).getUTCDay())) {
+      remaining -= 1;
+      if (remaining === 0) return cursor;
+    }
+    cursor = addDays(cursor, 1);
+  }
+  return cursor;
+};
 
 const addDays = (date: string, days: number): string => {
   const [year, month, day] = date.split("-").map(Number);
@@ -541,9 +596,14 @@ const packWeeks = (
     for (const project of projects) items.push({ kind: "project", id: project.id, hours: round1(project.estimatedHours * projectHoursMultiplier) });
   }
 
+  // Calendar packing at exactly the stated pace: each week holds at
+  // most weeklyHours of planned work. A skill/project longer than the
+  // remaining room continues into the next week as a labelled slice
+  // (presentation regroups slices), instead of silently overloading
+  // one week — no 14h week at a 5h/week pace. Week count therefore
+  // equals ceil(totalHours / weeklyHours) and agrees with the honest
+  // timeline message and the dynamic remaining-time model.
   const weeks: PathWeek[] = [];
-  const capacity = weekCapacityHours(weeklyHours);
-  let current: PathWeek | null = null;
   const openWeek = (): PathWeek => {
     const week: PathWeek = {
       weekIndex: weeks.length,
@@ -556,19 +616,29 @@ const packWeeks = (
     weeks.push(week);
     return week;
   };
+  let current = openWeek();
   for (const item of items) {
-    // Whole-item packing: a skill/project is one actionable entry, never
-    // split into part rows. Start a new week when adding it would take
-    // the week beyond the small tolerance over the learner's pace.
-    if (!current || (current.items.length > 0 && current.hours + item.hours > capacity)) {
-      current = openWeek();
+    let remaining = item.hours;
+    while (remaining > 0) {
+      const room = round1(weeklyHours - current.hours);
+      if (room <= 0) {
+        current = openWeek();
+        continue;
+      }
+      const slice = round1(Math.min(remaining, room));
+      current.items.push({ kind: item.kind, id: item.id, hours: slice });
+      if (item.kind === "skill" && !current.skillIds.includes(item.id)) {
+        current.skillIds.push(item.id);
+      }
+      if (item.kind === "project" && !current.projectIds.includes(item.id)) {
+        current.projectIds.push(item.id);
+      }
+      current.hours = round1(current.hours + slice);
+      remaining = round1(remaining - slice);
+      if (remaining > 0) current = openWeek();
     }
-    current.items.push(item);
-    if (item.kind === "skill") current.skillIds.push(item.id);
-    else current.projectIds.push(item.id);
-    current.hours = round1(current.hours + item.hours);
   }
-  return weeks;
+  return weeks.filter((week) => week.items.length > 0);
 };
 
 export const generatePath = (
@@ -579,7 +649,12 @@ export const generatePath = (
   const goal = resolveGoal(graph, profile.goal);
   const template = resolveTemplate(goal, profile);
   const weeklyHours = Math.max(1, profile.weeklyHours);
-  const startDate = options.startDate ?? profile.createdAt.slice(0, 10);
+  // Week 1 starts on the next chosen study day, never before it
+  // (a Sunday start for Mon/Wed/Sat learners read as a bug).
+  const startDate = alignToStudyDay(
+    options.startDate ?? profile.createdAt.slice(0, 10),
+    profile.studyDays,
+  );
   const completedSkills = new Set(options.completedSkillIds ?? []);
   const completedProjects = new Set(options.completedProjectIds ?? []);
   const strategy = options.overflowStrategy ?? "trim";
@@ -660,7 +735,8 @@ export const generatePath = (
   const fitsTimeline = totalHours <= capacityHours;
   if (!fitsTimeline) {
     messages.push(
-      `Honest check: this path is ${totalHours}h. At ${weeklyHours}h/week it takes about ${Math.ceil(totalHours / weeklyHours)} weeks, ` +
+      `Honest check: this path is ${totalHours}h. At ${weeklyHours}h/week it takes ${calendarWeeksForHours(totalHours, weeklyHours)} weeks ` +
+        `(until ${finishDateForHours(startDate, totalHours, weeklyHours, profile.studyDays)}), ` +
         `longer than your ${profile.timelineMonths}-month timeline. To hit the date you would need about ${requiredWeeklyHours}h/week, ` +
         `or trim more${trimmed.length ? " (already trimmed/deferred items are listed)" : ""}.`,
     );
@@ -700,7 +776,7 @@ export const generatePath = (
     depthPreference: template.depth,
     profileSnapshot: profile,
     startDate,
-    estimatedEndDate: weeks.length ? addDays(startDate, weeks.length * 7 - 1) : startDate,
+    estimatedEndDate: finishDateForHours(startDate, totalHours, weeklyHours, profile.studyDays),
     totalWeeks: weeks.length,
     totalHours,
     weeklyHours,

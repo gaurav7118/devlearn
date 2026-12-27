@@ -1,5 +1,11 @@
 import type { LearnerProfile, Skill, SkillGraph, SkillResource } from "../types";
-import { weekCapacityHours, type GeneratedPath } from "./pathEngine";
+import {
+  alignToStudyDay,
+  calendarWeeksForHours,
+  finishDateForHours,
+  weekCapacityHours,
+  type GeneratedPath,
+} from "./pathEngine";
 import type { ProjectCompletions, SkillCompletions, SkillState } from "./learnerPathStorage";
 import { skillStateOf } from "./learnerPathStorage";
 import { presentedResources, roadmapWeeks, type PresentedResource } from "./pathPresentation";
@@ -183,7 +189,8 @@ export const pathProgress = (
     if (itemDone) hoursDone = round1(hoursDone + hours);
   }
 
-  const elapsedDays = Math.floor((parseDay(today) - parseDay(path.startDate)) / dayMs);
+  const alignedStart = alignToStudyDay(path.startDate, path.profileSnapshot?.studyDays);
+  const elapsedDays = Math.floor((parseDay(today) - parseDay(alignedStart)) / dayMs);
   const calendarWeek = Number.isNaN(elapsedDays) || elapsedDays < 0
     ? 1
     : Math.floor(elapsedDays / 7) + 1;
@@ -318,16 +325,15 @@ export const todayFocus = (
   let focusHours = 0;
   for (const skillId of path.skillIds) {
     if (items.length >= 3) break;
-    if (items.length > 0 && focusHours >= path.weeklyHours) break;
-    // Keep focus near one week: allow the same small tolerance as week
-    // packing, or fill an otherwise under-used week. A single first
-    // skill may exceed the pace and gets a pace hint in the UI.
+    // Never present more than one week's budget as "now" (strict
+    // cap, no tolerance): the next skill waits until the
+    // current focus is done. A single first skill larger than the
+    // pace is shown alone with a spans-weeks hint in the UI.
     const candidateHours =
       inPathHours.get(`skill:${skillId}`) ?? skillById.get(skillId)?.estimatedHours ?? 0;
     if (
       items.length > 0 &&
-      focusHours + candidateHours > weekCapacityHours(path.weeklyHours) &&
-      focusHours >= path.weeklyHours * 0.75
+      focusHours + candidateHours > weekCapacityHours(path.weeklyHours)
     ) break;
     if (isSkillDone(path, skillCompletions, skillId)) continue;
     const skill = skillById.get(skillId);
@@ -448,45 +454,54 @@ export const dynamicTimeline = (
 ): DynamicTimeline => {
   const weeklyHours = Math.max(1, path.weeklyHours);
   const remainingHours = round1(Math.max(0, progress.hoursTotal - progress.hoursDone));
-  const remainingWeeks = remainingHours === 0 ? 0 : Math.ceil(remainingHours / weeklyHours);
-  const days = validStudyDays(studyDays);
+  const remainingWeeks = calendarWeeksForHours(remainingHours, weeklyHours);
+  const days = validStudyDays(studyDays ?? path.profileSnapshot?.studyDays);
+  const alignedStart = alignToStudyDay(path.startDate, days);
 
-  let projectedFinishDate = today;
-  if (remainingHours > 0) {
-    if (days.length > 0) {
-      const hoursPerSession = weeklyHours / days.length;
-      const sessionsNeeded = Math.ceil(remainingHours / hoursPerSession);
-      projectedFinishDate = studySessionDate(today, sessionsNeeded - 1, days);
-    } else {
-      projectedFinishDate = addDays(today, remainingWeeks * 7 - 1);
-    }
-  }
+  // Planned finish is recomputed from the scheduled hours at the
+  // CURRENT pace, so changing weekly hours in Weekly review updates
+  // every surface instead of leaving a stale saved end date behind.
+  const plannedFinishDate = finishDateForHours(
+    alignedStart,
+    path.totalHours,
+    weeklyHours,
+    days,
+  );
+  // Projected finish: remaining work from today (or the planned
+  // start, when that is still ahead) at the same pace/model. At the
+  // start with nothing done, projected == planned exactly; marking
+  // work done can only move it earlier, undo restores it exactly,
+  // and idle weeks slide it later — forgiving, never guilt debt.
+  const anchor = parseDay(today) > parseDay(alignedStart) ? today : alignedStart;
+  const projectedFinishDate =
+    remainingHours === 0
+      ? today
+      : finishDateForHours(anchor, remainingHours, weeklyHours, days);
 
-  const elapsedDays = Math.max(
-    0,
-    Math.floor((parseDay(today) - parseDay(path.startDate)) / dayMs) || 0,
+  // Pace is the gap between the two finish dates, so "ahead" can
+  // never be claimed while the finish date moved later.
+  const paceWeeks = round1(
+    (parseDay(plannedFinishDate) - parseDay(projectedFinishDate)) / (7 * dayMs),
   );
-  const hoursExpectedByNow = Math.min(
-    progress.hoursTotal,
-    (elapsedDays / 7) * weeklyHours,
-  );
-  const paceWeeks = round1((progress.hoursDone - hoursExpectedByNow) / weeklyHours);
   const pace = progress.allDone || paceWeeks >= 0.5
     ? "ahead"
     : paceWeeks <= -0.5
       ? "behind"
       : "on-track";
 
+  const totalWeeks = Math.max(1, roadmapWeeks(path).length || path.totalWeeks);
   return {
     remainingHours,
     remainingWeeks,
     projectedFinishDate,
-    plannedFinishDate: path.estimatedEndDate,
+    plannedFinishDate,
     paceWeeks,
     pace,
+    // Week position from work actually done/known: a pace change
+    // with nothing done stays Week 1 instead of jumping forward.
     effectiveWeek: Math.min(
-      Math.max(1, path.totalWeeks - remainingWeeks + 1),
-      Math.max(1, path.totalWeeks),
+      Math.max(1, Math.floor(progress.hoursDone / weeklyHours) + 1),
+      totalWeeks,
     ),
   };
 };
@@ -516,7 +531,8 @@ export const dynamicWeekDates = (
   studyDays?: number[],
 ): DynamicWeekDate[] => {
   const weeklyHours = Math.max(1, path.weeklyHours);
-  const days = validStudyDays(studyDays);
+  const days = validStudyDays(studyDays ?? path.profileSnapshot?.studyDays);
+  const alignedStart = alignToStudyDay(path.startDate, days);
   let cumulativeRemaining = 0;
   let seenRemaining = false;
   return roadmapWeeks(path).map((week) => {
@@ -537,12 +553,13 @@ export const dynamicWeekDates = (
     const justStarted =
       !seenRemaining &&
       cumulativeRemaining === 0 &&
-      parseDay(today) <= parseDay(path.startDate) + 6 * dayMs;
+      parseDay(today) <= parseDay(alignedStart) + 6 * dayMs;
+    const anchor = parseDay(today) > parseDay(alignedStart) ? today : alignedStart;
     const startDate = justStarted
-      ? path.startDate
+      ? alignedStart
       : days.length > 0
-        ? studySessionDate(today, Math.floor(cumulativeRemaining / (weeklyHours / days.length)), days)
-        : addDays(today, Math.floor(cumulativeRemaining / weeklyHours) * 7);
+        ? studySessionDate(anchor, Math.floor(cumulativeRemaining / (weeklyHours / days.length)), days)
+        : addDays(anchor, Math.floor(cumulativeRemaining / weeklyHours) * 7);
     seenRemaining = true;
     cumulativeRemaining = round1(cumulativeRemaining + remainingHours);
     return { weekIndex: week.weekIndex, startDate, remainingHours, resolved: false };
@@ -568,7 +585,8 @@ export const scheduleStatus = (
   progress: PathProgress,
   today: string,
 ): ScheduleStatus => {
-  const elapsedDays = Math.floor((parseDay(today) - parseDay(path.startDate)) / dayMs);
+  const alignedStart = alignToStudyDay(path.startDate, path.profileSnapshot?.studyDays);
+  const elapsedDays = Math.floor((parseDay(today) - parseDay(alignedStart)) / dayMs);
   const elapsedWeeks = Number.isNaN(elapsedDays) || elapsedDays < 0
     ? 0
     : Math.floor(elapsedDays / 7) + 1;

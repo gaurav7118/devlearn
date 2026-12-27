@@ -60,7 +60,7 @@ export default function SettingsPage(props: SettingsPageProps) {
           <div className="setting-row"><span>Current role</span><b>{ROLE_LABELS[profile.currentRole] ?? profile.currentRole}</b></div>
           <div className="setting-row"><span>Stack</span><b>{profile.stack.length ? profile.stack.map((item) => STACK_LABELS[item] ?? item).join(" · ") : "Starting fresh"}</b></div>
           <div className="setting-row"><span>Weekly time</span><b>{weeklyTargetLabel(profile.weeklyHours)}</b></div>
-          <div className="setting-row"><span>Timeline</span><b>{profile.timelineMonths} month{profile.timelineMonths === 1 ? "" : "s"}</b></div>
+          <div className="setting-row"><span>Timeline</span><b>{`${profile.timelineMonths} month${profile.timelineMonths === 1 ? "" : "s"}`}</b></div>
           <div className="setting-row"><span>Depth</span><b>{profile.depthPreference === "depth" ? "Deep understanding" : "Job-ready core"}</b></div>
           {profile.studyDays?.length ? <div className="setting-row"><span>Study days</span><b>{profile.studyDays.map((day) => DAY_LABELS[day]).join(" · ")}</b></div> : null}
         </> : <>

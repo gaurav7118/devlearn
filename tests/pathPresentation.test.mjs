@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { orderResources, paceHint, roadmapWeeks, speedTipFor, levelLabel, isExperiencedFor } =
+const { orderResources, paceHint, personalisationSummary, roadmapWeeks, speedTipFor, levelLabel, isExperiencedFor } =
   require("../node_modules/.cache/devlearn-tests/lib/pathPresentation.js");
 
 const resources = [
@@ -21,10 +21,11 @@ test("resources order video-first for video/mixed, docs-first for docs learners"
   assert.equal(resources[0].kind, "docs");
 });
 
-test("roadmap weeks: whole items re-packed near weekly pace, no part rows", () => {
+test("roadmap weeks: calendar weeks never exceed pace, long items slice with labels", () => {
   const path = {
     startDate: "2026-12-07",
     weeklyHours: 5,
+    profileSnapshot: { studyDays: [1, 3, 5] },
     weeks: [
       { weekIndex: 0, startDate: "2026-12-07", items: [{ kind: "skill", id: "a", hours: 4 }, { kind: "project", id: "p", hours: 2 }] },
       { weekIndex: 1, startDate: "2026-12-14", items: [{ kind: "project", id: "p", hours: 8 }] },
@@ -32,15 +33,22 @@ test("roadmap weeks: whole items re-packed near weekly pace, no part rows", () =
     ],
   };
   const weeks = roadmapWeeks(path);
-  // Legacy sliced project is whole again (14h) and gets a week alone;
-  // other weeks stay near the 5h pace instead of showing 18h starting.
-  assert.deepEqual(weeks.map((week) => week.displayWeek), [1, 2, 3]);
-  assert.deepEqual(weeks.map((week) => week.startDate), ["2026-12-07", "2026-12-14", "2026-12-21"]);
-  assert.deepEqual(weeks[0].items, [{ kind: "skill", id: "a", hours: 4 }]);
-  assert.deepEqual(weeks[1].items, [{ kind: "project", id: "p", hours: 14 }]);
-  assert.deepEqual(weeks[2].items, [{ kind: "skill", id: "b", hours: 4 }]);
-  const allIds = weeks.flatMap((week) => week.items.map((item) => `${item.kind}:${item.id}`));
-  assert.equal(new Set(allIds).size, allIds.length);
+  // 22h at 5h/week = 5 calendar weeks, none planning more than 5h.
+  // The 14h project slices across weeks 1-4 with continued labels
+  // instead of one overloaded 14h week.
+  assert.equal(weeks.length, 5);
+  assert.ok(weeks.every((week) => week.hours <= 5));
+  assert.deepEqual(weeks.map((week) => week.displayWeek), [1, 2, 3, 4, 5]);
+  assert.deepEqual(weeks.map((week) => week.startDate), [
+    "2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28", "2027-01-04",
+  ]);
+  const projectSlices = weeks.flatMap((week) => week.items.filter((item) => item.id === "p"));
+  assert.deepEqual(projectSlices.map((item) => item.hours), [1, 5, 5, 3]);
+  assert.ok(projectSlices.every((item) => item.totalHours === 14));
+  assert.deepEqual(projectSlices.map((item) => item.continued), [false, true, true, true]);
+  assert.deepEqual(projectSlices.map((item) => item.continuesNext), [true, true, true, false]);
+  assert.deepEqual(projectSlices.map((item) => item.partIndex), [1, 2, 3, 4]);
+  assert.ok(projectSlices.every((item) => item.partCount === 4));
   assert.equal(paceHint(14, 5), "about 3 weeks at your pace");
   assert.equal(paceHint(5, 5), "");
   assert.equal(paceHint(4, 5), "");
@@ -96,4 +104,31 @@ test("speed tips: experienced basics fast, fresher code-along, deep at 1x", () =
   assert.equal(levelLabel(basics, { experienceBand: "0-2" }), "Basics");
   assert.equal(levelLabel(deep, {}), "Deep");
   assert.equal(levelLabel(leveled[0], {}), "");
+});
+
+test("personalisation summary explains skips, kept core skills and the first skill", () => {
+  const graph = {
+    skills: [
+      { id: "http-apis-basics", title: "How the web & HTTP APIs work", ratingKey: "apis" },
+      { id: "fastapi-services", title: "Building APIs with FastAPI + Pydantic", ratingKey: "apis" },
+      { id: "testing-python", title: "Testing with pytest & debugging" },
+      { id: "git-github", title: "Git & GitHub workflow" },
+    ],
+  };
+  const path = {
+    weeklyHours: 5,
+    skillIds: ["testing-python", "fastapi-services"],
+    skipped: [
+      { skillId: "http-apis-basics", reason: "Skipped — you rated apis as strong." },
+      { skillId: "git-github", reason: "Skipped — experienced professional; treated as known tooling." },
+    ],
+    profileSnapshot: { ratings: { apis: "strong" }, studyDays: [1, 3, 6] },
+  };
+  const lines = personalisationSummary(path, graph);
+  assert.ok(lines.some((line) => line.includes("APIs & backend strong")));
+  assert.ok(lines.some((line) => line.includes("known tooling")));
+  assert.ok(lines.some((line) => line.includes("Kept Building APIs with FastAPI")));
+  assert.ok(lines.some((line) => line.includes("Starts with Testing with pytest")));
+  assert.ok(lines.some((line) => line.includes("Mon · Wed · Sat")));
+  assert.ok(lines.length <= 5);
 });

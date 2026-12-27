@@ -4,7 +4,7 @@
 body{margin:0;min-width:320px;background:#0b1020}
 button, input, textarea, select{font:inherit}
 button{cursor:pointer}
-.app-shell{min-height:100vh;display:flex;background:radial-gradient(ellipse at 75% -20%,#1c2344 0,transparent 38%),#0b1020}
+.app-shell{min-height:100vh;display:flex;background:#0b1020}
 .sidebar{width:248px;flex-shrink:0;border-right:1px solid #20283b;padding:27px 16px 18px;display:flex;flex-direction:column;min-height:100vh;background:rgba(12,17,32,.82)}
 .brand{display:flex;align-items:center;gap:11px;padding:0 9px 28px}
 .brand-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#8565f5,#5543bb);display:grid;place-items:center;color:white;box-shadow:0 8px 22px #7655ee38}
@@ -357,7 +357,9 @@ pre{ overflow-x: auto; }
   --dl-teal: #57c6ad;
 }
 body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
-.app-shell{ background-image:radial-gradient(ellipse at 78% -18%,rgba(55,105,166,.16),transparent 42%),linear-gradient(180deg,#0b1220,#0c1524 65%,#0b1220); }
+/* Flat canvas + a small, fixed-size top glow. A percentage-sized ellipse on a
+   tall page drew a hard diagonal shape through headings/body text on mobile. */
+.app-shell{ background-image:radial-gradient(560px 280px at 82% -140px,rgba(55,105,166,.14),transparent 70%),linear-gradient(180deg,#0b1220,#0c1524 65%,#0b1220); background-repeat:no-repeat; }
 .sidebar{ background:rgba(10,18,31,.92);border-color:#1d2b40; }
 .brand-mark{ background:linear-gradient(145deg,#58a7ff,#2874c7);box-shadow:0 8px 24px rgba(47,129,213,.2); }
 .profile, .stat-card, .panel, .note-card{
@@ -437,7 +439,7 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
  --dl-text:#172538;
  --dl-accent:#246fba;
  background:#f3f6fa;
- background-image:radial-gradient(ellipse at 78% -18%,rgba(72,139,201,.12),transparent 42%),linear-gradient(180deg,#f5f8fc,#edf2f8 70%,#f5f8fc);
+ background-image:radial-gradient(560px 280px at 82% -140px,rgba(72,139,201,.10),transparent 70%),linear-gradient(180deg,#f5f8fc,#edf2f8 70%,#f5f8fc); background-repeat:no-repeat;
 }
 .app-shell[data-theme="light"] .sidebar{background:rgba(250,252,255,.96);border-color:#dce4ee}
 .app-shell[data-theme="light"] .topbar, .app-shell[data-theme="light"] .footer{border-color:#dce4ee}
@@ -800,4 +802,24 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .app-shell[data-theme="light"] .signin-email-row input{background:#fff;border-color:#d4deea;color:#21344a}
 @media(max-width:560px){.signin-email-row{flex-direction:column}
 .signin-email-row .primary-btn{width:100%}
+}
+
+/* Audit batch 1: light-theme text that previously kept dark-theme greys */
+.app-shell[data-theme="light"] .guest-lede{color:#47596e}
+.app-shell[data-theme="light"] .guest-note, .app-shell[data-theme="light"] .guest-trust, .app-shell[data-theme="light"] .guest-legal{color:#5b6b82}
+.app-shell[data-theme="light"] .guest-step b{color:#172538}
+.app-shell[data-theme="light"] .guest-step p, .app-shell[data-theme="light"] .guest-example p{color:#54687f}
+.app-shell[data-theme="light"] .guest-step-num{background:#e8f2fc;color:#286da8}
+.app-shell[data-theme="light"] .guest-examples h2{color:#172538}
+.app-shell[data-theme="light"] .guest-example{border-top-color:#dce4ee}
+.app-shell[data-theme="light"] .guest-example b{color:#286da8}
+.app-shell[data-theme="light"] .local-notice{background:#eaf3fc;border-color:#c8dff3;color:#405772}
+.app-shell[data-theme="light"] .signin-intro{color:#54687f}
+.app-shell[data-theme="light"] .signin-divider{color:#718198}
+.app-shell[data-theme="light"] .signin-divider:before, .app-shell[data-theme="light"] .signin-divider:after{background:#dce4ee}
+.app-shell[data-theme="light"] .welcome-row p, .app-shell[data-theme="light"] .page-intro p{color:#54687f}
+@media(max-width:760px){
+  /* Keep the decorative glow fully above the fold content on phones */
+  .app-shell{ background-image:radial-gradient(420px 200px at 90% -120px,rgba(55,105,166,.12),transparent 70%),linear-gradient(180deg,#0b1220,#0c1524 65%,#0b1220); }
+  .app-shell[data-theme="light"]{ background-image:radial-gradient(420px 200px at 90% -120px,rgba(72,139,201,.09),transparent 70%),linear-gradient(180deg,#f5f8fc,#edf2f8 70%,#f5f8fc); }
 }

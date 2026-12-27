@@ -242,7 +242,9 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
         <>
           <p className="today-focus-label">
             {focus.items.length > 0
-              ? `Your focus now — about ${focus.focusHours}h at your ${path.weeklyHours}h/week pace:`
+              ? focus.focusHours > path.weeklyHours
+                ? `Your focus now — ${focus.items[0].skill.title} is ${focus.focusHours}h total (about ${Math.ceil(focus.focusHours / path.weeklyHours)} weeks at your pace); aim for ${path.weeklyHours}h this week:`
+                : `Your focus now — about ${focus.focusHours}h at your ${path.weeklyHours}h/week pace:`
               : "Skills done — your project is the focus now:"}
           </p>
           <ul className="today-focus">
@@ -406,7 +408,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
               <b>New plan from today:</b> {replanPreview.totalWeeks} weeks at{" "}
               {replanPreview.weeklyHours} hrs/week, finishing ~
               {formatDate(replanPreview.estimatedEndDate)} (was ~
-              {formatDate(path.estimatedEndDate)}). {replanPreview.skillIds.length} skills
+              {formatDate(timeline.plannedFinishDate)}). {replanPreview.skillIds.length} skills
               and {replanPreview.projectIds.length} projects remain;{" "}
               {replanPreview.completedSkillIds.length} finished/known skill
               {replanPreview.completedSkillIds.length === 1 ? "" : "s"} pinned.
