@@ -6,6 +6,8 @@ export const WORKSPACE_PAGES = [
   "settings",
   "privacy",
   "terms",
+  "sample-route",
+  "not-found",
 ] as const;
 
 export type WorkspacePage = (typeof WORKSPACE_PAGES)[number];
@@ -22,13 +24,14 @@ const LEGACY_REDIRECTS = new Set(["roadmap", "resources", "projects", "interview
 
 /**
  * Resolve a URL path to the workspace page that should render.
- * Returns null for unknown routes, which the caller sends home.
+ * Unknown routes resolve to a real not-found page (never a silent
+ * redirect home, which masks broken/shared links).
  */
-export function resolveWorkspacePage(pathname: string): WorkspacePage | null {
+export function resolveWorkspacePage(pathname: string): WorkspacePage {
   const routePage = pathname.split("/").filter(Boolean).join("/");
   if (routePage === "" || routePage === "overview") return "overview";
   if (LEGACY_REDIRECTS.has(routePage)) return "mypath";
-  return VALID_PAGES.has(routePage) ? (routePage as WorkspacePage) : null;
+  return VALID_PAGES.has(routePage) ? (routePage as WorkspacePage) : "not-found";
 }
 
 /** Canonical URL path for a workspace page (legacy ids map to Roadmap). */
@@ -48,7 +51,7 @@ export function legacyHashRedirect(hash: string, search = ""): string | null {
   const route = hash.slice(1);
   const [pathname, hashQuery = ""] = route.split("?", 2);
   const resolved = resolveWorkspacePage(pathname);
-  const target = resolved === null ? "/" : workspacePagePath(resolved);
+  const target = workspacePagePath(resolved);
   const query = hashQuery || search.replace(/^\?/, "");
   return query ? `${target}?${query}` : target;
 }
@@ -82,6 +85,8 @@ export const PAGE_LABELS: Record<WorkspacePage, string> = {
   settings: "Settings",
   privacy: "Privacy Policy",
   terms: "Terms of Service",
+  "sample-route": "Example route",
+  "not-found": "Page not found",
 };
 
 /** Per-page browser-tab title for orientation, history and screen readers. */

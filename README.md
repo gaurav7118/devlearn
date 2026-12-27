@@ -50,7 +50,9 @@ Prerequisites: Node.js 24 (CI uses 24.22.1) and npm.
 ```bash
 npm ci                  # install dependencies
 npm run dev             # local dev server
-npm test                # test suite (engine, graph, progress, freshness rules)
+npm test                # unit suite (engine, graph, storage, validation, freshness)
+npm run build           # production build + prerendered landing/legal/sample pages
+npm run test:e2e        # Playwright smoke + axe (needs: npm run test:e2e:install once)
 npm run build           # type-check + production build
 npm run preview         # preview the production build
 npm run check:freshness # check resource links/age (add -- --offline for metadata only)
@@ -76,7 +78,7 @@ tests/                      # node:test suites for engine, graph, storage, UI lo
 .github/workflows/          # CI + GitHub Pages deploy
 ```
 
-Legacy curriculum data files remain under `src/data/` for preserved user progress, notes, and backups; the single Roadmap UI is driven by the skill graph.
+Legacy curriculum data files remain under `src/data/` for preserved user progress, notes, and backups; the single Roadmap UI is driven by the skill graph. Fonts are self-hosted (Fontsource); Supabase and Sentry load lazily so the guest landing stays lean.
 
 ## Roadmap
 
@@ -85,6 +87,7 @@ Legacy curriculum data files remain under `src/data/` for preserved user progres
 - **Phase 2b — Dashboard integration** (Today home, completion, skip, dynamic timeline) ✅
 - **Phase 2c — Persistence** (Supabase sync for profile/path/progress, cross-device) ✅
 - **Phase 2d — UI/UX hardening** (live phase progress, dynamic weekly target, collapsible sidebar, lazy-loaded pages, mobile polish) ✅
+- **Audit hardening (Dec 2026)** — sample plan + guided first session, consistent pacing maths, account-switch safety, funnel analytics, accessibility/performance pass, account deletion, prerendered SEO pages, deep payload validation, Playwright/axe smoke suite ✅ (Batch 4, in develop)
 - **Phase 3 — Retention & intelligence** (micro-checks/placement, recap quizzes, AI mentor, reminders)
 - **Phase 4 — Launch** (beta cohort, public announcement; SEO basics, Plausible analytics and Sentry error tracking already live)
 - **Phase 5 — Expansion** (more role packs, Android/iOS via Capacitor)

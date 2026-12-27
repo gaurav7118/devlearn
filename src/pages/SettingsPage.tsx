@@ -1,9 +1,11 @@
-import type { Dispatch, SetStateAction } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
+import { parseReminderPreference, REMINDER_PREFERENCE_KEY } from "../lib/returnLoop";
 import type { Session } from "@supabase/supabase-js";
 import PageIntro from "../components/PageIntro";
 import { weeklyTargetLabel } from "../lib/weeklyTarget";
 import { Check, Cloud, Download, LogOut, Moon, Sun, Target, Trash2, Upload } from "lucide-react";
 import SignInOptions from "../components/SignInOptions";
+import { DELETE_CONFIRM_PHRASE, deletionRequestMailto, isDeleteConfirmed } from "../lib/accountDeletion";
 
 interface SettingsPageProps {
   profile: import("../types").LearnerProfile | null;
@@ -22,6 +24,7 @@ interface SettingsPageProps {
   setPage: (page: string) => void;
   hasExportableData?: boolean;
   onClearLocalData?: () => void;
+  onDeleteAccount?: () => Promise<{ status: "deleted" | "fallback"; reason?: string }>;
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -32,12 +35,38 @@ const STACK_LABELS: Record<string, string> = {
   python: "Python", java: "Java", spring: "Spring", javascript: "JavaScript",
   typescript: "TypeScript", react: "React", node: "Node.js", go: "Go",
   sql: "SQL", postgres: "PostgreSQL", aws: "AWS", docker: "Docker",
-  kubernetes: "Kubernetes",
+  kubernetes: "Kubernetes", csharp: "C#", dotnet: ".NET", php: "PHP",
+  rust: "Rust", git: "Git", linux: "Linux",
 };
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default function SettingsPage(props: SettingsPageProps) {
-  const { profile, theme, setTheme, session, syncStatus, syncMessage, lastSyncedAt, signOut, signInWithGoogle, signInWithGitHub, signInWithEmail, exportData, importBackup, setPage, hasExportableData = true, onClearLocalData } = props;
+  const { profile, theme, setTheme, session, syncStatus, syncMessage, lastSyncedAt, signOut, signInWithGoogle, signInWithGitHub, signInWithEmail, exportData, importBackup, setPage, hasExportableData = true, onClearLocalData, onDeleteAccount } = props;
+  const [reminder, setReminder] = useState(() => {
+    try { return parseReminderPreference(localStorage.getItem(REMINDER_PREFERENCE_KEY)); }
+    catch { return parseReminderPreference(null); }
+  });
+  const [deleteTyped, setDeleteTyped] = useState("");
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteFallback, setDeleteFallback] = useState("");
+  const runDeleteAccount = async () => {
+    if (!onDeleteAccount || !isDeleteConfirmed(deleteTyped)) return;
+    setDeleteBusy(true);
+    setDeleteFallback("");
+    try {
+      const outcome = await onDeleteAccount();
+      if (outcome.status === "fallback") {
+        setDeleteFallback(outcome.reason ?? "Deletion could not be completed on the server.");
+      }
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
+  const toggleReminder = (enabled: boolean) => {
+    const next = { weeklyEmailNudge: enabled, updatedAt: new Date().toISOString() };
+    setReminder(next);
+    try { localStorage.setItem(REMINDER_PREFERENCE_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+  };
   const lastSyncedLabel = lastSyncedAt
     ? new Date(lastSyncedAt).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })
     : "";
@@ -69,6 +98,19 @@ export default function SettingsPage(props: SettingsPageProps) {
         </>}
       </section>
       <section className="panel settings-card">
+        <div className="settings-symbol"><Check size={20}/></div><h3>Weekly nudge</h3>
+        <p>One calm email a week with your next session and a re-plan link — no streak guilt. Sending is not switched on yet; this saves your preference on this device, and we will only ever email your signed-in account address after you confirm.</p>
+        <label className="mypath-check">
+          <input
+            type="checkbox"
+            checked={reminder.weeklyEmailNudge}
+            onChange={(event) => toggleReminder(event.target.checked)}
+          />
+          <span>Email me a weekly nudge when it launches</span>
+        </label>
+        <div className="setting-note">{reminder.weeklyEmailNudge ? "Preference saved. No emails are being sent yet." : "Off. Calendar sessions from your dashboard work today."}</div>
+      </section>
+      <section className="panel settings-card">
         <div className="settings-symbol"><Cloud size={20}/></div><h3>Cloud sync</h3>
         <p>{session ? "Signed in as "+(session.user.email||"your account") : "Sign in with Google, GitHub, or an email magic link to sync progress across your devices."}</p>
         {session ? <>
@@ -94,10 +136,39 @@ export default function SettingsPage(props: SettingsPageProps) {
         {!hasExportableData && <div className="setting-note">Nothing to export yet — build a roadmap or add a note first.</div>}
         <div className="setting-note">Import merges valid backup data with your current workspace, including roadmap profile and progress; it does not delete existing notes, projects or progress. Keep a copy of your JSON backup outside this device.</div>
       </section>
-      <section className="panel settings-card">
-        <div className="settings-symbol"><Trash2 size={20}/></div><h3>Clear local data</h3>
-        <p>Remove DevLearner data stored in this browser. Export a backup first if you may want it back. {session ? "Cloud-synced data is not deleted by this and may sync back; sign out first for a local reset, or email support@devlearner.co.in to delete your account and synced data." : "To delete synced account data, email support@devlearner.co.in."}</p>
-        <button className="secondary-btn danger-btn" onClick={onClearLocalData}><Trash2 size={15}/> Clear local data</button>
+      <section className="panel settings-card danger-zone">
+        <div className="settings-symbol"><Trash2 size={20}/></div><h3>Delete data &amp; account</h3>
+        <p>Export a backup first if you may want your roadmap back — deletion cannot be undone.</p>
+        <div className="backup-actions">
+          <button className="secondary-btn" onClick={exportData} disabled={!hasExportableData}><Download size={15}/> Export backup first</button>
+          <button className="secondary-btn danger-btn" onClick={onClearLocalData}><Trash2 size={15}/> Clear local data only</button>
+        </div>
+        {session ? <>
+          <p>Permanently delete your account ({session.user.email || "signed-in account"}) and all synced data — roadmap, progress, notes and review. Type {DELETE_CONFIRM_PHRASE} to confirm.</p>
+          <label className="delete-confirm-label" htmlFor="delete-confirm-input">Type {DELETE_CONFIRM_PHRASE} to confirm account deletion</label>
+          <input
+            id="delete-confirm-input"
+            className="delete-confirm-input"
+            type="text"
+            autoComplete="off"
+            value={deleteTyped}
+            onChange={(event) => setDeleteTyped(event.target.value)}
+            placeholder={DELETE_CONFIRM_PHRASE}
+          />
+          <div className="backup-actions">
+            <button
+              className="secondary-btn danger-btn"
+              disabled={!isDeleteConfirmed(deleteTyped) || deleteBusy}
+              onClick={runDeleteAccount}
+            >
+              <Trash2 size={15}/> {deleteBusy ? "Deleting…" : "Delete my account and data"}
+            </button>
+          </div>
+          {deleteFallback && <div className="setting-note" role="alert">
+            {deleteFallback} Your account has <b>not</b> been deleted yet. You can email us and we will delete it manually:{" "}
+            <a href={deletionRequestMailto(session.user.email)}>support@devlearner.co.in</a>
+          </div>}
+        </> : <p>You are not signed in, so there is no account to delete — clearing local data above removes everything on this device. If you previously synced an account, sign in first, then delete it here.</p>}
       </section>
       <section className="panel settings-card">
         <div className="settings-symbol"><Check size={20}/></div><h3>Privacy & terms</h3>

@@ -131,6 +131,12 @@ export type Skill = {
   optional?: boolean;
   /** In the job-ready core. Non-core skills form the explicit depth track. */
   core: boolean;
+  /** Never skipped from a broad area rating alone (fast-tracked instead). */
+  ratingProtected?: boolean;
+  /** Universal tooling basics experienced professionals may skip. */
+  experiencedBasic?: boolean;
+  /** Interview rounds this skill prepares for (revision weighting). */
+  interviewRounds?: InterviewRound[];
   resources: SkillResource[];
   interviewBrief?: InterviewBrief;
   projectId?: string;
@@ -193,10 +199,21 @@ export type GoalDefinition = {
   templates: GoalTemplate[];
 };
 
+export type StackTrack = {
+  id: string;
+  /** Stack signals that put a learner on this track. */
+  signals: string[];
+  /** Roles that default to this track regardless of stack. */
+  roles?: string[];
+};
+
 export type SkillGraph = {
   version: string;
-  /** Phase ids in teaching order; labels for UI. */
-  phases: { id: string; title: string; domain: string }[];
+  /** Phase ids in teaching order; labels for UI. deferrable phases are
+   *  postponed first when a timeline does not fit. */
+  phases: { id: string; title: string; domain: string; deferrable?: boolean }[];
+  /** Stack variant tracks in priority order; last entry is the default. */
+  stackTracks?: StackTrack[];
   skills: Skill[];
   projects: ProofProject[];
   goals: GoalDefinition[];

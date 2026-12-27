@@ -4,6 +4,7 @@ import {
   FolderKanban, RefreshCw, Route, Sparkles,
 } from "lucide-react";
 import { SKILL_GRAPH } from "../data/skillGraph";
+import { todayKey } from "../lib/date";
 import { trackFunnelEventOnce } from "../lib/analytics";
 import { interviewCountdownWeeks, replanPath, type GeneratedPath } from "../lib/pathEngine";
 import {
@@ -30,6 +31,8 @@ import {
   weeklyStreak,
 } from "../lib/pathProgress";
 import type { LearnerProfile } from "../types";
+import { deriveGuidedSession, isFreshPlan } from "../lib/firstSession";
+import { buildCalendarIcs, CALENDAR_WEEKS, nextSession } from "../lib/returnLoop";
 import {
   PrerequisiteBadge,
   PrerequisiteNote,
@@ -82,8 +85,9 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
   // Alternatives stay collapsed by default — Today shows one clear
   // recommendation; the full pick-one list is one quiet tap away.
   const [expandedOptions, setExpandedOptions] = useState<ReadonlySet<string>>(new Set());
+  const [sessionChecks, setSessionChecks] = useState<ReadonlySet<number>>(new Set());
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKey();
 
   const derived = useMemo(() => {
     if (!profile || !path) return null;
@@ -117,6 +121,36 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
 
   const { progress, focus, schedule, timeline, streak } = derived;
   const focusProject = focus.projectId ? projectById.get(focus.projectId) : undefined;
+  const fresh = isFreshPlan(
+    Object.keys(skillCompletions).length,
+    Object.values(projectCompletions).filter((item) => item.completedAt).length,
+  );
+  const guided =
+    fresh && focus.items[0]
+      ? deriveGuidedSession({
+          skill: focus.items[0].skill,
+          resource: focus.items[0].resource,
+          weeklyHours: path.weeklyHours,
+          studyDays: profile.studyDays,
+        })
+      : null;
+  const upcoming = nextSession(today, path.weeklyHours, profile.studyDays);
+  const downloadCalendar = () => {
+    const ics = buildCalendarIcs({
+      todayIso: today,
+      weeklyHours: path.weeklyHours,
+      studyDays: profile.studyDays,
+      focusTitle: focus.items[0]?.skill.title,
+    });
+    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "devlearner-sessions.ics";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   /**
    * Checkbox is the action: Done/Known apply immediately, no
@@ -188,14 +222,14 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
       <div className="today-head">
         <div>
           <span className="eyebrow">TODAY · ROADMAP</span>
-          <h3>
+          <h2>
             {progress.allDone
               ? "Path complete — nicely done"
               : `Week ${timeline.effectiveWeek} of ${progress.totalWeeks}`}
             {progress.currentPhaseId
               ? ` · ${phaseTitle.get(progress.currentPhaseId) ?? progress.currentPhaseId}`
               : ""}
-          </h3>
+          </h2>
         </div>
         <button className="text-btn" onClick={() => setPage("mypath")}>
           Full roadmap <ArrowUpRight size={14} />
@@ -247,6 +281,59 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
         </p>
       ) : (
         <>
+          {guided && (
+            <div className="guided-session" aria-label="Your first session">
+              <span className="eyebrow">YOUR FIRST SESSION · ~{guided.minutes} MIN</span>
+              <h4>Start with {guided.skillTitle}</h4>
+              <p>
+                One sitting, one clear finish — not the whole skill.{" "}
+                {guided.resourceUrl && (
+                  <a href={guided.resourceUrl} target="_blank" rel="noreferrer" onClick={() => markResourceOpened(guided.skillId)}>
+                    {guided.resourceTitle} <ExternalLink size={12} />
+                  </a>
+                )}
+              </p>
+              <ol className="guided-checklist">
+                {guided.checklist.map((item, index) => (
+                  <li key={item}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={sessionChecks.has(index)}
+                        onChange={() =>
+                          setSessionChecks((current) => {
+                            const next = new Set(current);
+                            if (next.has(index)) next.delete(index);
+                            else next.add(index);
+                            return next;
+                          })
+                        }
+                      />
+                      <span>{item}</span>
+                    </label>
+                  </li>
+                ))}
+              </ol>
+              <p><b>Tiny build:</b> {guided.task}</p>
+              <p><b>Done when:</b> {guided.doneWhen.join(" · ")}</p>
+              <p className="guided-note">
+                Finished the session but not the whole skill? That is progress — leave the
+                skill unticked and pick up next time. Tick it below only when the skill itself feels done.
+              </p>
+            </div>
+          )}
+          <div className="next-session" aria-label="Next session">
+            <CalendarDays size={15} />
+            <p>
+              <b>Next session:</b> {upcoming.isToday ? "today" : upcoming.dayName}{" "}
+              ({formatDate(upcoming.date)}) · ~{upcoming.minutes} min
+              {focus.items[0] ? <> · {focus.items[0].skill.title}</> : null}
+              {upcoming.usingDefaultDays ? " · Mon/Wed/Fri default — set your days via Adjust answers" : ""}
+            </p>
+            <button type="button" className="mypath-secondary" onClick={downloadCalendar}>
+              Add {CALENDAR_WEEKS} weeks to calendar (.ics)
+            </button>
+          </div>
           <p className="today-focus-label">
             {focus.items.length > 0
               ? focus.focusHours > path.weeklyHours
@@ -383,7 +470,14 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
               <span>
                 {focus.projectStarted ? "Project in progress: " : "Project coming up: "}
                 <b>{focusProject.title}</b> — {focusProject.scope}{" "}
-                <button type="button" className="mypath-link" onClick={() => setPage("mypath")}>
+                <button
+                  type="button"
+                  className="mypath-link"
+                  onClick={() => {
+                    try { sessionStorage.setItem("devlearn.scrollTo", "projects"); } catch { /* private mode */ }
+                    setPage("mypath");
+                  }}
+                >
                   Open brief
                 </button>
               </span>

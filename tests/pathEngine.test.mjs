@@ -310,10 +310,10 @@ test("interview profile: big-tech vs AI-startup weighting differs, weak round ge
     rounds: ["project-deep-dive", "ml-llm-theory"], weakestRounds: ["project-deep-dive"],
   }});
   // DSA: weak + big-tech heavy vs not-expected light at AI startup.
-  assert.ok(interviewWeight(bigTech, "dsa-interview") > 2);
-  assert.ok(interviewWeight(aiStartup, "dsa-interview") < 1);
+  assert.ok(interviewWeight(bigTech, "dsa-interview", SKILL_GRAPH) > 2);
+  assert.ok(interviewWeight(aiStartup, "dsa-interview", SKILL_GRAPH) < 1);
   // Project deep-dive topics heavier for AI startup.
-  assert.ok(interviewWeight(aiStartup, "tool-use-agents") > interviewWeight(bigTech, "tool-use-agents"));
+  assert.ok(interviewWeight(aiStartup, "tool-use-agents", SKILL_GRAPH) > interviewWeight(bigTech, "tool-use-agents", SKILL_GRAPH));
   const bigPath = generatePath(bigTech, SKILL_GRAPH, { startDate: START });
   const startupPath = generatePath(aiStartup, SKILL_GRAPH, { startDate: START });
   const hoursOf = (path, id) => path.weeks.flatMap((w) => w.items).filter((i) => i.id === id).reduce((a, i) => a + i.hours, 0);

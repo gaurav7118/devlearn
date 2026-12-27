@@ -13,7 +13,7 @@ const args = [
   "src/lib/workspaceActions.ts",
   "src/lib/authActions.ts",
   "src/types.ts",
-  "src/data/unifiedCurriculum.ts",
+  "src/data/legacyWeeks.ts",
   "src/data/seedData.ts",
   "src/lib/pathEngine.ts",
   "src/lib/learnerPathStorage.ts",
@@ -29,6 +29,15 @@ const args = [
   "src/lib/localOwner.ts",
   "src/lib/sentryScrub.ts",
   "src/data/skillGraph.ts",
+  "src/data/unifiedCurriculum.ts",
+  "src/lib/payloadValidation.ts",
+  "src/lib/accountDeletion.ts",
+  "src/lib/samplePlan.ts",
+  "src/lib/firstSession.ts",
+  "src/lib/returnLoop.ts",
+  "src/lib/multiTab.ts",
+  "src/lib/graphRefresh.ts",
+  "src/lib/supabase.ts",
 ];
 
 const result = spawnSync("npx", ["tsc", ...args], { stdio: "inherit", shell: process.platform === "win32" });

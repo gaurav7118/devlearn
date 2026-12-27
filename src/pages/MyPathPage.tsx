@@ -4,6 +4,9 @@ import {
   ExternalLink, Flag, FolderKanban, Gauge, Route, Sparkles,
 } from "lucide-react";
 import { SKILL_GRAPH } from "../data/skillGraph";
+import { todayKey } from "../lib/date";
+import { needsGraphRefresh } from "../lib/graphRefresh";
+import SamplePlanCard from "../components/SamplePlanCard";
 import { trackFunnelEventOnce } from "../lib/analytics";
 import { generatePath, interviewCountdownWeeks, replanPath, type GeneratedPath } from "../lib/pathEngine";
 import {
@@ -51,6 +54,7 @@ import {
   emptyAnswers,
   isOnboardingComplete,
   isStepComplete,
+  stepMissingHint,
   loadOnboardingAnswers,
   loadSavedPath,
   loadSavedProfile,
@@ -101,7 +105,8 @@ const ROLE_OPTIONS: { id: CurrentRole; label: string }[] = [
 
 const STACK_OPTIONS = [
   "python", "java", "spring", "javascript", "typescript", "react", "node",
-  "go", "sql", "postgres", "aws", "docker", "kubernetes",
+  "go", "csharp", "dotnet", "php", "rust", "sql", "postgres", "aws", "docker",
+  "kubernetes", "git", "linux",
 ];
 
 /** Display labels only — stored stack values stay lower-case ids. */
@@ -109,7 +114,8 @@ const STACK_LABELS: Record<string, string> = {
   python: "Python", java: "Java", spring: "Spring", javascript: "JavaScript",
   typescript: "TypeScript", react: "React", node: "Node.js", go: "Go",
   sql: "SQL", postgres: "PostgreSQL", aws: "AWS", docker: "Docker",
-  kubernetes: "Kubernetes",
+  kubernetes: "Kubernetes", csharp: "C#", dotnet: ".NET", php: "PHP",
+  rust: "Rust", git: "Git", linux: "Linux",
 };
 
 const RATING_LABELS: Record<RatingKey, string> = {
@@ -158,6 +164,15 @@ const STYLE_OPTIONS: { id: LearningStyle; label: string }[] = [
   { id: "mixed", label: "Mixed" },
 ];
 
+const WHY_WE_ASK = [
+  "Why we ask: your goal picks the skill graph and proof projects.",
+  "Why we ask: experience and role decide what we can skip and how deep resources go.",
+  "Why we ask: your stack picks the right track and variants; other choices are context for ratings.",
+  "Why we ask: honest ratings are how known skills get skipped instead of re-taught.",
+  "Why we ask: weekly hours and study days build your calendar — no week will plan more than you chose.",
+  "Why we ask: depth sets core vs full graph; style orders video, docs and projects first.",
+];
+
 const skillById = new Map(SKILL_GRAPH.skills.map((skill) => [skill.id, skill]));
 const projectById = new Map(SKILL_GRAPH.projects.map((project) => [project.id, project]));
 const phaseTitle = new Map(SKILL_GRAPH.phases.map((phase) => [phase.id, phase.title]));
@@ -188,9 +203,13 @@ const sliceLabel = (
 export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
   const [savedProfile, setSavedProfile] = useState<LearnerProfile | null>(() => loadSavedProfile());
   const [savedPath, setSavedPath] = useState<GeneratedPath | null>(() => loadSavedPath());
-  const [mode, setMode] = useState<"onboarding" | "reveal" | "saved">(() =>
-    loadSavedProfile() && loadSavedPath() ? "saved" : "onboarding",
-  );
+  const [mode, setMode] = useState<"preview" | "onboarding" | "reveal" | "saved">(() => {
+    if (loadSavedProfile() && loadSavedPath()) return "saved";
+    const draft = loadOnboardingAnswers();
+    // Resume a started questionnaire; a fresh guest sees the sample
+    // route first instead of being dumped into questions.
+    return draft && (draft.step > 0 || draft.goal) ? "onboarding" : "preview";
+  });
   const [answers, setAnswers] = useState<OnboardingAnswers>(() => loadOnboardingAnswers() ?? emptyAnswers());
   const [notice, setNotice] = useState("");
   const [showAssumedRatings, setShowAssumedRatings] = useState(false);
@@ -205,6 +224,18 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
     if (mode === "onboarding" && !savedProfile) trackFunnelEventOnce("onboarding_started");
     if (mode === "reveal") trackFunnelEventOnce("onboarding_completed");
   }, [mode, savedProfile]);
+
+  // Dashboard "Active projects" lands on the projects section.
+  useEffect(() => {
+    if (mode !== "saved") return;
+    try {
+      if (sessionStorage.getItem("devlearn.scrollTo") !== "projects") return;
+      sessionStorage.removeItem("devlearn.scrollTo");
+    } catch { return; }
+    requestAnimationFrame(() =>
+      document.getElementById("roadmap-projects")?.scrollIntoView({ behavior: "smooth" }),
+    );
+  }, [mode]);
 
   // Phase 2c: cloud/backup core state applied locally — reload profile/path.
   // Only auto-switch to the saved view when this device had no profile yet,
@@ -225,12 +256,31 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
   const preview = useMemo(() => {
     if (mode !== "reveal" || !isOnboardingComplete(answers)) return null;
     try {
-      const profile = buildProfile(answers, new Date().toISOString());
-      return { profile, path: generatePath(profile, SKILL_GRAPH) };
+      const built = buildProfile(answers, new Date().toISOString());
+      // Adjust-answers on an existing plan: keep the original
+      // createdAt (interview countdowns/week-2 math depend on it) and
+      // re-plan pinning finished/known work instead of generating a
+      // fresh path that reschedules completed skills.
+      if (savedProfile && savedPath) {
+        const profile = { ...built, createdAt: savedProfile.createdAt };
+        const completedProjectIds = Object.values(loadProjectCompletions())
+          .filter((item) => item.completedAt)
+          .map((item) => item.projectId);
+        const path = replanPath(
+          savedPath,
+          Object.keys(loadSkillCompletions()),
+          profile,
+          SKILL_GRAPH,
+          todayKey(),
+          { completedProjectIds },
+        );
+        return { profile, path };
+      }
+      return { profile: built, path: generatePath(built, SKILL_GRAPH) };
     } catch {
       return null;
     }
-  }, [mode, answers]);
+  }, [mode, answers, savedProfile, savedPath]);
 
   const update = (patch: Partial<OnboardingAnswers>) =>
     setAnswers((current) => reconcileAnswers(current, patch));
@@ -283,7 +333,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
       Object.keys(loadSkillCompletions()),
       profile,
       SKILL_GRAPH,
-      new Date().toISOString().slice(0, 10),
+      todayKey(),
       { completedProjectIds },
     );
     if (saveProfileAndPath(profile, path)) {
@@ -332,7 +382,22 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
     );
   }
 
+  if (mode === "preview") {
+    return (
+      <section className="mypath" aria-label="Example roadmap">
+        <div className="eyebrow">ROADMAP</div>
+        <h1 className="mypath-title">Your route, not everyone&apos;s roadmap</h1>
+        <p className="mypath-sub">
+          No plan yet — here is a real example first. Answer six questions and
+          DevLearner builds yours around your experience, stack and weekly time.
+        </p>
+        <SamplePlanCard onBuildOwn={() => setMode("onboarding")} />
+      </section>
+    );
+  }
+
   const canContinue = isStepComplete(answers, step);
+  const missingHint = stepMissingHint(answers, step);
 
   return (
     <section className="mypath" aria-label="Build your roadmap">
@@ -347,6 +412,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
         <span style={{ width: `${((step + 1) / TOTAL_STEPS) * 100}%` }} />
       </div>
       <p className="mypath-step-label">Question {step + 1} of {TOTAL_STEPS}</p>
+      <p className="mypath-why">{WHY_WE_ASK[step]}</p>
 
       {step === 0 && (
         <fieldset className="mypath-question">
@@ -452,7 +518,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
           <p className="mypath-hint">
             {isStudentAnswers(answers)
               ? "Pick any languages from college or self-study. All optional — none yet is a perfectly good answer."
-              : "Pick everything you use. None is fine too."}
+              : "Pick everything you use. None is fine too. Python/TypeScript pick a track; other stacks are context so ratings and skips fit you."}
           </p>
           <div className="mypath-chips">
             {isStudentAnswers(answers) && (
@@ -643,8 +709,32 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
           </fieldset>
           <fieldset className="mypath-question">
             <legend>How much time can you give weekly?</legend>
+            <p className="mypath-hint">Any amount from 1 to 20 hours — 6 is as valid as 5 or 8. Nothing is pre-chosen for you.</p>
+            <div className="mypath-hours-stepper">
+              <button
+                type="button"
+                className="mypath-chip"
+                aria-label="One hour less per week"
+                disabled={answers.weeklyHours <= 1}
+                onClick={() => update({ weeklyHours: Math.max(1, (answers.weeklyHours || 2) - 1) })}
+              >
+                −
+              </button>
+              <output aria-live="polite" aria-label="Weekly hours">
+                {answers.weeklyHours > 0 ? `${answers.weeklyHours} hrs/week` : "Not set yet"}
+              </output>
+              <button
+                type="button"
+                className="mypath-chip"
+                aria-label="One hour more per week"
+                disabled={answers.weeklyHours >= 20}
+                onClick={() => update({ weeklyHours: Math.min(20, (answers.weeklyHours || 0) + 1) })}
+              >
+                +
+              </button>
+            </div>
             <div className="mypath-chips">
-              {[3, 5, 8, 12].map((hours) => (
+              {[3, 5, 6, 8, 12].map((hours) => (
                 <button
                   key={hours}
                   type="button"
@@ -721,16 +811,17 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
                   aria-pressed={answers.learningStyle === option.id}
                   onClick={() => update({ learningStyle: option.id })}
                 >
-                  {option.label}
+                  {option.label}{option.id === "mixed" ? " (default)" : ""}
                 </button>
               ))}
             </div>
-            <p className="mypath-hint">All resources in your path are free.</p>
+            <p className="mypath-hint">Mixed is pre-selected as a sensible default — change it if you prefer. All resources in your path are free.</p>
           </fieldset>
         </>
       )}
 
-      <div className="mypath-actions">
+      {missingHint && <p className="mypath-missing" role="status">{missingHint}</p>}
+      <div className="mypath-actions mypath-actions-sticky">
         {step > 0 && (
           <button type="button" className="mypath-secondary" onClick={back}>
             <ArrowLeft size={15} /> Back
@@ -787,7 +878,7 @@ function PathView({
   const [skillCompletions, setSkillCompletions] = useState<SkillCompletions>(() =>
     loadSkillCompletions(),
   );
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKey();
   const progress = pathProgress(path, skillCompletions, completions, SKILL_GRAPH, today);
   const livePhases = phaseProgress(path, skillCompletions, SKILL_GRAPH);
   const timeline = dynamicTimeline(path, progress, today, learner.studyDays);
@@ -975,6 +1066,18 @@ function PathView({
         </ul>
       )}
       {notice && <p className="mypath-notice" role="status">{notice}</p>}
+      {saved && onRegenerate && needsGraphRefresh(path, SKILL_GRAPH.version) && (
+        <div className="mypath-graph-refresh" role="status">
+          <p>
+            <b>Curriculum updated.</b> Your route was built from an older
+            version of the skill graph. Refresh it to pick up new and
+            improved resources — finished and known work stays pinned.
+          </p>
+          <button type="button" className="mypath-primary" onClick={onRegenerate}>
+            Refresh my route
+          </button>
+        </div>
+      )}
 
       <div className="mypath-actions top">
         {onBack && (
@@ -998,7 +1101,7 @@ function PathView({
       </div>
       {!signedIn && (
         <p className="mypath-signin">
-          Your path is saved on this device and works fully offline.{" "}
+          Your path is saved on this device, so your plan and progress are available offline once the app has loaded; resources themselves need a connection.{" "}
           <button type="button" className="mypath-link" onClick={onSignIn}>
             Sign in to sync
           </button>{" "}
@@ -1039,6 +1142,36 @@ function PathView({
           </li>
         ))}
       </ol>
+
+      {path.projectIds.length > 0 && (
+        <>
+          <h2 className="mypath-section" id="roadmap-projects">Proof projects</h2>
+          <p className="mypath-hint">
+            {saved
+              ? "Your proof-of-skill projects — open a brief, tick must-haves, add evidence when shipped."
+              : "Proof projects on this route — briefs open here; completion tracking starts with your path."}
+          </p>
+          <div className="mypath-projects">
+            {path.projectIds.map((projectId) => {
+              const total = groupedWeeks
+                .flatMap((week) => week.items)
+                .filter((item) => item.kind === "project" && item.id === projectId)
+                .reduce((sum, item) => sum + item.hours, 0);
+              return (
+                <ProjectCard
+                  key={projectId}
+                  projectId={projectId}
+                  hours={Math.round(total * 10) / 10}
+                  paceText={paceHint(total, path.weeklyHours)}
+                  showCompletion={saved}
+                  completion={completions[projectId] ?? emptyProjectCompletion(projectId)}
+                  onCompletionChange={updateCompletion}
+                />
+              );
+            })}
+          </div>
+        </>
+      )}
 
       <h2 className="mypath-section">Week by week</h2>
       {saved && (

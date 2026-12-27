@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "../lib/supabase";
-import { unifiedWeeks } from "../data/unifiedCurriculum";
+import { getSupabase, mayHaveSupabaseSession } from "../lib/supabase";
+import { unifiedWeeks } from "../data/legacyWeeks";
 import { createGoalPlan, defaultGoalPlan, todayKey } from "../lib/date";
 import { hasMeaningfulProgress, loadValue, loadWeeks, loadProjects, mergeBackupProgress, persistProgress, readLocalProgress, safeSetValue } from "../lib/progressStorage";
 import { hasCoreData } from "../lib/coreStateSync";
-import { readCoreStateLocal } from "../lib/learnerPathStorage";
+import { dispatchCoreStateApplied, readCoreStateLocal } from "../lib/learnerPathStorage";
+import { classifyStorageKey } from "../lib/multiTab";
 import {
   decideLocalOwner,
   loadLocalOwnerId,
@@ -46,12 +47,28 @@ export function useLearningProgress() {
 
   useEffect(() => {
     let active = true;
-    supabase.auth.getSession()
-      .then(({ data, error }) => {
+    let subscription: { unsubscribe: () => void } | null = null;
+    if (
+      !mayHaveSupabaseSession(
+        typeof localStorage !== "undefined" ? localStorage : null,
+        window.location.search,
+        window.location.hash,
+      )
+    ) {
+      setAuthLoading(false);
+      return () => { active = false; };
+    }
+    getSupabase()
+      .then(async (supabase) => {
+        const { data, error } = await supabase.auth.getSession();
         if (!active) return;
         if (error) console.error("Unable to restore authentication session:", error.message);
         setSession(data.session);
         setAuthLoading(false);
+        subscription = supabase.auth.onAuthStateChange((_event, nextSession) => {
+          setSession(nextSession);
+          setAuthLoading(false);
+        }).data.subscription;
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -59,11 +76,7 @@ export function useLearningProgress() {
         setSession(null);
         setAuthLoading(false);
       });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-      setAuthLoading(false);
-    });
-    return () => { active = false; subscription.unsubscribe(); };
+    return () => { active = false; subscription?.unsubscribe(); };
   }, []);
 
   // Owner gate: if this device's data belongs to a different account,
@@ -106,6 +119,20 @@ export function useLearningProgress() {
     setSyncEnabledFor(userId);
   };
   const syncSession = session && syncEnabledFor === session.user.id ? session : null;
+
+  // Multi-tab: another tab's writes refresh this tab instead of being
+  // overwritten by this tab's next persist (last-write-wins loss).
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      const kind = classifyStorageKey(event.key);
+      if (kind === "legacy") applyProgress(readLocalProgress());
+      else if (kind === "core") dispatchCoreStateApplied();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+    // applyProgress is stable enough for this listener's lifetime.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const { syncStatus, syncMessage } = useCloudProgressSync(syncSession, progressSnapshot, applyProgress, ownerChoice);
 
   useEffect(() => { safeSetValue("devlearn-weeks-unified-v1", weeks); }, [weeks]);
@@ -145,6 +172,10 @@ export function useLearningProgress() {
     setNotes((current) => current.filter((note) => note.id !== id));
     setDeletedNoteIds((current) => current.includes(id) ? current : [...current, id]);
   };
+  const restoreNote = (note: (typeof notes)[number]) => {
+    setNotes((current) => current.some((item) => item.id === note.id) ? current : [note, ...current]);
+    setDeletedNoteIds((current) => current.filter((id) => id !== note.id));
+  };
   const deleteProject = (id: string) => {
     setProjects((current) => current.filter((project) => project.id !== id));
     setDeletedProjectIds((current) => current.includes(id) ? current : [...current, id]);
@@ -152,7 +183,7 @@ export function useLearningProgress() {
 
   return {
     weeks, setWeeks, notes, setNotes, projects, setProjects, goal, setGoal, goalPlan, setGoalPlan, review, setReview, dsaDone, setDsaDone,
-    deleteNote, deleteProject, mergeBackup, deletedNoteIds, deletedProjectIds, taskUpdatedAt,
+    deleteNote, restoreNote, deleteProject, mergeBackup, deletedNoteIds, deletedProjectIds, taskUpdatedAt,
     session, authLoading, syncStatus, syncMessage,
     syncSession, ownerChoice, ownerPromptUserId, resolveOwnerChoice, allTasks, completed, progress, completedWeeks, weeksBehind, projectedDate, nextTasks,
     toggleTask, setProjectStatus,
