@@ -4,6 +4,7 @@ import {
   FolderKanban, RefreshCw, Route, Sparkles,
 } from "lucide-react";
 import { SKILL_GRAPH } from "../data/skillGraph";
+import { trackFunnelEventOnce } from "../lib/analytics";
 import { interviewCountdownWeeks, replanPath, type GeneratedPath } from "../lib/pathEngine";
 import {
   CORE_STATE_APPLIED_EVENT,
@@ -130,6 +131,12 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
     let next = skillCompletions;
     const now = new Date().toISOString();
     for (const [skillId, state] of entries) next = setSkillState(next, skillId, state, now);
+    if (
+      entries.some(([, state]) => state === "done") &&
+      !Object.values(skillCompletions).some((item) => item.state === "done")
+    ) {
+      trackFunnelEventOnce("first_skill_completed");
+    }
     undoToast.show(toastMessage, skillCompletions, toastOptions);
     setSkillCompletions(next);
     saveSkillCompletions(next);

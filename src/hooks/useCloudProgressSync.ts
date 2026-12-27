@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
-import { isProgressSnapshot, mergeProgress, readLocalProgress } from "../lib/progressStorage";
+import { emptyProgressSnapshot, isProgressSnapshot, mergeProgress, readLocalProgress } from "../lib/progressStorage";
+import type { LocalOwnerChoice } from "../lib/localOwner";
 import {
   classifyLegacySyncError,
   type LegacySyncStatus,
@@ -24,6 +25,7 @@ export function useCloudProgressSync(
   session: Session | null,
   snapshot: ProgressSnapshot,
   onApply: (snapshot: ProgressSnapshot) => void,
+  ownerChoice: LocalOwnerChoice = "merge",
 ) {
   const [syncStatus, setSyncStatus] = useState<SyncStatus>("local");
   const [syncMessage, setSyncMessage] = useState("");
@@ -35,6 +37,8 @@ export function useCloudProgressSync(
   const userIdRef = useRef<string | null>(null);
   const flushRef = useRef<() => Promise<void>>(async () => undefined);
   const loadRef = useRef<() => Promise<void>>(async () => undefined);
+  const ownerChoiceRef = useRef(ownerChoice);
+  ownerChoiceRef.current = ownerChoice;
 
   snapshotRef.current = snapshot;
   onApplyRef.current = onApply;
@@ -119,7 +123,19 @@ export function useCloudProgressSync(
         return;
       }
       const remote = isProgressSnapshot(data?.data) ? data.data : undefined;
-      const merged = remote ? mergeProgress(latestLocal, remote) : latestLocal;
+      // Account-switch choices: "account" replaces device data with the
+      // account's (empty when the account has none); "device" overwrites
+      // the account with this device's data; "merge" is the loss-averse
+      // union. The user picked explicitly — never guess here.
+      const choice = ownerChoiceRef.current;
+      const merged =
+        choice === "account"
+          ? (remote ?? emptyProgressSnapshot())
+          : choice === "device"
+            ? latestLocal
+            : remote
+              ? mergeProgress(latestLocal, remote)
+              : latestLocal;
       onApplyRef.current(merged);
 
       const { error: saveError } = await supabase.from("user_progress").upsert(
@@ -135,9 +151,15 @@ export function useCloudProgressSync(
 
       cloudReadyRef.current = true;
       setSyncStatus("synced");
-      setSyncMessage(remote
-        ? "Cloud and this device were merged."
-        : "This device's progress was backed up to your cloud account.");
+      setSyncMessage(
+        ownerChoiceRef.current === "account"
+          ? "Your account data was loaded on this device."
+          : ownerChoiceRef.current === "device"
+            ? "This device's progress was saved to your account."
+            : remote
+              ? "Cloud and this device were merged."
+              : "This device's progress was backed up to your cloud account.",
+      );
       window.clearTimeout(syncTimerRef.current);
       syncTimerRef.current = window.setTimeout(() => void flushRef.current(), 250);
     } catch (error) {

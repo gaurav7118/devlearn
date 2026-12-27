@@ -24,14 +24,14 @@ const PRIVACY: Section[] = [
   {
     heading: "Optional account and sync",
     body: [
-      "If you sign in with Google, GitHub, or an email magic link, authentication and database services are provided by Supabase. For email sign-in we process the email address you enter so Supabase can send the link. We then store the account identifiers Supabase provides (such as your email address and user id) and the data you sync: your learner profile, generated path, skill/project/interview-practice progress (core sync), and earlier workspace progress such as notes, projects and weekly review (legacy progress sync). Sync exists so your roadmap follows you across devices; a local plan is claimed to your account on first sign-in.",
+      "If you sign in with Google, GitHub, or an email magic link, authentication and database services are provided by Supabase. For email sign-in we process the email address you enter so Supabase can send the link. We then store the account identifiers Supabase provides (such as your email address and user id) and the data you sync: your learner profile, generated path, skill/project/interview-practice progress (core sync), and earlier workspace progress such as notes, projects and weekly review (legacy progress sync). Sync exists so your roadmap follows you across devices; a local plan is claimed to your account on first sign-in. If a device holds a different account\u2019s data, sync pauses and asks you to choose before anything is merged.",
       "Synced rows are protected by database row-level security so an account can only access its own data. We do not sell personal data, and we do not share it for third-party advertising.",
     ],
   },
   {
     heading: "Analytics and error tracking",
     body: [
-      "DevLearner uses Plausible Analytics for privacy-respecting, aggregate usage statistics (page views, referrers, device type). Plausible works without cookies and does not track you across sites or collect personal data. We use Sentry for error tracking: when the app crashes, Sentry receives the error, stack trace, browser/device type and page URL so we can fix it. It does not receive your learning content, notes or account password.",
+      "DevLearner uses Plausible Analytics for privacy-respecting, aggregate usage statistics (page views, referrers, device type) plus a small set of anonymous funnel events so we can tell whether onboarding and learning are working: onboarding started, onboarding completed, path saved, first skill completed, signed in (with only the sign-in provider name — Google, GitHub or email), and returned in week two. These events carry no name, email, roadmap content or other personal data, and the once-per-device events store only a yes/no flag in your browser. Plausible works without cookies and does not track you across sites. We use Sentry for error tracking: when the app crashes, Sentry receives the error, stack trace, browser/device type, app release and the page path (query strings and fragments — which can contain sign-in tokens — are stripped before sending) so we can fix it. It does not receive your learning content, notes or account password.",
       "Our hosting and database providers necessarily process technical data (such as IP address and request logs) to serve the site securely, under their own terms.",
     ],
   },

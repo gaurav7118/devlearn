@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import * as Sentry from "@sentry/react";
 
 type Props = { children: ReactNode };
 type State = { hasError: boolean };
@@ -12,6 +13,11 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("DevLearner encountered an unexpected UI error.", error, info.componentStack);
+    // Report to Sentry (scrubbed in instrument.ts beforeSend) so real
+    // crashes are visible instead of only hitting the user's console.
+    Sentry.captureException(error, {
+      contexts: { react: { componentStack: info.componentStack ?? "" } },
+    });
   }
 
   render() {
