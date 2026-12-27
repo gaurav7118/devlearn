@@ -4,6 +4,7 @@ import {
   ExternalLink, Flag, FolderKanban, Gauge, Route, Sparkles,
 } from "lucide-react";
 import { SKILL_GRAPH } from "../data/skillGraph";
+import { trackFunnelEventOnce } from "../lib/analytics";
 import { generatePath, interviewCountdownWeeks, replanPath, type GeneratedPath } from "../lib/pathEngine";
 import {
   dynamicTimeline,
@@ -198,6 +199,13 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
     if (mode === "onboarding") saveOnboardingAnswers(answers);
   }, [answers, mode]);
 
+  // Funnel (once per device, no personal data): onboarding start and
+  // reaching the reveal. Adjust-answers re-entry does not re-count.
+  useEffect(() => {
+    if (mode === "onboarding" && !savedProfile) trackFunnelEventOnce("onboarding_started");
+    if (mode === "reveal") trackFunnelEventOnce("onboarding_completed");
+  }, [mode, savedProfile]);
+
   // Phase 2c: cloud/backup core state applied locally — reload profile/path.
   // Only auto-switch to the saved view when this device had no profile yet,
   // so an in-progress "adjust answers" flow is never yanked away.
@@ -249,6 +257,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
       return;
     }
     clearOnboardingAnswers();
+    trackFunnelEventOnce("path_saved");
     setSavedProfile(preview.profile);
     setSavedPath(preview.path);
     setMode("saved");
@@ -842,6 +851,12 @@ function PathView({
     let next = skillCompletions;
     const now = new Date().toISOString();
     for (const [skillId, state] of entries) next = setSkillState(next, skillId, state, now);
+    if (
+      entries.some(([, state]) => state === "done") &&
+      !Object.values(skillCompletions).some((item) => item.state === "done")
+    ) {
+      trackFunnelEventOnce("first_skill_completed");
+    }
     if (toastMessage) undoToast.show(toastMessage, skillCompletions, toastOptions);
     setSkillCompletions(next);
     saveSkillCompletions(next);

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import DashboardPage from "../components/DashboardPage";
 const KnowledgePage = lazy(() => import("../pages/KnowledgePage"));
@@ -13,7 +13,9 @@ import { useLearningProgress } from "../hooks/useLearningProgress";
 import { useDailyQuote } from "../hooks/useDailyQuote";
 import { createBackupPayload, createNote, parseBackupPayload } from "../lib/workspaceActions";
 import { signInWithEmailMagicLink as runEmailSignIn, signInWithGitHub as runGitHubSignIn, signInWithGoogle as runGoogleSignIn, signOut as runSignOut } from "../lib/authActions";
-import SignInOptions from "./SignInOptions";
+import SignInModal from "./SignInModal";
+import AccountSwitchPrompt from "./AccountSwitchPrompt";
+import { maybeTrackWeek2Return, trackSignedIn } from "../lib/analytics";
 import { CORE_STATE_APPLIED_EVENT, dispatchCoreStateApplied, dispatchCoreStateChanged, loadSavedPath, loadSavedProfile, updateProfileWeeklyHours, persistCoreStateLocal, readCoreStateLocal } from "../lib/learnerPathStorage";
 import { mergeCoreState } from "../lib/coreStateSync";
 import { useCoreStateSync } from "../hooks/useCoreStateSync";
@@ -37,7 +39,7 @@ export default function DevLearnWorkspace() {
   const {
     weeks, setWeeks, notes, setNotes, projects, setProjects, goal, setGoal, deleteNote, mergeBackup, deletedNoteIds, deletedProjectIds, taskUpdatedAt,
     goalPlan, review, setReview, dsaDone,
-    session, authLoading, syncStatus, syncMessage,
+    session, authLoading, syncStatus, syncMessage, syncSession, ownerChoice, ownerPromptUserId, resolveOwnerChoice,
   } = useLearningProgress();
   const [search,setSearch]=useState("");
   const [modal,setModal]=useState<"note"|null>(null);
@@ -79,12 +81,23 @@ export default function DevLearnWorkspace() {
   const [hasSavedPath, setHasSavedPath] = useState(() => Boolean(loadSavedPath()));
   useEffect(() => { setLearnerProfile(loadSavedProfile()); setHasSavedPath(Boolean(loadSavedPath())); }, [page, session]);
   // Phase 2c core sync (roadmap profile/path/progress) alongside legacy sync.
-  const coreSync = useCoreStateSync(session);
+  const coreSync = useCoreStateSync(syncSession, ownerChoice);
   useEffect(() => {
     const reload = () => { setLearnerProfile(loadSavedProfile()); setHasSavedPath(Boolean(loadSavedPath())); };
     window.addEventListener(CORE_STATE_APPLIED_EVENT, reload);
     return () => window.removeEventListener(CORE_STATE_APPLIED_EVENT, reload);
   }, []);
+  // Funnel: signed_in once per session appearance (provider name only),
+  // returned_week2 derived locally from profile age. No personal data.
+  const signedInTrackedForRef = useRef<string | null>(null);
+  useEffect(() => {
+    const userId = session?.user.id ?? null;
+    if (!userId) { signedInTrackedForRef.current = null; return; }
+    if (signedInTrackedForRef.current === userId) return;
+    signedInTrackedForRef.current = userId;
+    trackSignedIn(session?.user.app_metadata?.provider as string | undefined);
+  }, [session?.user.id, session?.user.app_metadata?.provider]);
+  useEffect(() => { maybeTrackWeek2Return(learnerProfile?.createdAt); }, [learnerProfile?.createdAt]);
   const combinedSyncStatus = combineSyncStatus(Boolean(session), syncStatus, coreSync.status);
   const combinedSyncMessage = [...new Set([coreSync.message, syncMessage].filter(Boolean))].join(" ");
   const lastSyncedLabel = coreSync.lastSyncedAt
@@ -120,7 +133,7 @@ export default function DevLearnWorkspace() {
   };
   return <div className="app-shell" data-theme={theme}>
     <WorkspaceNavigation page={page} goal={weeklyGoalLabel} viewer={viewer} mobileMoreOpen={mobileMoreOpen} setMobileMoreOpen={setMobileMoreOpen} onNavigate={goToPage} />
-    <main className="main"><header className="topbar"><div className="crumb">{page!=="overview"&&<button className="back-to-home" onClick={()=>goToPage("overview")} aria-label="Back to overview"><ChevronLeft size={17}/><span>Back</span></button>}<span className="crumb-context">Workspace <i>/</i> {pageTitle}</span></div><div className="top-actions"><button className="theme-toggle" onClick={()=>setTheme(current=>current==="dark"?"light":"dark")} aria-label={theme==="dark"?"Switch to light theme":"Switch to dark theme"} title={theme==="dark"?"Switch to light theme":"Switch to dark theme"}>{theme==="dark"?<Sun size={16}/>:<Moon size={16}/>}<span>{theme==="dark"?"Light":"Dark"}</span></button>{viewer.mode!=="guest"&&<div className="week-pill"><span className="live-dot"/> Personal roadmap</div>}{viewer.mode!=="guest"&&<span className={"sync-pill "+combinedSyncStatus} title={syncPillTitle}><Cloud size={14}/>{combinedSyncStatus==="local"?"Local only":combinedSyncStatus==="syncing"?"Syncing…":combinedSyncStatus==="synced"?"Synced":combinedSyncStatus==="offline"?"Offline":combinedSyncStatus==="setup-needed"?"Sync paused":"Sync issue"}</span>}{authLoading?null:session?<button className="auth-action" onClick={signOut} title={session.user.email||"Sign out"}><LogOut size={15}/><span>Sign out</span></button>:<button className="auth-action" onClick={openSignIn}><Cloud size={15}/><span>Sign in to sync</span></button>}{viewer.showBackup&&<button className="icon-btn" title="Export backup" onClick={exportData}><Download size={17}/></button>}{viewer.mode==="member"&&<div className="avatar small" aria-hidden="true">{viewer.initial}</div>}</div></header>
+    <main className="main"><header className="topbar"><div className="crumb">{page!=="overview"&&<button className="back-to-home" onClick={()=>goToPage("overview")} aria-label="Back to overview"><ChevronLeft size={17}/><span>Back</span></button>}<span className="crumb-context">Workspace <i>/</i> {pageTitle}</span></div><div className="top-actions"><button className="theme-toggle" onClick={()=>setTheme(current=>current==="dark"?"light":"dark")} aria-label={theme==="dark"?"Switch to light theme":"Switch to dark theme"} title={theme==="dark"?"Switch to light theme":"Switch to dark theme"}>{theme==="dark"?<Sun size={16}/>:<Moon size={16}/>}<span>{theme==="dark"?"Light":"Dark"}</span></button>{viewer.mode!=="guest"&&<div className="week-pill"><span className="live-dot"/> Personal roadmap</div>}{viewer.mode!=="guest"&&<span className={"sync-pill "+combinedSyncStatus} title={syncPillTitle}><Cloud size={14}/>{combinedSyncStatus==="local"?"Local only":combinedSyncStatus==="syncing"?"Syncing…":combinedSyncStatus==="synced"?"Synced":combinedSyncStatus==="offline"?"Offline":combinedSyncStatus==="setup-needed"?"Sync paused":"Sync issue"}</span>}{authLoading?null:session?<button className="auth-action" onClick={signOut} title={session.user.email||"Sign out"}><LogOut size={15}/><span>Sign out</span></button>:<button className="auth-action" onClick={openSignIn} aria-label="Sign in to sync"><Cloud size={15}/><span>Sign in to sync</span></button>}{viewer.showBackup&&<button className="icon-btn" title="Export backup" onClick={exportData}><Download size={17}/></button>}{viewer.mode==="member"&&<div className="avatar small" aria-hidden="true">{viewer.initial}</div>}</div></header>
       <div className="content">
       <Suspense key={page} fallback={<p className="page-loading" role="status">Loading…</p>}>
       {page==="overview"&&<DashboardPage dailyQuote={dailyQuote} refreshQuote={()=>refreshQuote(true)} goal={goal} projects={projects} setPage={setPage} viewer={viewer} profile={learnerProfile} onSignIn={openSignIn} />}
@@ -134,8 +147,9 @@ export default function DevLearnWorkspace() {
       </Suspense>
       </div><footer className="footer"><span>DEVLEARNER <i>·</i> YOUR ROUTE, NOT EVERYONE'S ROADMAP</span><span className="footer-links"><button className="footer-link" onClick={()=>setPage("privacy")}>Privacy</button><button className="footer-link" onClick={()=>setPage("terms")}>Terms</button><a className="footer-link" href="mailto:support@devlearner.co.in?subject=DevLearner%20feedback">Feedback</a></span></footer>
     </main>
-    {toast&&<div className="toast"><Check size={16}/>{toast}</div>}
-    {signInOpen&&!session&&<div className="modal-backdrop" onMouseDown={(event)=>{if(event.target===event.currentTarget)setSignInOpen(false);}}><div className="modal signin-modal" role="dialog" aria-modal="true" aria-labelledby="signin-title"><div className="modal-head"><h3 id="signin-title">Sign in to sync</h3><button type="button" className="icon-btn" onClick={()=>setSignInOpen(false)} aria-label="Close sign-in">×</button></div><p className="signin-intro">Your roadmap stays on this device until you sign in. Choose Google, GitHub, or an email magic link.</p><SignInOptions onGoogle={signInWithGoogle} onGitHub={signInWithGitHub} onEmailMagicLink={signInWithEmail}/></div></div>}
+    {toast&&<div className="toast" role="status" aria-live="polite"><Check size={16}/>{toast}</div>}
+    {signInOpen&&!session&&<SignInModal onClose={()=>setSignInOpen(false)} onGoogle={signInWithGoogle} onGitHub={signInWithGitHub} onEmailMagicLink={signInWithEmail}/>}
+    {ownerPromptUserId&&session&&<AccountSwitchPrompt accountLabel={session.user.email||"your account"} onChoose={resolveOwnerChoice} onExportBackup={exportData} onSignOut={signOut}/>}
     <WorkspaceModal
       modal={modal}
       setModal={setModal}

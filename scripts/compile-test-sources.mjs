@@ -25,6 +25,9 @@ const args = [
   "src/lib/viewerState.ts",
   "src/lib/weeklyTarget.ts",
   "src/lib/sidebarPreference.ts",
+  "src/lib/analytics.ts",
+  "src/lib/localOwner.ts",
+  "src/lib/sentryScrub.ts",
   "src/data/skillGraph.ts",
 ];
 

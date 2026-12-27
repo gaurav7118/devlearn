@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
+import { emptyCoreState } from "../lib/coreStateSync";
+import type { LocalOwnerChoice } from "../lib/localOwner";
 import {
   coreStateToRow,
   hasCoreData,
@@ -44,7 +46,7 @@ const isOnline = (): boolean =>
  * been created yet it reports "setup-needed" and leaves local data
  * untouched — the app remains fully usable local-only. Never throws.
  */
-export function useCoreStateSync(session: Session | null) {
+export function useCoreStateSync(session: Session | null, ownerChoice: LocalOwnerChoice = "merge") {
   const [status, setStatus] = useState<CoreSyncStatus>("local");
   const [message, setMessage] = useState("");
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(
@@ -63,6 +65,8 @@ export function useCoreStateSync(session: Session | null) {
   const timerRef = useRef<number | undefined>(undefined);
   const noteRef = useRef("");
   const lastAttemptRef = useRef(0);
+  const ownerChoiceRef = useRef(ownerChoice);
+  ownerChoiceRef.current = ownerChoice;
 
   const markSynced = useCallback((syncedMessage: string) => {
     pendingRef.current = false;
@@ -254,10 +258,16 @@ export function useCoreStateSync(session: Session | null) {
         setupNeededRef.current = false;
         const local = readCoreStateLocal();
         if (!data) {
-          // No cloud row yet: claim this device's roadmap, if it has one.
           versionRef.current = null;
           readyRef.current = true;
-          if (hasCoreData(local)) {
+          if (ownerChoiceRef.current === "account") {
+            // Explicit choice: account wins, and it has nothing stored,
+            // so the other account's device copy is cleared locally.
+            persistCoreStateLocal(emptyCoreState());
+            dispatchCoreStateApplied();
+            markSynced("Your account data was loaded on this device.");
+          } else if (hasCoreData(local)) {
+            // No cloud row yet: claim this device's roadmap.
             await upload(userId, local, true);
           } else {
             markSynced("Your roadmap will sync to your account as you build it.");
@@ -272,7 +282,15 @@ export function useCoreStateSync(session: Session | null) {
         }
         versionRef.current = typeof data.version === "number" ? data.version : 1;
         readyRef.current = true;
-        if (!hasCoreData(local) && hasCoreData(cloud)) {
+        if (ownerChoiceRef.current === "account") {
+          persistCoreStateLocal(cloud);
+          dispatchCoreStateApplied();
+          markSynced("Your roadmap was loaded from your account.");
+        } else if (ownerChoiceRef.current === "device") {
+          // Explicit choice: device copy replaces the account's row
+          // (version guard still applies via upload).
+          await upload(userId, local, true);
+        } else if (!hasCoreData(local) && hasCoreData(cloud)) {
           persistCoreStateLocal(cloud);
           dispatchCoreStateApplied();
           markSynced("Your roadmap was loaded from your account.");

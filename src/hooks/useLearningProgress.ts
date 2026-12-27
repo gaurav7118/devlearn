@@ -1,9 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { unifiedWeeks } from "../data/unifiedCurriculum";
 import { createGoalPlan, defaultGoalPlan, todayKey } from "../lib/date";
-import { loadValue, loadWeeks, loadProjects, mergeBackupProgress, persistProgress, safeSetValue } from "../lib/progressStorage";
+import { hasMeaningfulProgress, loadValue, loadWeeks, loadProjects, mergeBackupProgress, persistProgress, readLocalProgress, safeSetValue } from "../lib/progressStorage";
+import { hasCoreData } from "../lib/coreStateSync";
+import { readCoreStateLocal } from "../lib/learnerPathStorage";
+import {
+  decideLocalOwner,
+  loadLocalOwnerId,
+  stampLocalOwnerId,
+  type LocalOwnerChoice,
+} from "../lib/localOwner";
 import { useCloudProgressSync } from "./useCloudProgressSync";
 import { toggleWeekTask } from "../lib/workspaceActions";
 import type { GoalPlan, Note, Project, ProgressSnapshot, Week } from "../types";
@@ -58,7 +66,47 @@ export function useLearningProgress() {
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
-  const { syncStatus, syncMessage } = useCloudProgressSync(session, progressSnapshot, applyProgress);
+  // Owner gate: if this device's data belongs to a different account,
+  // BOTH sync systems stay paused (session withheld) until the user
+  // explicitly chooses load-account / keep-device / merge. Guest data
+  // (no owner stamp) claims smoothly into the first sign-in.
+  const [ownerPromptUserId, setOwnerPromptUserId] = useState<string | null>(null);
+  const [ownerChoice, setOwnerChoice] = useState<LocalOwnerChoice>("merge");
+  const [syncEnabledFor, setSyncEnabledFor] = useState<string | null>(null);
+  const gateCheckedForRef = useRef<string | null>(null);
+  useEffect(() => {
+    const userId = session?.user.id ?? null;
+    if (!userId) {
+      gateCheckedForRef.current = null;
+      setOwnerPromptUserId(null);
+      setSyncEnabledFor(null);
+      setOwnerChoice("merge");
+      return;
+    }
+    if (gateCheckedForRef.current === userId) return;
+    gateCheckedForRef.current = userId;
+    const hasLocalData =
+      hasCoreData(readCoreStateLocal()) || hasMeaningfulProgress(readLocalProgress());
+    const decision = decideLocalOwner(loadLocalOwnerId(), userId, hasLocalData);
+    if (decision.kind === "prompt") {
+      setOwnerPromptUserId(userId);
+      setSyncEnabledFor(null);
+    } else {
+      if (decision.stampOwner) stampLocalOwnerId(userId);
+      setOwnerPromptUserId(null);
+      setSyncEnabledFor(userId);
+    }
+  }, [session?.user.id]);
+  const resolveOwnerChoice = (choice: LocalOwnerChoice) => {
+    const userId = session?.user.id;
+    if (!userId) return;
+    setOwnerChoice(choice);
+    stampLocalOwnerId(userId);
+    setOwnerPromptUserId(null);
+    setSyncEnabledFor(userId);
+  };
+  const syncSession = session && syncEnabledFor === session.user.id ? session : null;
+  const { syncStatus, syncMessage } = useCloudProgressSync(syncSession, progressSnapshot, applyProgress, ownerChoice);
 
   useEffect(() => { safeSetValue("devlearn-weeks-unified-v1", weeks); }, [weeks]);
   useEffect(() => { safeSetValue("devlearn-notes", notes); }, [notes]);
@@ -105,7 +153,8 @@ export function useLearningProgress() {
   return {
     weeks, setWeeks, notes, setNotes, projects, setProjects, goal, setGoal, goalPlan, setGoalPlan, review, setReview, dsaDone, setDsaDone,
     deleteNote, deleteProject, mergeBackup, deletedNoteIds, deletedProjectIds, taskUpdatedAt,
-    session, authLoading, syncStatus, syncMessage, allTasks, completed, progress, completedWeeks, weeksBehind, projectedDate, nextTasks,
+    session, authLoading, syncStatus, syncMessage,
+    syncSession, ownerChoice, ownerPromptUserId, resolveOwnerChoice, allTasks, completed, progress, completedWeeks, weeksBehind, projectedDate, nextTasks,
     toggleTask, setProjectStatus,
   };
 }

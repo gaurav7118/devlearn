@@ -91,6 +91,40 @@ function mergeById<T extends { id: string }>(preferred: T[], fallback: T[]): T[]
   return [...items.values()];
 }
 
+/** Empty legacy snapshot (account-switch "load account" with no cloud row). */
+export function emptyProgressSnapshot(): ProgressSnapshot {
+  return {
+    weeks: unifiedWeeks,
+    notes: [],
+    projects: [],
+    goal: "",
+    goalPlan: defaultGoalPlan(),
+    review: { wins: "", blockers: "", next: "" },
+    dsaDone: [],
+    deletedNoteIds: [],
+    deletedProjectIds: [],
+    taskUpdatedAt: {},
+  };
+}
+
+/** True when a legacy snapshot carries user data worth protecting. */
+export function hasMeaningfulProgress(snapshot: ProgressSnapshot): boolean {
+  return Boolean(
+    snapshot.notes.length ||
+    snapshot.projects.length ||
+    snapshot.goal.trim() ||
+    snapshot.goalPlan?.started ||
+    snapshot.review.wins.trim() ||
+    snapshot.review.blockers.trim() ||
+    snapshot.review.next.trim() ||
+    snapshot.dsaDone.length ||
+    (snapshot.deletedNoteIds?.length ?? 0) ||
+    (snapshot.deletedProjectIds?.length ?? 0) ||
+    Object.keys(snapshot.taskUpdatedAt ?? {}).length ||
+    snapshot.weeks.some((week) => week.tasks.some((task) => task.done)),
+  );
+}
+
 export function mergeProgress(local: ProgressSnapshot, cloud: ProgressSnapshot): ProgressSnapshot {
   const weeks = unifiedWeeks.map((week) => {
     const localWeek = local.weeks.find((item) => item.week === week.week);
