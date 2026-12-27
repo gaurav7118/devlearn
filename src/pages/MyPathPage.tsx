@@ -11,6 +11,7 @@ import {
   incompletePrerequisites,
   matchesSkillFilter,
   pathProgress,
+  phaseProgress,
   skillState,
   skillUndoMessage,
   type SkillFilter,
@@ -754,6 +755,7 @@ function PathView({
   );
   const today = new Date().toISOString().slice(0, 10);
   const progress = pathProgress(path, skillCompletions, completions, SKILL_GRAPH, today);
+  const livePhases = phaseProgress(path, skillCompletions, SKILL_GRAPH);
   const timeline = dynamicTimeline(path, progress, today, learner.studyDays);
   const weekDates = useMemo(
     () => new Map(
@@ -939,8 +941,35 @@ function PathView({
 
       <h2 className="mypath-section">Phases</h2>
       <ol className="mypath-phases">
-        {phases.map((phase, index) => (
-          <li key={phase}><span>{index + 1}</span>{phaseTitle.get(phase) ?? phase}</li>
+        {livePhases.map((phase, index) => (
+          <li
+            key={phase.phaseId}
+            className={phase.complete ? "complete" : phase.current ? "current" : undefined}
+            aria-current={phase.current ? "step" : undefined}
+          >
+            <span className="mypath-phase-num" aria-hidden="true">
+              {phase.complete ? <Check size={13} /> : index + 1}
+            </span>
+            <span className="mypath-phase-main">
+              <b>{phase.title}</b>
+              {phase.current && <em>Current phase</em>}
+              <span
+                className="mypath-phase-track"
+                role="progressbar"
+                aria-label={`${phase.title} progress`}
+                aria-valuenow={phase.percent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <span style={{ width: `${phase.percent}%` }} />
+              </span>
+            </span>
+            <span className="mypath-phase-count">
+              {saved
+                ? `${phase.resolved}/${phase.total} skills${phase.known > 0 ? ` · ${phase.known} known` : ""}`
+                : `${phase.total} skills`}
+            </span>
+          </li>
         ))}
       </ol>
 

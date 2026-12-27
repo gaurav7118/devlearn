@@ -210,6 +210,69 @@ export const pathProgress = (
   };
 };
 
+export type PhaseProgress = {
+  phaseId: string;
+  title: string;
+  /** Completed through learning. */
+  done: number;
+  /** Skipped because already known; counts toward resolved. */
+  known: number;
+  total: number;
+  resolved: number;
+  /** 0-100, resolved/total. */
+  percent: number;
+  complete: boolean;
+  /** Phase of the next incomplete skill; false everywhere when finished. */
+  current: boolean;
+};
+
+/**
+ * Live per-phase progress for the Roadmap phases list (Phase 2d).
+ * Phases appear in graph order, only when the path contains their
+ * skills; pinned completed skills from a re-plan still count.
+ */
+export const phaseProgress = (
+  path: GeneratedPath,
+  skillCompletions: SkillCompletions,
+  graph: SkillGraph,
+): PhaseProgress[] => {
+  const skillById = new Map(graph.skills.map((skill) => [skill.id, skill]));
+  const skillIds = [...new Set([...path.completedSkillIds, ...path.skillIds])];
+  const nextSkillId = path.skillIds.find((id) => !isSkillResolved(path, skillCompletions, id));
+  const currentPhaseId = nextSkillId ? skillById.get(nextSkillId)?.phase : undefined;
+  const byPhase = new Map<string, { done: number; known: number; total: number }>();
+  for (const id of skillIds) {
+    const phase = skillById.get(id)?.phase;
+    if (!phase) continue;
+    const entry = byPhase.get(phase) ?? { done: 0, known: 0, total: 0 };
+    entry.total += 1;
+    const state = skillState(path, skillCompletions, id);
+    if (state === "done") entry.done += 1;
+    else if (state === "known") entry.known += 1;
+    byPhase.set(phase, entry);
+  }
+  const titleById = new Map(graph.phases.map((phase) => [phase.id, phase.title]));
+  const orderedIds = [
+    ...graph.phases.map((phase) => phase.id).filter((id) => byPhase.has(id)),
+    ...[...byPhase.keys()].filter((id) => !titleById.has(id)),
+  ];
+  return orderedIds.map((phaseId) => {
+    const entry = byPhase.get(phaseId)!;
+    const resolved = entry.done + entry.known;
+    return {
+      phaseId,
+      title: titleById.get(phaseId) ?? phaseId,
+      done: entry.done,
+      known: entry.known,
+      total: entry.total,
+      resolved,
+      percent: entry.total === 0 ? 100 : Math.round((resolved / entry.total) * 100),
+      complete: entry.total > 0 && resolved === entry.total,
+      current: phaseId === currentPhaseId,
+    };
+  });
+};
+
 export type TodayFocusItem = {
   skill: Skill;
   /** Hours this skill takes in the plan (all its week slices). */

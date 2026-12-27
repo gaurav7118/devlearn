@@ -23,6 +23,8 @@ const args = [
   "src/lib/pathProgress.ts",
   "src/lib/navigation.ts",
   "src/lib/viewerState.ts",
+  "src/lib/weeklyTarget.ts",
+  "src/lib/sidebarPreference.ts",
   "src/data/skillGraph.ts",
 ];
 

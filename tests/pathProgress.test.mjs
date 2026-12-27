@@ -10,6 +10,7 @@ const {
   matchesSkillFilter,
   skillState,
   pathProgress,
+  phaseProgress,
   scheduleStatus,
   todayFocus,
   weekStartOf,
@@ -428,4 +429,34 @@ test("prerequisite note + undo copy: upfront heads-up, immediate action", () => 
     "Marked as known — heads up, it builds on Prompt design fundamentals +1 more.",
   );
   assert.equal(skillUndoMessage("NumPy", "done", []), "Marked done · NumPy");
+});
+
+test("phase progress is live: done/known/total, percent, complete, current", () => {
+  const none = phaseProgress(path, {}, graph);
+  assert.deepEqual(none.map((p) => [p.phaseId, p.resolved, p.total, p.percent, p.complete, p.current]), [
+    ["foundations", 0, 2, 0, false, true],
+    ["build", 0, 2, 0, false, false],
+  ]);
+  const mixed = phaseProgress(path, {
+    a: { skillId: "a", completedAt: "2026-12-08T10:00:00.000Z" },
+    b: { skillId: "b", completedAt: "2026-12-08T10:00:00.000Z", state: "known" },
+    c: { skillId: "c", completedAt: "2026-12-09T10:00:00.000Z" },
+  }, graph);
+  assert.deepEqual(mixed.map((p) => [p.done, p.known, p.resolved, p.percent, p.complete, p.current]), [
+    [1, 1, 2, 100, true, false],
+    [1, 0, 1, 50, false, true],
+  ]);
+  const all = phaseProgress(path, {
+    a: { skillId: "a", completedAt: "2026-12-08T10:00:00.000Z" },
+    b: { skillId: "b", completedAt: "2026-12-08T10:00:00.000Z" },
+    c: { skillId: "c", completedAt: "2026-12-08T10:00:00.000Z" },
+    d: { skillId: "d", completedAt: "2026-12-08T10:00:00.000Z" },
+  }, graph);
+  assert.ok(all.every((p) => p.complete && !p.current && p.percent === 100));
+  // Pinned completed skills from a re-plan still count in their phase.
+  const pinned = phaseProgress({ ...path, skillIds: ["c", "d"], completedSkillIds: ["a", "b"] }, {}, graph);
+  assert.deepEqual(pinned.map((p) => [p.phaseId, p.resolved, p.total, p.complete, p.current]), [
+    ["foundations", 2, 2, true, false],
+    ["build", 0, 2, false, true],
+  ]);
 });

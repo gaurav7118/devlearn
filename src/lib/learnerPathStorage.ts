@@ -12,6 +12,7 @@ import type {
 } from "../types";
 import type { GeneratedPath } from "./pathEngine";
 import type { CoreState } from "./coreStateSync";
+import { withWeeklyHours } from "./weeklyTarget";
 
 /**
  * Local-first storage for custom paths (Phase 2a).
@@ -720,6 +721,31 @@ export const saveSkillCompletions = (completions: SkillCompletions): boolean => 
   const ok = write(SKILL_COMPLETIONS_KEY, JSON.stringify(completions));
   if (ok) dispatchCoreStateChanged();
   return ok;
+};
+
+/**
+ * Change the weekly target from Weekly review (Phase 2d): update the
+ * profile (core-synced) and the saved path's pace so sidebar, dashboard,
+ * settings, review and timeline all agree. Week slices are not repacked
+ * here — the dashboard re-plan does that. Returns false without a profile.
+ */
+export const updateProfileWeeklyHours = (hours: number): boolean => {
+  const profile = withWeeklyHours(loadSavedProfile(), hours, new Date().toISOString());
+  if (!profile) return false;
+  const path = loadSavedPath();
+  const profileOk = write(PROFILE_KEY, JSON.stringify(profile));
+  const pathOk = path
+    ? write(PATH_KEY, JSON.stringify({
+        ...path,
+        weeklyHours: hours,
+        profileSnapshot: { ...path.profileSnapshot, weeklyHours: hours },
+      }))
+    : true;
+  if (profileOk && pathOk) {
+    dispatchCoreStateChanged();
+    dispatchCoreStateApplied();
+  }
+  return profileOk && pathOk;
 };
 
 export const saveProfileAndPath = (profile: LearnerProfile, path: GeneratedPath): boolean => {

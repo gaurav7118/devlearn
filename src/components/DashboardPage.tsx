@@ -1,9 +1,11 @@
 import { ArrowRight, ArrowUpRight, CalendarDays, Cloud, FolderKanban, Route, Sparkles } from "lucide-react";
 import Stat from "./Stat";
-import CustomPathToday from "./CustomPathToday";
+import { Suspense, lazy } from "react";
+const CustomPathToday = lazy(() => import("./CustomPathToday"));
 import DailyQuoteCard from "./DailyQuoteCard";
 import type { LearnerProfile, Project } from "../types";
 import type { ViewerState } from "../lib/viewerState";
+import { weeklyTargetLabel } from "../lib/weeklyTarget";
 
 type Props = {
   dailyQuote: { quote: string; author: string };
@@ -32,7 +34,7 @@ const EXAMPLES = [
 export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects, setPage, viewer, profile, onSignIn }: Props) {
   const activeProjects = projects.filter((project) => project.status !== "Completed").length;
   const completedProjects = projects.length - activeProjects;
-  const weeklyTarget = profile ? `${profile.weeklyHours} hours` : goal;
+  const weeklyTarget = weeklyTargetLabel(profile?.weeklyHours, goal);
 
   return (
     <>
@@ -100,7 +102,7 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
               <button className="text-btn" onClick={onSignIn}>Sign in</button>
             </div>
           )}
-          <CustomPathToday setPage={setPage} />
+          <Suspense fallback={<p className="page-loading" role="status">Loading your route…</p>}><CustomPathToday setPage={setPage} /></Suspense>
           {viewer.showStats && (
             <div className="stats-grid">
               <Stat
@@ -110,12 +112,12 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
                 sub={completedProjects ? `${completedProjects} completed and ready to showcase` : "Build proof of your skills"}
                 color="orange"
               />
-              {weeklyTarget && (
+              {(
                 <Stat
                   icon={<CalendarDays />}
                   label="Weekly target"
                   value={weeklyTarget}
-                  sub="Flexible — no daily streak"
+                  sub={weeklyTarget === "Not set yet" ? "Set it in Weekly review" : "Flexible — no daily streak"}
                   color="green"
                 />
               )}
