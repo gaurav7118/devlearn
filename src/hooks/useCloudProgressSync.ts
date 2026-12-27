@@ -2,9 +2,23 @@ import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { isProgressSnapshot, mergeProgress, readLocalProgress } from "../lib/progressStorage";
+import {
+  classifyLegacySyncError,
+  type LegacySyncStatus,
+} from "../lib/syncStatus";
 import type { ProgressSnapshot } from "../types";
 
-type SyncStatus = "local" | "syncing" | "synced" | "offline" | "error";
+type SyncStatus = LegacySyncStatus;
+
+const OFFLINE_MESSAGE =
+  "You're offline. Changes are saved on this device and will sync when you're online.";
+
+const errorMessage = (error: unknown, fallback: string): string =>
+  error instanceof Error
+    ? error.message
+    : typeof (error as { message?: unknown })?.message === "string"
+      ? ((error as { message: string }).message)
+      : fallback;
 
 export function useCloudProgressSync(
   session: Session | null,
@@ -18,19 +32,26 @@ export function useCloudProgressSync(
   const syncTimerRef = useRef<number | undefined>(undefined);
   const snapshotRef = useRef(snapshot);
   const onApplyRef = useRef(onApply);
+  const userIdRef = useRef<string | null>(null);
   const flushRef = useRef<() => Promise<void>>(async () => undefined);
+  const loadRef = useRef<() => Promise<void>>(async () => undefined);
 
   snapshotRef.current = snapshot;
   onApplyRef.current = onApply;
+  userIdRef.current = session?.user.id ?? null;
+
+  // Network failure reads "Offline"; a coded server error reads
+  // "Sync issue". navigator.onLine alone never decides: it can report
+  // offline on a working connection and online with no route out.
+  const markError = (error: unknown, fallback: string) => {
+    const classified = classifyLegacySyncError(error, navigator.onLine);
+    setSyncStatus(classified);
+    setSyncMessage(classified === "offline" ? OFFLINE_MESSAGE : errorMessage(error, fallback));
+  };
 
   flushRef.current = async () => {
-    const userId = session?.user.id;
+    const userId = userIdRef.current;
     if (!userId || !cloudReadyRef.current) return;
-    if (!navigator.onLine) {
-      setSyncStatus("offline");
-      setSyncMessage("You're offline. Changes are saved on this device and will sync when you're online.");
-      return;
-    }
     if (syncBusyRef.current) {
       window.clearTimeout(syncTimerRef.current);
       syncTimerRef.current = window.setTimeout(() => void flushRef.current(), 300);
@@ -45,16 +66,17 @@ export function useCloudProgressSync(
         { user_id: userId, data: payload, updated_at: new Date().toISOString() },
         { onConflict: "user_id" },
       );
+      if (userIdRef.current !== userId) return;
       if (error) {
-        setSyncStatus(navigator.onLine ? "error" : "offline");
-        setSyncMessage(error.message);
+        markError(error, "Cloud sync failed.");
       } else {
+        // A completed request proves reachability: synced, even if
+        // navigator.onLine disagrees.
         setSyncStatus("synced");
         setSyncMessage("All changes saved to your account.");
       }
     } catch (error) {
-      setSyncStatus("error");
-      setSyncMessage(error instanceof Error ? error.message : "Cloud sync failed.");
+      if (userIdRef.current === userId) markError(error, "Cloud sync failed.");
     } finally {
       syncBusyRef.current = false;
       if (snapshotRef.current !== payload && cloudReadyRef.current) {
@@ -64,22 +86,17 @@ export function useCloudProgressSync(
     }
   };
 
-  useEffect(() => {
-    const userId = session?.user.id;
-    if (!userId) {
-      cloudReadyRef.current = false;
-      window.clearTimeout(syncTimerRef.current);
-      setSyncStatus("local");
-      setSyncMessage("");
-      return;
-    }
-
-    let cancelled = false;
+  // Initial claim/load/merge. Also the retry path when the first
+  // attempt failed (e.g. genuinely offline at sign-in): focus/online
+  // re-runs it instead of leaving the status stuck.
+  loadRef.current = async () => {
+    const userId = userIdRef.current;
+    if (!userId || syncBusyRef.current) return;
+    syncBusyRef.current = true;
     cloudReadyRef.current = false;
     setSyncStatus("syncing");
     setSyncMessage("Loading cloud progress…");
-
-    async function loadCloudProgress() {
+    try {
       // Include the latest in-memory state as well as localStorage so edits made
       // while the initial request is in flight are not overwritten.
       const local = mergeProgress(readLocalProgress(), snapshotRef.current);
@@ -89,10 +106,9 @@ export function useCloudProgressSync(
         .eq("user_id", userId)
         .maybeSingle();
 
-      if (cancelled) return;
+      if (userIdRef.current !== userId) return;
       if (error) {
-        setSyncStatus("error");
-        setSyncMessage(error.message);
+        markError(error, "Cloud sync failed.");
         return;
       }
 
@@ -111,32 +127,36 @@ export function useCloudProgressSync(
         { onConflict: "user_id" },
       );
 
-      if (cancelled) return;
+      if (userIdRef.current !== userId) return;
       if (saveError) {
-        setSyncStatus("error");
-        setSyncMessage(saveError.message);
+        markError(saveError, "Cloud sync failed.");
         return;
       }
 
       cloudReadyRef.current = true;
-      setSyncStatus(navigator.onLine ? "synced" : "offline");
+      setSyncStatus("synced");
       setSyncMessage(remote
         ? "Cloud and this device were merged."
         : "This device's progress was backed up to your cloud account.");
       window.clearTimeout(syncTimerRef.current);
       syncTimerRef.current = window.setTimeout(() => void flushRef.current(), 250);
+    } catch (error) {
+      if (userIdRef.current === userId) markError(error, "Cloud sync failed.");
+    } finally {
+      syncBusyRef.current = false;
     }
+  };
 
-    void loadCloudProgress().catch((error: unknown) => {
-      if (!cancelled) {
-        setSyncStatus("error");
-        setSyncMessage(error instanceof Error ? error.message : "Cloud sync failed.");
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
+  useEffect(() => {
+    const userId = session?.user.id;
+    if (!userId) {
+      cloudReadyRef.current = false;
+      window.clearTimeout(syncTimerRef.current);
+      setSyncStatus("local");
+      setSyncMessage("");
+      return;
+    }
+    void loadRef.current();
   }, [session?.user.id]);
 
   useEffect(() => {
@@ -155,11 +175,19 @@ export function useCloudProgressSync(
     if (!userId) return;
 
     const refresh = async () => {
-      if (!cloudReadyRef.current || syncBusyRef.current || !navigator.onLine || document.visibilityState !== "visible") return;
+      if (document.visibilityState !== "visible") return;
+      // First load never succeeded (offline at sign-in, server error):
+      // retry the claim/load rather than staying offline/error forever.
+      if (!cloudReadyRef.current) {
+        await loadRef.current();
+        return;
+      }
+      if (syncBusyRef.current) return;
       syncBusyRef.current = true;
       try {
         const { data, error } = await supabase.from("user_progress")
           .select("data").eq("user_id", userId).maybeSingle();
+        if (userIdRef.current !== userId) return;
         if (error) throw error;
         if (data?.data !== undefined && !isProgressSnapshot(data.data)) {
           throw new Error("Cloud data has an unsupported format. Local progress was left untouched.");
@@ -171,13 +199,13 @@ export function useCloudProgressSync(
             { user_id: userId, data: merged, updated_at: new Date().toISOString() },
             { onConflict: "user_id" },
           );
+          if (userIdRef.current !== userId) return;
           if (saveError) throw saveError;
         }
         setSyncStatus("synced");
         setSyncMessage("Cloud progress is up to date.");
       } catch (error) {
-        setSyncStatus(navigator.onLine ? "error" : "offline");
-        setSyncMessage(error instanceof Error ? error.message : "Cloud refresh failed.");
+        if (userIdRef.current === userId) markError(error, "Cloud refresh failed.");
       } finally {
         syncBusyRef.current = false;
         if (cloudReadyRef.current) {
@@ -188,10 +216,14 @@ export function useCloudProgressSync(
     };
 
     const handleOnline = () => {
-      setSyncStatus("syncing");
+      // Reconnecting re-checks with a real request; the result, not
+      // the event, decides synced vs offline.
       void refresh();
     };
-    const handleOffline = () => setSyncStatus("offline");
+    const handleOffline = () => {
+      setSyncStatus("offline");
+      setSyncMessage(OFFLINE_MESSAGE);
+    };
     const handleVisibility = () => {
       if (document.visibilityState === "visible") void refresh();
     };

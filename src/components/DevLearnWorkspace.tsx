@@ -15,6 +15,7 @@ import { signInWithGoogle as runGoogleSignIn, signOut as runSignOut } from "../l
 import { CORE_STATE_APPLIED_EVENT, dispatchCoreStateApplied, dispatchCoreStateChanged, loadSavedPath, loadSavedProfile, persistCoreStateLocal, readCoreStateLocal } from "../lib/learnerPathStorage";
 import { mergeCoreState } from "../lib/coreStateSync";
 import { useCoreStateSync } from "../hooks/useCoreStateSync";
+import { combineSyncStatus } from "../lib/syncStatus";
 import { resolveViewer } from "../lib/viewerState";
 import { BookOpen, CalendarDays, Check, ChevronLeft, Cloud, Download, LayoutDashboard, LogOut, Moon, Route, Settings, Sun } from "lucide-react";
 
@@ -78,12 +79,7 @@ export default function DevLearnWorkspace() {
     window.addEventListener(CORE_STATE_APPLIED_EVENT, reload);
     return () => window.removeEventListener(CORE_STATE_APPLIED_EVENT, reload);
   }, []);
-  const combinedSyncStatus = !session ? "local"
-    : coreSync.status === "setup-needed" ? "setup-needed"
-    : syncStatus === "error" || coreSync.status === "error" ? "error"
-    : syncStatus === "offline" || coreSync.status === "offline" ? "offline"
-    : syncStatus === "syncing" || coreSync.status === "syncing" || syncStatus === "local" || coreSync.status === "local" ? "syncing"
-    : "synced";
+  const combinedSyncStatus = combineSyncStatus(Boolean(session), syncStatus, coreSync.status);
   const combinedSyncMessage = [...new Set([coreSync.message, syncMessage].filter(Boolean))].join(" ");
   const lastSyncedLabel = coreSync.lastSyncedAt
     ? new Date(coreSync.lastSyncedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
