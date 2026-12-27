@@ -37,7 +37,7 @@ export default function DevLearnWorkspace() {
     setMobileMoreOpen,
   } = useWorkspaceNavigation();
   const {
-    weeks, setWeeks, notes, setNotes, projects, setProjects, goal, setGoal, deleteNote, mergeBackup, deletedNoteIds, deletedProjectIds, taskUpdatedAt,
+    weeks, setWeeks, notes, setNotes, projects, setProjects, goal, setGoal, deleteNote, restoreNote, mergeBackup, deletedNoteIds, deletedProjectIds, taskUpdatedAt,
     goalPlan, review, setReview, dsaDone,
     session, authLoading, syncStatus, syncMessage, syncSession, ownerChoice, ownerPromptUserId, resolveOwnerChoice,
   } = useLearningProgress();
@@ -138,7 +138,7 @@ export default function DevLearnWorkspace() {
       <Suspense key={page} fallback={<p className="page-loading" role="status">Loading…</p>}>
       {page==="overview"&&<DashboardPage dailyQuote={dailyQuote} refreshQuote={()=>refreshQuote(true)} goal={goal} projects={projects} setPage={setPage} viewer={viewer} profile={learnerProfile} onSignIn={openSignIn} />}
       {page==="mypath"&&<MyPathPage signedIn={Boolean(session)} onSignIn={openSignIn} onPathSaved={()=>{}} />}
-      {page==="knowledge"&&<KnowledgePage notes={notes} filteredNotes={filteredNotes} search={search} setSearch={setSearch} onDeleteNote={deleteNote} onAddNote={()=>setModal("note")} />}
+      {page==="knowledge"&&<KnowledgePage notes={notes} filteredNotes={filteredNotes} search={search} setSearch={setSearch} onDeleteNote={deleteNote} onRestoreNote={restoreNote} onAddNote={()=>setModal("note")} />}
       {page==="review"&&<ReviewPage review={review} setReview={setReview} goal={goal} setGoal={setGoal} weeklyHours={learnerProfile?.weeklyHours} studyDays={learnerProfile?.studyDays} onWeeklyHoursChange={(hours)=>{ if(hours!==null) updateProfileWeeklyHours(hours); setLearnerProfile(loadSavedProfile()); }} onSave={()=>notify("Weekly review saved automatically")} />}
       {page==="privacy"&&<LegalPage kind="privacy" setPage={setPage} />}
       {page==="terms"&&<LegalPage kind="terms" setPage={setPage} />}

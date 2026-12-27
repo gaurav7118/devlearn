@@ -1,8 +1,9 @@
-import { ArrowRight, ArrowUpRight, CalendarDays, Cloud, FolderKanban, Route, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, Cloud, FolderKanban, Sparkles } from "lucide-react";
 import Stat from "./Stat";
 import { Suspense, lazy } from "react";
 const CustomPathToday = lazy(() => import("./CustomPathToday"));
 import DailyQuoteCard from "./DailyQuoteCard";
+const SamplePlanCard = lazy(() => import("./SamplePlanCard"));
 import type { LearnerProfile, Project } from "../types";
 import type { ViewerState } from "../lib/viewerState";
 import { weeklyTargetLabel } from "../lib/weeklyTarget";
@@ -25,11 +26,7 @@ const HOW_IT_WORKS = [
   { title: "Prove it with projects", text: "Build, check the definition of done, ship evidence." },
 ];
 
-const EXAMPLES = [
-  { who: "Fresher · student", route: "Python basics first, long courses at 1x, first AI project by month 3." },
-  { who: "Backend dev · 5+ years", route: "APIs and databases skipped as known; straight to LLM apps and RAG." },
-  { who: "Frontend dev · React", route: "TypeScript track: AI features in your stack, first shipped feature in ~3 months." },
-];
+
 
 export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects, setPage, viewer, profile }: Props) {
   const activeProjects = projects.filter((project) => project.status !== "Completed").length;
@@ -38,7 +35,9 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
 
   return (
     <>
-      <DailyQuoteCard quote={dailyQuote.quote} author={dailyQuote.author} onRefresh={() => refreshQuote(true)} />
+      {viewer.mode !== "guest" && (
+        <DailyQuoteCard quote={dailyQuote.quote} author={dailyQuote.author} onRefresh={() => refreshQuote(true)} />
+      )}
 
       {viewer.mode === "guest" ? (
         <section className="guest-landing" aria-label="About DevLearner">
@@ -54,25 +53,25 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
           </button>
           <p className="guest-note">No account needed. Your plan is saved on this device; sign in later to sync.</p>
 
+          <Suspense fallback={<p className="page-loading" role="status">Loading example route…</p>}><SamplePlanCard onBuildOwn={() => setPage("mypath")} /></Suspense>
+
           <div className="guest-steps">
             {HOW_IT_WORKS.map((step, index) => (
-              <div className="guest-step" key={step.title}>
+              <button
+                type="button"
+                className="guest-step guest-step-btn"
+                key={step.title}
+                onClick={() => setPage("mypath")}
+                aria-label={`${step.title} — start building your route`}
+              >
                 <span className="guest-step-num">{index + 1}</span>
                 <b>{step.title}</b>
                 <p>{step.text}</p>
-              </div>
+              </button>
             ))}
           </div>
 
-          <div className="guest-examples">
-            <h2><Route size={16} /> Same goal, different routes</h2>
-            {EXAMPLES.map((example) => (
-              <div className="guest-example" key={example.who}>
-                <b>{example.who}</b>
-                <p>{example.route}</p>
-              </div>
-            ))}
-          </div>
+          <DailyQuoteCard quote={dailyQuote.quote} author={dailyQuote.author} onRefresh={() => refreshQuote(true)} />
 
           <p className="guest-trust">
             <Sparkles size={14} /> Free resources only · honest timelines · skip what you already know · forgiving re-plans
@@ -110,6 +109,10 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
                 value={String(activeProjects)}
                 sub={completedProjects ? `${completedProjects} completed and ready to showcase` : "Build proof of your skills"}
                 color="orange"
+                onClick={() => {
+                  try { sessionStorage.setItem("devlearn.scrollTo", "projects"); } catch { /* private mode */ }
+                  setPage("mypath");
+                }}
               />
               {(
                 <Stat

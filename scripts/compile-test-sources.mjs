@@ -29,6 +29,9 @@ const args = [
   "src/lib/localOwner.ts",
   "src/lib/sentryScrub.ts",
   "src/data/skillGraph.ts",
+  "src/lib/samplePlan.ts",
+  "src/lib/firstSession.ts",
+  "src/lib/returnLoop.ts",
 ];
 
 const result = spawnSync("npx", ["tsc", ...args], { stdio: "inherit", shell: process.platform === "win32" });

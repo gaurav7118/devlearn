@@ -60,14 +60,14 @@ export const emptyAnswers = (): OnboardingAnswers => ({
   currentRole: "",
   stack: [],
   ratings: {},
-  timelineMonths: 6,
-  weeklyHours: 5,
+  timelineMonths: 0,
+  weeklyHours: 0,
   studyDays: [],
   depthPreference: "",
   learningStyle: "mixed",
   interviewTargetRole: "",
   interviewCompanyType: "",
-  interviewWeeks: 4,
+  interviewWeeks: 0,
   interviewRounds: [],
   interviewWeakestRounds: [],
 });
@@ -111,7 +111,8 @@ export const relevantRatingKeys = (answers: OnboardingAnswers): RatingKey[] => {
   if (stack.has("python") || role === "data") relevant.add("python");
   if (
     role === "backend" || role === "fullstack" || role === "data" ||
-    stack.has("node") || stack.has("spring") || stack.has("java") || stack.has("go")
+    stack.has("node") || stack.has("spring") || stack.has("java") || stack.has("go") ||
+    stack.has("csharp") || stack.has("dotnet") || stack.has("php") || stack.has("rust")
   ) {
     relevant.add("apis");
     relevant.add("databases");
@@ -124,7 +125,9 @@ export const relevantRatingKeys = (answers: OnboardingAnswers): RatingKey[] => {
   ) {
     relevant.add("cloud");
   }
-  if (role === "data") relevant.add("ml-basics");
+  // ML basics is the most relevant area for an AI route — never hide
+  // it behind "tap to change" (audit finding).
+  relevant.add("ml-basics");
   for (const key of RATING_KEYS) {
     const rating = answers.ratings[key];
     if (rating && rating !== "none") relevant.add(key);
@@ -207,8 +210,8 @@ export const parseOnboardingAnswers = (raw: string | null): OnboardingAnswers | 
       if (typeof value === "string" && RATINGS.has(value)) ratings[key] = value as SkillRating;
     }
   }
-  const timeline = typeof data.timelineMonths === "number" ? data.timelineMonths : 6;
-  const hours = typeof data.weeklyHours === "number" ? data.weeklyHours : 5;
+  const timeline = typeof data.timelineMonths === "number" ? data.timelineMonths : 0;
+  const hours = typeof data.weeklyHours === "number" ? data.weeklyHours : 0;
   return {
     step: Number.isInteger(data.step) ? Math.min(6, Math.max(0, data.step as number)) : 0,
     goal: typeof data.goal === "string" ? data.goal : "",
@@ -222,8 +225,8 @@ export const parseOnboardingAnswers = (raw: string | null): OnboardingAnswers | 
         : "",
     stack: asStringArray(data.stack),
     ratings,
-    timelineMonths: [1, 2, 3, 6, 9, 12].includes(timeline) ? timeline : 6,
-    weeklyHours: hours >= 1 && hours <= 40 ? hours : 5,
+    timelineMonths: [1, 2, 3, 6, 9, 12].includes(timeline) ? timeline : 0,
+    weeklyHours: hours >= 1 && hours <= 20 ? Math.round(hours) : 0,
     studyDays: asDayArray(data.studyDays),
     depthPreference:
       data.depthPreference === "core" || data.depthPreference === "depth"
@@ -243,7 +246,7 @@ export const parseOnboardingAnswers = (raw: string | null): OnboardingAnswers | 
         : "",
     interviewWeeks: INTERVIEW_WEEK_OPTIONS.includes(data.interviewWeeks as never)
       ? (data.interviewWeeks as number)
-      : 4,
+      : 0,
     interviewRounds: asRoundArray(data.interviewRounds),
     interviewWeakestRounds: asRoundArray(data.interviewWeakestRounds),
   };
@@ -267,11 +270,46 @@ export const isStepComplete = (answers: OnboardingAnswers, step: number): boolea
       // "none" (see relevantRatingKeys). No relevant keys = complete.
       return relevantRatingKeys(answers).every((key) => answers.ratings[key] !== undefined);
     case 4:
-      return answers.timelineMonths > 0 && answers.weeklyHours > 0;
+      return isInterviewAnswers(answers)
+        ? answers.interviewWeeks > 0 && answers.weeklyHours > 0
+        : answers.timelineMonths > 0 && answers.weeklyHours > 0;
     case 5:
       return answers.depthPreference !== "";
     default:
       return true;
+  }
+};
+
+/**
+ * Why Continue is disabled, in plain words — silent disabled buttons
+ * were an audit finding. Empty string when the step is complete.
+ */
+export const stepMissingHint = (answers: OnboardingAnswers, step: number): string => {
+  if (isStepComplete(answers, step)) return "";
+  switch (step) {
+    case 0:
+      return "Choose one goal to continue.";
+    case 1:
+      if (!answers.experienceBand && !answers.currentRole)
+        return "Pick your experience and your current role — both answers shape your route.";
+      return answers.experienceBand
+        ? "Pick your current role to continue."
+        : "Pick your experience to continue.";
+    case 2:
+      return "Pick a target role and company type — interview rounds differ by both.";
+    case 3:
+      if (isInterviewAnswers(answers)) return "Pick at least one round you expect.";
+      return "Rate each area shown — honest ratings let us skip what you know.";
+    case 4:
+      if (answers.weeklyHours <= 0)
+        return "Set your weekly hours (1–20) — your whole timeline is built around them.";
+      return isInterviewAnswers(answers)
+        ? "Pick when your interviews are."
+        : "Pick a timeline — we'll show honestly whether it fits.";
+    case 5:
+      return "Choose how deep you want to go.";
+    default:
+      return "";
   }
 };
 
