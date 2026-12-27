@@ -37,3 +37,38 @@ export function workspacePagePath(page: string): string {
   if (LEGACY_REDIRECTS.has(page)) return "/mypath";
   return `/${page}`;
 }
+
+/**
+ * Old HashRouter bookmarks (/#/mypath) -> clean path (/mypath).
+ * Supabase auth fragments (#access_token=..., #error=...) are NOT routes
+ * and return null so the auth flow is left untouched.
+ */
+export function legacyHashRedirect(hash: string, search = ""): string | null {
+  if (!hash.startsWith("#/")) return null;
+  const route = hash.slice(1);
+  const [pathname, hashQuery = ""] = route.split("?", 2);
+  const resolved = resolveWorkspacePage(pathname);
+  const target = resolved === null ? "/" : workspacePagePath(resolved);
+  const query = hashQuery || search.replace(/^\?/, "");
+  return query ? `${target}?${query}` : target;
+}
+
+/** Encode a deep link for the GitHub Pages 404 fallback (public/404.html). */
+export function encodePagesFallback(pathname: string, search = "", hash = ""): string {
+  const path = pathname.replace(/^\//, "").replace(/&/g, "~and~");
+  const query = search.replace(/^\?/, "").replace(/&/g, "~and~");
+  return `/?/${path}${query ? `&${query}` : ""}${hash}`;
+}
+
+/**
+ * Decode the GitHub Pages fallback URL (/?mypath&x=1) back to the clean
+ * deep link (/mypath?x=1). Returns null for ordinary URLs, including
+ * Supabase auth callbacks (?code=... / #access_token=...).
+ */
+export function pagesFallbackRedirect(search: string, hash = ""): string | null {
+  if (!search.startsWith("?/")) return null;
+  const [pathPart, ...queryParts] = search.slice(2).split("&");
+  const pathname = `/${pathPart.replace(/~and~/g, "&")}`;
+  const query = queryParts.join("&").replace(/~and~/g, "&");
+  return `${pathname}${query ? `?${query}` : ""}${hash}`;
+}
