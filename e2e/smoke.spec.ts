@@ -19,14 +19,14 @@ test("guest landing shows value prop, sample route and start CTA", async ({ page
   await expect(page.getByRole("button", { name: /Start — 6 questions/i })).toBeVisible();
   // Eyebrow in the sample card; the topbar crumb can carry the same
   // words on other pages, so take the first match.
-  await expect(page.getByText(/EXAMPLE ROUTE/i).first()).toBeVisible();
+  await expect(page.getByText("EXAMPLE ROUTE", { exact: true })).toBeVisible();
   await expect(page.getByText(/weeks/i).first()).toBeVisible();
 });
 
 test("sample-route page is reachable and labelled an example", async ({ page }) => {
   await page.goto("/sample-route");
   await expect(page).toHaveURL(/\/sample-route$/);
-  await expect(page.getByText(/EXAMPLE ROUTE/i).first()).toBeVisible();
+  await expect(page.getByText("EXAMPLE ROUTE", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Build my route/i })).toBeVisible();
 });
 
