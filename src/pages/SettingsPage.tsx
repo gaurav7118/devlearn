@@ -15,10 +15,11 @@ interface SettingsPageProps {
   signInWithGoogle: () => void;
   exportData: () => void;
   importBackup: (file: File) => void;
+  setPage: (page: string) => void;
 }
 
 export default function SettingsPage(props: SettingsPageProps) {
-  const { profile, theme, setTheme, session, syncStatus, syncMessage, lastSyncedAt, signOut, signInWithGoogle, exportData, importBackup } = props;
+  const { profile, theme, setTheme, session, syncStatus, syncMessage, lastSyncedAt, signOut, signInWithGoogle, exportData, importBackup, setPage } = props;
   const lastSyncedLabel = lastSyncedAt
     ? new Date(lastSyncedAt).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })
     : "";
@@ -68,6 +69,14 @@ export default function SettingsPage(props: SettingsPageProps) {
           </label>
         </div>
         <div className="setting-note">Import merges valid backup data with your current workspace, including roadmap profile and progress; it does not delete existing notes, projects or progress. Keep a copy of your JSON backup outside this device.</div>
+      </section>
+      <section className="panel settings-card">
+        <div className="settings-symbol"><Check size={20}/></div><h3>Privacy & terms</h3>
+        <p>DevLearner is local-first: your roadmap lives on this device unless you sign in to sync. Read exactly what is stored, synced, and linked.</p>
+        <div className="backup-actions">
+          <button className="secondary-btn" onClick={()=>setPage("privacy")}>Privacy Policy</button>
+          <button className="secondary-btn" onClick={()=>setPage("terms")}>Terms of Service</button>
+        </div>
       </section>
     </div>
   </>;

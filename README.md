@@ -1,8 +1,8 @@
-# DevLearn
+# DevLearner
 
 **Your route, not everyone's roadmap.**
 
-DevLearn is a personal roadmap engine for developers. Instead of handing everyone the same static roadmap, it builds a route around where you're starting from — your experience, stack, goal, timeline, and weekly time — using free resources only and honest time estimates.
+DevLearner is a personal roadmap engine for developers. Instead of handing everyone the same static roadmap, it builds a route around where you're starting from — your experience, stack, goal, timeline, and weekly time — using free resources only and honest time estimates.
 
 **Live app:** [devlearn.live](https://devlearn.live)
 
@@ -89,7 +89,7 @@ Legacy curriculum data files remain under `src/data/` for preserved user progres
 
 ## Contributing & feedback
 
-DevLearn is built in the open but is still pre-launch and moving fast. Issues and feedback are welcome — especially resource suggestions (free, current, genuinely good) and onboarding/route-quality reports. Resource additions must pass the freshness rules: fast-moving topics need recent material, and every video carries a published year + last-checked date.
+DevLearner is built in the open but is still pre-launch and moving fast. Issues and feedback are welcome — especially resource suggestions (free, current, genuinely good) and onboarding/route-quality reports. Resource additions must pass the freshness rules: fast-moving topics need recent material, and every video carries a published year + last-checked date.
 
 ## License
 

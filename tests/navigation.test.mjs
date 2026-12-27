@@ -19,7 +19,7 @@ test("home aliases resolve to overview and canonicalise to /", () => {
 });
 
 test("remaining sections remain routable and unknown routes go home", () => {
-  for (const page of ["knowledge", "review", "settings"]) {
+  for (const page of ["knowledge", "review", "settings", "privacy", "terms"]) {
     assert.equal(resolveWorkspacePage(`/${page}`), page);
     assert.equal(workspacePagePath(page), `/${page}`);
   }

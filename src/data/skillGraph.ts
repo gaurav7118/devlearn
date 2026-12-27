@@ -2,7 +2,7 @@ import type { GoalDefinition, ProofProject, Skill, SkillGraph } from "../types";
 import { INTERVIEW_BRIEFS } from "./interviewBriefs";
 
 /**
- * DevLearn skill graph — AI engineering domain (v1 content).
+ * DevLearner skill graph — AI engineering domain (v1 content).
  *
  * Curated data, reviewed like code: this graph is the quality moat.
  * Rules operate on skills, not courses; resources attach to skills and are
@@ -11,7 +11,7 @@ import { INTERVIEW_BRIEFS } from "./interviewBriefs";
  * `core: true` = job-ready core (the default path). Non-core skills are the
  * explicit depth track for learners who choose deeper understanding.
  *
- * Extending DevLearn to another track (web development, DSA, DevOps, ...)
+ * Extending DevLearner to another track (web development, DSA, DevOps, ...)
  * means adding skills/projects with a new `domain` plus a GoalDefinition
  * below — the path engine is domain-agnostic and needs no changes.
  */

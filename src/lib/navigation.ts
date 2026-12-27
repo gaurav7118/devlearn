@@ -4,6 +4,8 @@ export const WORKSPACE_PAGES = [
   "knowledge",
   "review",
   "settings",
+  "privacy",
+  "terms",
 ] as const;
 
 export type WorkspacePage = (typeof WORKSPACE_PAGES)[number];

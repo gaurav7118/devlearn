@@ -39,11 +39,11 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
       <DailyQuoteCard quote={dailyQuote.quote} author={dailyQuote.author} onRefresh={() => refreshQuote(true)} />
 
       {viewer.mode === "guest" ? (
-        <section className="guest-landing" aria-label="About DevLearn">
-          <div className="eyebrow">DEVLEARN · PERSONAL ROADMAP ENGINE</div>
+        <section className="guest-landing" aria-label="About DevLearner">
+          <div className="eyebrow">DEVLEARNER · PERSONAL ROADMAP ENGINE</div>
           <h1>Your route, not everyone&apos;s roadmap.</h1>
           <p className="guest-lede">
-            Tell DevLearn where you are starting from and where you want to reach.
+            Tell DevLearner where you are starting from and where you want to reach.
             It builds a week-by-week route around your experience, stack and weekly
             time — free resources only, honest time estimates, no “job-ready in 30 days”.
           </p>
@@ -74,6 +74,11 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
 
           <p className="guest-trust">
             <Sparkles size={14} /> Free resources only · honest timelines · skip what you already know · forgiving re-plans
+          </p>
+          <p className="guest-legal">
+            <button className="text-btn" onClick={() => setPage("privacy")}>Privacy Policy</button>
+            <span aria-hidden="true">·</span>
+            <button className="text-btn" onClick={() => setPage("terms")}>Terms of Service</button>
           </p>
         </section>
       ) : (

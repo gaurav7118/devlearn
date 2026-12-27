@@ -18,7 +18,7 @@ export type ProgressSnapshot = {
 };
 
 // --- Custom learning paths (Phase 1) ---
-// Domain-agnostic by design: DevLearn starts with AI engineering, but the
+// Domain-agnostic by design: DevLearner starts with AI engineering, but the
 // graph/engine must extend to any development track (web, DSA, DevOps, ...)
 // by adding graph data + a goal definition, not by rewriting the engine.
 // So goals/domains/tracks are string ids resolved against data registries,
