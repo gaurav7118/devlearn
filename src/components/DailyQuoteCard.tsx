@@ -1,4 +1,4 @@
-import { Activity } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
 type DailyQuoteCardProps = {
   quote: string;
@@ -16,7 +16,7 @@ export default function DailyQuoteCard({ quote, author, onRefresh }: DailyQuoteC
         <small>— {author}</small>
       </div>
       <button className="quote-refresh" onClick={onRefresh} title="Get another quote" aria-label="Get another quote">
-        <Activity size={16} />
+        <RefreshCw size={16} />
       </button>
     </section>
   );

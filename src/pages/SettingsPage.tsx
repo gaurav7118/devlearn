@@ -2,7 +2,8 @@ import type { Dispatch, SetStateAction } from "react";
 import type { Session } from "@supabase/supabase-js";
 import PageIntro from "../components/PageIntro";
 import { weeklyTargetLabel } from "../lib/weeklyTarget";
-import { Check, Cloud, Download, LogOut, Moon, Sun, Target, Upload } from "lucide-react";
+import { Check, Cloud, Download, LogOut, Moon, Sun, Target, Trash2, Upload } from "lucide-react";
+import SignInOptions from "../components/SignInOptions";
 
 interface SettingsPageProps {
   profile: import("../types").LearnerProfile | null;
@@ -13,14 +14,30 @@ interface SettingsPageProps {
   syncMessage: string;
   lastSyncedAt?: string | null;
   signOut: () => void;
-  signInWithGoogle: () => void;
+  signInWithGoogle: () => Promise<string | null>;
+  signInWithGitHub: () => Promise<string | null>;
+  signInWithEmail: (email: string) => Promise<string | null>;
   exportData: () => void;
   importBackup: (file: File) => void;
   setPage: (page: string) => void;
+  hasExportableData?: boolean;
+  onClearLocalData?: () => void;
 }
 
+const ROLE_LABELS: Record<string, string> = {
+  backend: "Backend", frontend: "Frontend", fullstack: "Full-stack",
+  data: "Data / ML", devops: "DevOps", student: "Student", other: "Other",
+};
+const STACK_LABELS: Record<string, string> = {
+  python: "Python", java: "Java", spring: "Spring", javascript: "JavaScript",
+  typescript: "TypeScript", react: "React", node: "Node.js", go: "Go",
+  sql: "SQL", postgres: "PostgreSQL", aws: "AWS", docker: "Docker",
+  kubernetes: "Kubernetes",
+};
+const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
 export default function SettingsPage(props: SettingsPageProps) {
-  const { profile, theme, setTheme, session, syncStatus, syncMessage, lastSyncedAt, signOut, signInWithGoogle, exportData, importBackup, setPage } = props;
+  const { profile, theme, setTheme, session, syncStatus, syncMessage, lastSyncedAt, signOut, signInWithGoogle, signInWithGitHub, signInWithEmail, exportData, importBackup, setPage, hasExportableData = true, onClearLocalData } = props;
   const lastSyncedLabel = lastSyncedAt
     ? new Date(lastSyncedAt).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })
     : "";
@@ -40,27 +57,32 @@ export default function SettingsPage(props: SettingsPageProps) {
         {profile ? <>
           <p>From your roadmap answers — adjust them anytime from the Roadmap page.</p>
           <div className="setting-row"><span>Experience</span><b>{{student:"Student","0-2":"0–2 years","2-5":"2–5 years","5+":"5+ years"}[profile.experienceBand]}</b></div>
-          <div className="setting-row"><span>Current role</span><b>{profile.currentRole}</b></div>
-          <div className="setting-row"><span>Stack</span><b>{profile.stack.length ? profile.stack.join(" · ") : "Starting fresh"}</b></div>
+          <div className="setting-row"><span>Current role</span><b>{ROLE_LABELS[profile.currentRole] ?? profile.currentRole}</b></div>
+          <div className="setting-row"><span>Stack</span><b>{profile.stack.length ? profile.stack.map((item) => STACK_LABELS[item] ?? item).join(" · ") : "Starting fresh"}</b></div>
           <div className="setting-row"><span>Weekly time</span><b>{weeklyTargetLabel(profile.weeklyHours)}</b></div>
-          <div className="setting-row"><span>Timeline</span><b>{profile.timelineMonths} months</b></div>
-        </> : <p>No learning profile yet — weekly time: Not set yet. Answer the 6 roadmap questions and your profile will appear here; nothing is preset for you.</p>}
+          <div className="setting-row"><span>Timeline</span><b>{profile.timelineMonths} month{profile.timelineMonths === 1 ? "" : "s"}</b></div>
+          <div className="setting-row"><span>Depth</span><b>{profile.depthPreference === "depth" ? "Deep understanding" : "Job-ready core"}</b></div>
+          {profile.studyDays?.length ? <div className="setting-row"><span>Study days</span><b>{profile.studyDays.map((day) => DAY_LABELS[day]).join(" · ")}</b></div> : null}
+        </> : <>
+          <p>No learning profile yet — weekly time: Not set yet. Answer the 6 roadmap questions and your profile will appear here; nothing is preset for you.</p>
+          <button className="primary-btn" onClick={() => setPage("mypath")}>Build my roadmap</button>
+        </>}
       </section>
       <section className="panel settings-card">
         <div className="settings-symbol"><Cloud size={20}/></div><h3>Cloud sync</h3>
-        <p>{session ? "Signed in as "+(session.user.email||"your Google account") : "Sign in with Google to sync progress across your laptop and iPhone."}</p>
+        <p>{session ? "Signed in as "+(session.user.email||"your account") : "Sign in with Google, GitHub, or an email magic link to sync progress across your devices."}</p>
         {session ? <>
           <div className={"sync-detail "+syncStatus}>{syncStatus==="synced"?"Your roadmap and progress are backed up in the cloud.":syncStatus==="syncing"?"Sync in progress…":syncStatus==="offline"?"Offline — changes remain saved on this device.":syncStatus==="setup-needed"?"Sync paused — table setup needed. Your roadmap is safe on this device; sync turns on once the learner_core_state table is created in Supabase.":syncStatus==="error"?"Sync needs attention.":"Using local storage."}</div>
           {lastSyncedLabel&&<div className="setting-row"><span>Last roadmap sync</span><b>{lastSyncedLabel}</b></div>}
           <button className="secondary-btn" onClick={signOut}><LogOut size={15}/> Sign out</button>
-        </> : <button className="primary-btn" onClick={signInWithGoogle}><Cloud size={16}/> Sign in with Google</button>}
+        </> : <SignInOptions compact onGoogle={signInWithGoogle} onGitHub={signInWithGitHub} onEmailMagicLink={signInWithEmail}/>}
         <div className="setting-note">{syncMessage||"Your browser keeps a local copy. Cloud sync adds a private backup tied to your account, including your roadmap profile, generated path and skill progress."}</div>
       </section>
       <section className="panel settings-card">
         <div className="settings-symbol"><Download size={20}/></div><h3>Data & backup</h3>
         <p>Export all your progress, notes, projects and review as a JSON file, including your roadmap profile, generated path, and skill, project and interview-practice progress. Earlier roadmap progress is preserved in backups and sync even though the interface now uses one personal Roadmap.</p>
         <div className="backup-actions">
-          <button className="primary-btn" onClick={exportData}><Download size={16}/> Export backup</button>
+          <button className="primary-btn" onClick={exportData} disabled={!hasExportableData} title={hasExportableData ? "Export backup" : "Nothing to export yet"}><Download size={16}/> Export backup</button>
           <label className="secondary-btn backup-import"><Upload size={15}/> Import & merge backup
             <input type="file" accept="application/json,.json" onChange={(event) => {
               const file = event.target.files?.[0];
@@ -69,7 +91,13 @@ export default function SettingsPage(props: SettingsPageProps) {
             }}/>
           </label>
         </div>
+        {!hasExportableData && <div className="setting-note">Nothing to export yet — build a roadmap or add a note first.</div>}
         <div className="setting-note">Import merges valid backup data with your current workspace, including roadmap profile and progress; it does not delete existing notes, projects or progress. Keep a copy of your JSON backup outside this device.</div>
+      </section>
+      <section className="panel settings-card">
+        <div className="settings-symbol"><Trash2 size={20}/></div><h3>Clear local data</h3>
+        <p>Remove DevLearner data stored in this browser. Export a backup first if you may want it back. {session ? "Cloud-synced data is not deleted by this and may sync back; sign out first for a local reset, or email support@devlearner.co.in to delete your account and synced data." : "To delete synced account data, email support@devlearner.co.in."}</p>
+        <button className="secondary-btn danger-btn" onClick={onClearLocalData}><Trash2 size={15}/> Clear local data</button>
       </section>
       <section className="panel settings-card">
         <div className="settings-symbol"><Check size={20}/></div><h3>Privacy & terms</h3>

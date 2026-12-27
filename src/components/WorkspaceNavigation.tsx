@@ -2,7 +2,7 @@ import { useState, type Dispatch, type SetStateAction } from "react";
 import {
   BookOpen, BrainCircuit, CalendarDays, Check,
   ChevronLeft, ChevronRight, Home,
-  LayoutDashboard, Menu, Route, Settings, Target, X,
+  LayoutDashboard, Menu, Route, Settings, Target, UserRound, X,
 } from "lucide-react";
 import { loadSidebarCollapsed, saveSidebarCollapsed } from "../lib/sidebarPreference";
 
@@ -65,7 +65,7 @@ export default function WorkspaceNavigation({
           </button>
         </div>
         <div className="profile">
-          <div className="avatar">{viewer.initial}</div>
+          <div className="avatar" aria-hidden="true">{viewer.mode === "member" ? viewer.initial : <UserRound size={17} />}</div>
           <div className="profile-text"><b>{viewer.displayName}</b><span>{viewer.subtitle}</span></div>
         </div>
         <div className="nav-label">FOCUS</div>

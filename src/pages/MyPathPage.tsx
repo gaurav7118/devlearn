@@ -875,7 +875,7 @@ function PathView({
       )}
 
       <div className="mypath-headline" role="list" aria-label="Path summary">
-        <div role="listitem"><CalendarDays size={16} /><b>{saved && !progress.allDone ? `~${timeline.remainingWeeks} weeks left` : `${path.totalWeeks} weeks`}</b><span>{saved && !progress.allDone ? `finish ~${formatDate(timeline.projectedFinishDate)}${timeline.projectedFinishDate !== timeline.plannedFinishDate ? ` (planned ${formatDate(timeline.plannedFinishDate)})` : ""}` : `until ${formatDate(path.estimatedEndDate)}`}</span></div>
+        <div role="listitem"><CalendarDays size={16} /><b>{saved && !progress.allDone ? `~${timeline.remainingWeeks} weeks left` : `${progress.totalWeeks} weeks`}</b><span>{saved && !progress.allDone ? `finish ~${formatDate(timeline.projectedFinishDate)}${timeline.projectedFinishDate !== timeline.plannedFinishDate ? ` (planned ${formatDate(timeline.plannedFinishDate)})` : ""}` : `until ${formatDate(path.estimatedEndDate)}`}</span></div>
         <div role="listitem"><Clock3 size={16} /><b>{path.weeklyHours} hrs/week</b><span>{saved ? `${timeline.remainingHours}h left of ${progress.hoursTotal}h` : `${path.totalHours} hours total`}</span></div>
         <div role="listitem"><Route size={16} /><b>{progress.skillsTotal} skills</b><span>{saved ? `${progress.skillsDone} done${progress.skillsKnown > 0 ? ` · ${progress.skillsKnown} known` : ""} · ${progress.percent}% of path` : `${phases.length} phases`}</span></div>
         <div role="listitem"><FolderKanban size={16} /><b>{progress.projectsTotal} projects</b><span>{saved ? `${completedProjects} of ${progress.projectsTotal} complete` : "proof of skill"}</span></div>
@@ -893,7 +893,7 @@ function PathView({
         <div className="mypath-honest" role="note">
           <Gauge size={16} />
           <p>
-            Honest check: at {path.weeklyHours} hrs/week this takes {path.totalWeeks} weeks
+            Honest check: at {path.weeklyHours} hrs/week this takes {progress.totalWeeks} weeks
             (until {formatDate(path.estimatedEndDate)}). To hit your target date you would need
             about {path.requiredWeeklyHours} hrs/week — or keep this pace and let the date move.
             Nothing was silently compressed.
@@ -966,8 +966,8 @@ function PathView({
             </span>
             <span className="mypath-phase-count">
               {saved
-                ? `${phase.resolved}/${phase.total} skills${phase.known > 0 ? ` · ${phase.known} known` : ""}`
-                : `${phase.total} skills`}
+                ? `${phase.resolved}/${phase.total} skill${phase.total === 1 ? "" : "s"}${phase.known > 0 ? ` · ${phase.known} known` : ""}`
+                : `${phase.total} skill${phase.total === 1 ? "" : "s"}`}
             </span>
           </li>
         ))}
@@ -1015,7 +1015,7 @@ function PathView({
                   ? weekDates.get(week.weekIndex)?.resolved
                     ? "Done / known ✓"
                     : `from ${formatDate(weekDates.get(week.weekIndex)?.startDate ?? week.startDate)} · ${weekDates.get(week.weekIndex)?.remainingHours ?? week.hours}h left`
-                  : `${formatDate(week.startDate)} · ${week.hours}h starts this week`}
+                  : `${formatDate(week.startDate)} · ${week.hours}h planned`}
               </span>
             </header>
             <ul>
@@ -1101,6 +1101,7 @@ function PathView({
               </li>
             ))}
           </ul>
+          <p className="mypath-notice">Bring one back: use Adjust answers to change a rating, then regenerate — or mark it from the roadmap once it is included.</p>
         </>
       )}
 
@@ -1132,6 +1133,7 @@ function PathView({
               </li>
             ))}
           </ul>
+          <p className="mypath-notice">Bring these back: use Adjust answers to extend your timeline or choose depth, then regenerate. Deferred items are listed, never silently dropped.</p>
         </>
       )}
     </section>

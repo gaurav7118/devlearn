@@ -68,7 +68,7 @@ export default function WorkspaceModal(props: WorkspaceModalProps) {
             </select>
             <label htmlFor="note-body">Your notes</label>
             <textarea id="note-body" maxLength={10000} value={noteBody} onChange={(event) => setNoteBody(event.target.value)} placeholder="Capture the concept, example, trade-offs and questions..." />
-            <button type="submit" className="primary-btn full-btn">Save note</button>
+            <div className="modal-actions"><button type="button" className="secondary-btn" onClick={() => setModal(null)}>Cancel</button><button type="submit" className="primary-btn" disabled={!noteTitle.trim() || !noteBody.trim()}>Save note</button></div>
           </form>
       </div>
     </div>

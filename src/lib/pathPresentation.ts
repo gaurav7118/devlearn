@@ -5,7 +5,7 @@ import type {
   SkillRating,
   SkillResource,
 } from "../types";
-import type { GeneratedPath } from "./pathEngine";
+import { weekCapacityHours, type GeneratedPath } from "./pathEngine";
 
 /**
  * Presentation helpers for the custom-path view (Phase 2a feedback).
@@ -150,38 +150,51 @@ export type RoadmapWeek = {
 
 /**
  * Roadmap grouping: every skill/project appears exactly once, as a full
- * actionable entry in the week it starts, with its whole-item hours.
- * The engine may slice a long item across weeks for scheduling, but the
- * learner never sees part rows or continuation markers — those read as
- * dead ends. Weeks where nothing starts are omitted and the remaining
- * display weeks renumber sequentially.
+ * actionable entry with its whole-item hours. Items are re-packed in
+ * plan order into display weeks capped near the learner's weekly pace
+ * (see weekCapacityHours), so older saved paths that sliced long items
+ * across engine weeks do not display as overloaded starting weeks.
+ * A single item larger than the cap gets a week to itself and carries
+ * a pace hint in the UI.
  */
 export const roadmapWeeks = (path: GeneratedPath): RoadmapWeek[] => {
-  const totals = new Map<string, number>();
+  const totals = new Map<string, RoadmapWeekItem>();
+  const ordered: RoadmapWeekItem[] = [];
   for (const week of path.weeks) {
     for (const item of week.items) {
       const key = `${item.kind}:${item.id}`;
-      totals.set(key, Math.round(((totals.get(key) ?? 0) + item.hours) * 10) / 10);
+      const existing = totals.get(key);
+      if (existing) {
+        existing.hours = Math.round((existing.hours + item.hours) * 10) / 10;
+      } else {
+        const whole = { kind: item.kind, id: item.id, hours: item.hours };
+        totals.set(key, whole);
+        ordered.push(whole);
+      }
     }
   }
-  const seen = new Set<string>();
+
+  const weeklyHours = Math.max(1, path.weeklyHours || 1);
+  const capacity = weekCapacityHours(weeklyHours);
   const groups: RoadmapWeek[] = [];
-  for (const week of path.weeks) {
-    const items: RoadmapWeekItem[] = [];
-    for (const item of week.items) {
-      const key = `${item.kind}:${item.id}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      items.push({ kind: item.kind, id: item.id, hours: totals.get(key) ?? item.hours });
+  const addDays = (iso: string, days: number): string => {
+    const [year, month, day] = iso.split("-").map(Number);
+    return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+  };
+  for (const item of ordered) {
+    let group = groups[groups.length - 1];
+    if (!group || (group.items.length > 0 && group.hours + item.hours > capacity)) {
+      group = {
+        weekIndex: groups.length,
+        startDate: path.startDate ? addDays(path.startDate, groups.length * 7) : "",
+        displayWeek: groups.length + 1,
+        items: [],
+        hours: 0,
+      };
+      groups.push(group);
     }
-    if (items.length === 0) continue;
-    groups.push({
-      weekIndex: week.weekIndex,
-      startDate: week.startDate,
-      displayWeek: groups.length + 1,
-      items,
-      hours: Math.round(items.reduce((sum, item) => sum + item.hours, 0) * 10) / 10,
-    });
+    group.items.push(item);
+    group.hours = Math.round((group.hours + item.hours) * 10) / 10;
   }
   return groups;
 };

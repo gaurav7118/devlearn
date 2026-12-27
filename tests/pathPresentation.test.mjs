@@ -21,8 +21,10 @@ test("resources order video-first for video/mixed, docs-first for docs learners"
   assert.equal(resources[0].kind, "docs");
 });
 
-test("roadmap weeks: each item once in its start week, empty weeks renumbered away", () => {
+test("roadmap weeks: whole items re-packed near weekly pace, no part rows", () => {
   const path = {
+    startDate: "2026-12-07",
+    weeklyHours: 5,
     weeks: [
       { weekIndex: 0, startDate: "2026-12-07", items: [{ kind: "skill", id: "a", hours: 4 }, { kind: "project", id: "p", hours: 2 }] },
       { weekIndex: 1, startDate: "2026-12-14", items: [{ kind: "project", id: "p", hours: 8 }] },
@@ -30,19 +32,15 @@ test("roadmap weeks: each item once in its start week, empty weeks renumbered aw
     ],
   };
   const weeks = roadmapWeeks(path);
-  // Week 1 (index 1) only continued the project, so it disappears and
-  // display weeks renumber sequentially.
-  assert.deepEqual(weeks.map((week) => week.displayWeek), [1, 2]);
-  assert.deepEqual(weeks.map((week) => week.weekIndex), [0, 2]);
-  // Project sits once, in its start week, with whole-item hours + brief there.
-  assert.deepEqual(weeks[0].items, [
-    { kind: "skill", id: "a", hours: 4 },
-    { kind: "project", id: "p", hours: 14 },
-  ]);
-  assert.equal(weeks[0].hours, 18);
-  assert.deepEqual(weeks[1].items, [{ kind: "skill", id: "b", hours: 4 }]);
+  // Legacy sliced project is whole again (14h) and gets a week alone;
+  // other weeks stay near the 5h pace instead of showing 18h starting.
+  assert.deepEqual(weeks.map((week) => week.displayWeek), [1, 2, 3]);
+  assert.deepEqual(weeks.map((week) => week.startDate), ["2026-12-07", "2026-12-14", "2026-12-21"]);
+  assert.deepEqual(weeks[0].items, [{ kind: "skill", id: "a", hours: 4 }]);
+  assert.deepEqual(weeks[1].items, [{ kind: "project", id: "p", hours: 14 }]);
+  assert.deepEqual(weeks[2].items, [{ kind: "skill", id: "b", hours: 4 }]);
   const allIds = weeks.flatMap((week) => week.items.map((item) => `${item.kind}:${item.id}`));
-  assert.equal(new Set(allIds).size, allIds.length); // no duplicates, no part rows
+  assert.equal(new Set(allIds).size, allIds.length);
   assert.equal(paceHint(14, 5), "about 3 weeks at your pace");
   assert.equal(paceHint(5, 5), "");
   assert.equal(paceHint(4, 5), "");

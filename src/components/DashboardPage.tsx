@@ -31,7 +31,7 @@ const EXAMPLES = [
   { who: "Frontend dev · React", route: "TypeScript track: AI features in your stack, first shipped feature in ~3 months." },
 ];
 
-export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects, setPage, viewer, profile, onSignIn }: Props) {
+export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects, setPage, viewer, profile }: Props) {
   const activeProjects = projects.filter((project) => project.status !== "Completed").length;
   const completedProjects = projects.length - activeProjects;
   const weeklyTarget = weeklyTargetLabel(profile?.weeklyHours, goal);
@@ -98,8 +98,7 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
           {viewer.showLocalNotice && (
             <div className="local-notice" role="note">
               <Cloud size={15} />
-              <span>Saved on this device · Sign in to sync across devices.</span>
-              <button className="text-btn" onClick={onSignIn}>Sign in</button>
+              <span>Saved on this device. Use “Sign in to sync” above to sync across devices.</span>
             </div>
           )}
           <Suspense fallback={<p className="page-loading" role="status">Loading your route…</p>}><CustomPathToday setPage={setPage} /></Suspense>
@@ -117,7 +116,7 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
                   icon={<CalendarDays />}
                   label="Weekly target"
                   value={weeklyTarget}
-                  sub={weeklyTarget === "Not set yet" ? "Set it in Weekly review" : "Flexible — no daily streak"}
+                  sub={weeklyTarget === "Not set yet" ? "Set it in Weekly review" : "Weekly streak — no daily guilt"}
                   color="green"
                 />
               )}

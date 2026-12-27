@@ -34,3 +34,18 @@ test("withWeeklyHours updates profile copy without mutating the original", () =>
   assert.equal(withWeeklyHours(null, 8, "2026-12-27T00:00:00.000Z"), null);
   assert.equal(withWeeklyHours(profile, 0, "2026-12-27T00:00:00.000Z"), null);
 });
+
+test("weekly session split sums exactly to the goal and uses study days", () => {
+  const { weeklySessionSplit, formatSessionMinutes } =
+    require("../node_modules/.cache/devlearn-tests/lib/weeklyTarget.js");
+  const audit = weeklySessionSplit(8, [2, 4, 6]);
+  assert.deepEqual(audit.map((s) => s.label), ["Tuesday", "Thursday", "Saturday"]);
+  assert.equal(audit.reduce((sum, s) => sum + s.minutes, 0), 480);
+  assert.equal(formatSessionMinutes(audit[0].minutes), "2h 40m");
+  const flexible = weeklySessionSplit(8);
+  assert.equal(flexible.length, 3);
+  assert.equal(flexible.reduce((sum, s) => sum + s.minutes, 0), 480);
+  assert.deepEqual(weeklySessionSplit(null, [1]), []);
+  assert.equal(formatSessionMinutes(45), "45m");
+  assert.equal(formatSessionMinutes(120), "2h");
+});

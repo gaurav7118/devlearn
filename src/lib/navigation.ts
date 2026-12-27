@@ -72,3 +72,20 @@ export function pagesFallbackRedirect(search: string, hash = ""): string | null 
   const query = queryParts.join("&").replace(/~and~/g, "&");
   return `${pathname}${query ? `?${query}` : ""}${hash}`;
 }
+
+/** Human label for breadcrumbs; legal pages are routable but not in nav. */
+export const PAGE_LABELS: Record<WorkspacePage, string> = {
+  overview: "Home",
+  mypath: "Roadmap",
+  knowledge: "Knowledge base",
+  review: "Weekly review",
+  settings: "Settings",
+  privacy: "Privacy Policy",
+  terms: "Terms of Service",
+};
+
+/** Per-page browser-tab title for orientation, history and screen readers. */
+export const documentTitleForPage = (page: WorkspacePage): string =>
+  page === "overview"
+    ? "DevLearner · Your route, not everyone's roadmap"
+    : `${PAGE_LABELS[page]} · DevLearner`;
