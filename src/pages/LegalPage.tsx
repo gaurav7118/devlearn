@@ -2,9 +2,9 @@ import PageIntro from "../components/PageIntro";
 
 type Section = { heading: string; body: string[] };
 
-const CONTACT = "[contact email to be added]";
-const OPERATOR = "[operator name to be added]";
-const EFFECTIVE = "[effective date to be added]";
+const CONTACT = "support@devlearner.co.in";
+const OPERATOR = "DevLearner, operated by Gaurav Shukla, Pune, India";
+const EFFECTIVE = "27 December 2026";
 
 const PRIVACY: Section[] = [
   {

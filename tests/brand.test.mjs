@@ -61,7 +61,7 @@ test("legal pages exist, are linked, and placeholders are explicit", () => {
   const legal = readFileSync(join(root, "src/pages/LegalPage.tsx"), "utf8");
   assert.match(legal, /Privacy Policy/);
   assert.match(legal, /Terms of Service/);
-  assert.match(legal, /\[contact email to be added\]/);
+  assert.match(legal, /support@devlearner\.co\.in/);
   assert.match(legal, /does not run product analytics/);
   const dashboard = readFileSync(join(root, "src/components/DashboardPage.tsx"), "utf8");
   assert.match(dashboard, /setPage\("privacy"\)/);
