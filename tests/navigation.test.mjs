@@ -18,13 +18,13 @@ test("home aliases resolve to overview and canonicalise to /", () => {
   assert.equal(workspacePagePath("overview"), "/");
 });
 
-test("remaining sections remain routable and unknown routes go home", () => {
+test("remaining sections remain routable and unknown routes show a real 404", () => {
   for (const page of ["knowledge", "review", "settings", "privacy", "terms"]) {
     assert.equal(resolveWorkspacePage(`/${page}`), page);
     assert.equal(workspacePagePath(page), `/${page}`);
   }
-  assert.equal(resolveWorkspacePage("/nope"), null);
-  assert.equal(resolveWorkspacePage("/roadmap/week-3"), null);
+  assert.equal(resolveWorkspacePage("/nope"), "not-found");
+  assert.equal(resolveWorkspacePage("/roadmap/week-3"), "not-found");
   assert.ok(!WORKSPACE_PAGES.includes("roadmap"));
 });
 
@@ -43,7 +43,7 @@ test("old hash bookmarks redirect to clean URLs", () => {
   assert.equal(legacyHashRedirect("#/roadmap"), "/mypath");
   assert.equal(legacyHashRedirect("#/mypath?week=3"), "/mypath?week=3");
   assert.equal(legacyHashRedirect("#/settings", "?from=email"), "/settings?from=email");
-  assert.equal(legacyHashRedirect("#/nope"), "/");
+  assert.equal(legacyHashRedirect("#/nope"), "/not-found");
 });
 
 test("supabase auth fragments are never treated as routes", () => {

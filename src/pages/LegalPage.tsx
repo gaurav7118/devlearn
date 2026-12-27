@@ -32,7 +32,7 @@ const PRIVACY: Section[] = [
   {
     heading: "Analytics and error tracking",
     body: [
-      "DevLearner uses Plausible Analytics for privacy-respecting, aggregate usage statistics (page views, referrers, device type) plus a small set of anonymous funnel events so we can tell whether onboarding and learning are working: onboarding started, onboarding completed, path saved, first skill completed, signed in (with only the sign-in provider name — Google, GitHub or email), and returned in week two. These events carry no name, email, roadmap content or other personal data, and the once-per-device events store only a yes/no flag in your browser. Plausible works without cookies and does not track you across sites. We use Sentry for error tracking: when the app crashes, Sentry receives the error, stack trace, browser/device type, app release and the page path (query strings and fragments — which can contain sign-in tokens — are stripped before sending) so we can fix it. It does not receive your learning content, notes or account password.",
+      "Fonts are self-hosted with the app, so loading DevLearner does not contact Google Fonts or share your IP address with Google for typography. DevLearner uses Plausible Analytics for privacy-respecting, aggregate usage statistics (page views, referrers, device type) plus a small set of anonymous funnel events so we can tell whether onboarding and learning are working: onboarding started, onboarding completed, path saved, first skill completed, signed in (with only the sign-in provider name — Google, GitHub or email), and returned in week two. These events carry no name, email, roadmap content or other personal data, and the once-per-device events store only a yes/no flag in your browser. Plausible works without cookies and does not track you across sites. We use Sentry for error tracking: when the app crashes, Sentry receives the error, stack trace, browser/device type, app release and the page path (query strings and fragments — which can contain sign-in tokens — are stripped before sending) so we can fix it. It does not receive your learning content, notes or account password.",
       "Our hosting and database providers necessarily process technical data (such as IP address and request logs) to serve the site securely, under their own terms.",
     ],
   },
@@ -147,7 +147,7 @@ export default function LegalPage({ kind, setPage }: { kind: "privacy" | "terms"
       <article className="panel legal-page">
         {sections.map((section) => (
           <section key={section.heading}>
-            <h3>{section.heading}</h3>
+            <h2>{section.heading}</h2>
             {section.body.map((paragraph) => (
               <p key={paragraph.slice(0, 40)}>{paragraph}</p>
             ))}

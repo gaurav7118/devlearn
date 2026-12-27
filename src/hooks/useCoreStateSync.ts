@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "../lib/supabase";
+import { getSupabase } from "../lib/supabase";
 import { emptyCoreState } from "../lib/coreStateSync";
 import type { LocalOwnerChoice } from "../lib/localOwner";
 import {
@@ -121,7 +121,7 @@ export function useCoreStateSync(session: Session | null, ownerChoice: LocalOwne
   }, [markSetupNeeded]);
 
   const fetchRow = useCallback(async (userId: string) => {
-    return supabase
+    return (await getSupabase())
       .from("learner_core_state")
       .select("user_id, profile, path, skill_completions, project_completions, interview_practice, updated_at, version")
       .eq("user_id", userId)
@@ -169,7 +169,7 @@ export function useCoreStateSync(session: Session | null, ownerChoice: LocalOwne
         if (!setupNeededRef.current) setStatus("syncing");
         const knownVersion = versionRef.current;
         if (knownVersion === null) {
-          const { data, error } = await supabase
+          const { data, error } = await (await getSupabase())
             .from("learner_core_state")
             .insert(coreStateToRow(userId, state, 1))
             .select("version")
@@ -183,7 +183,7 @@ export function useCoreStateSync(session: Session | null, ownerChoice: LocalOwne
           }
           versionRef.current = typeof data?.version === "number" ? data.version : 1;
         } else {
-          const { data, error } = await supabase
+          const { data, error } = await (await getSupabase())
             .from("learner_core_state")
             .update(coreStateToRow(userId, state, knownVersion + 1))
             .eq("user_id", userId)
