@@ -57,6 +57,36 @@ test("brand surfaces say DevLearner with the tagline", () => {
   assert.match(nav, /<strong>DevLearner<\/strong>/);
 });
 
+test("manifest keeps maskable icons separate from standard icons", () => {
+  // Android launcher masks crop maskable icons to the device shape, so those
+  // files need a full-bleed background with the logo inside the safe zone.
+  // The standard icons keep their dark border for iPhone and general use.
+  // One entry must never claim both purposes, or Android crops the bordered
+  // artwork and clips the sides of the purple tile.
+  const manifest = JSON.parse(readFileSync(join(root, "public/manifest.webmanifest"), "utf8"));
+  const purposesOf = (icon) => new Set((icon.purpose ?? "any").split(/\s+/).filter(Boolean));
+
+  for (const icon of manifest.icons) {
+    const purposes = purposesOf(icon);
+    assert.ok(
+      !(purposes.has("any") && purposes.has("maskable")),
+      `${icon.src} must not combine "any" and "maskable" purposes`,
+    );
+  }
+
+  const maskablePngSizes = manifest.icons
+    .filter((icon) => icon.type === "image/png" && purposesOf(icon).has("maskable"))
+    .map((icon) => icon.sizes)
+    .sort();
+  assert.deepEqual(maskablePngSizes, ["192x192", "512x512"]);
+
+  const standardPngSizes = manifest.icons
+    .filter((icon) => icon.type === "image/png" && purposesOf(icon).has("any"))
+    .map((icon) => icon.sizes)
+    .sort();
+  assert.deepEqual(standardPngSizes, ["192x192", "512x512"]);
+});
+
 test("legal pages exist, are linked, and placeholders are explicit", () => {
   const legal = readFileSync(join(root, "src/pages/LegalPage.tsx"), "utf8") +
     readFileSync(join(root, "src/data/legalContent.ts"), "utf8");
