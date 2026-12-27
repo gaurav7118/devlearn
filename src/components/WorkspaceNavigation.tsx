@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import {
   BookOpen, BrainCircuit, CalendarDays, Check,
-  ExternalLink, Github, Home,
+  Home,
   LayoutDashboard, Menu, Route, Settings, Target, X,
 } from "lucide-react";
 
@@ -85,9 +85,6 @@ export default function WorkspaceNavigation({
             <strong>{goal}</strong>
             <span>Small consistent steps add up.</span>
           </div>)}
-          <a className="github-link" href="https://github.com/gaurav7118/devlearn" target="_blank" rel="noreferrer">
-            <Github size={16} /> GitHub repository <ExternalLink size={13} />
-          </a>
         </div>
       </aside>
 
