@@ -59,7 +59,7 @@ test("malformed autosave is rejected, partial autosave is sanitised", () => {
   assert.equal(parsed.goal, "");
   assert.deepEqual(parsed.ratings, { apis: "strong" });
   assert.deepEqual(parsed.studyDays, [1]);
-  assert.equal(parsed.weeklyHours, 5);
+  assert.equal(parsed.weeklyHours, 0); // out-of-range hours reset to unset, never silently defaulted
 });
 
 test("step completeness gates each question", () => {
@@ -72,8 +72,8 @@ test("step completeness gates each question", () => {
   delete missingRating.ratings.apis; // backend role: apis is relevant
   assert.equal(isStepComplete(missingRating, 3), false);
   const assumedMissing = completeAnswers();
-  delete assumedMissing.ratings["ml-basics"]; // ml-basics assumed none for this profile
-  assert.equal(isStepComplete(assumedMissing, 3), true);
+  delete assumedMissing.ratings["ml-basics"]; // ML basics is always asked now (audit)
+  assert.equal(isStepComplete(assumedMissing, 3), false);
 });
 
 test("buildProfile produces an engine-ready, free-only profile", () => {
@@ -110,20 +110,21 @@ test("answersFromProfile prefills the adjust flow", () => {
 
 test("ratings adapt to role/stack: frontend-only is not asked Python/APIs/DB/cloud", () => {
   const frontend = { ...emptyAnswers(), experienceBand: "2-5", currentRole: "frontend", stack: ["react", "javascript"] };
-  assert.deepEqual(relevantRatingKeys(frontend), []);
-  assert.deepEqual(assumedRatingKeys(frontend), ["python", "apis", "databases", "cloud", "ml-basics"]);
-  assert.equal(isStepComplete(frontend, 3), true); // all assumed none
+  assert.deepEqual(relevantRatingKeys(frontend), ["ml-basics"]);
+  assert.deepEqual(assumedRatingKeys(frontend), ["python", "apis", "databases", "cloud"]);
+  assert.equal(isStepComplete(frontend, 3), false); // ML basics still needs a rating
+  assert.equal(isStepComplete({ ...frontend, ratings: { "ml-basics": "none" } }, 3), true);
   assert.deepEqual(completeRatings(frontend), {
     python: "none", apis: "none", databases: "none", cloud: "none", "ml-basics": "none",
   });
   const backend = { ...emptyAnswers(), experienceBand: "2-5", currentRole: "backend", stack: ["java", "spring"] };
-  assert.deepEqual(relevantRatingKeys(backend), ["apis", "databases", "cloud"]);
+  assert.deepEqual(relevantRatingKeys(backend), ["apis", "databases", "cloud", "ml-basics"]);
   const student = { ...emptyAnswers(), experienceBand: "student", currentRole: "student", stack: ["python"] };
   assert.equal(isStudentAnswers(student), true);
-  assert.deepEqual(relevantRatingKeys(student), ["python"]);
+  assert.deepEqual(relevantRatingKeys(student), ["python", "ml-basics"]);
   // A rating above none is never hidden, even if not otherwise relevant.
   const hidden = { ...frontend, ratings: { python: "comfortable" } };
-  assert.deepEqual(relevantRatingKeys(hidden), ["python"]);
+  assert.deepEqual(relevantRatingKeys(hidden), ["python", "ml-basics"]);
 });
 
 test("project completion storage round-trips and gates on checklist+evidence+validation", () => {

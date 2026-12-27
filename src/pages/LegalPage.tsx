@@ -25,6 +25,7 @@ const PRIVACY: Section[] = [
     heading: "Optional account and sync",
     body: [
       "If you sign in with Google, GitHub, or an email magic link, authentication and database services are provided by Supabase. For email sign-in we process the email address you enter so Supabase can send the link. We then store the account identifiers Supabase provides (such as your email address and user id) and the data you sync: your learner profile, generated path, skill/project/interview-practice progress (core sync), and earlier workspace progress such as notes, projects and weekly review (legacy progress sync). Sync exists so your roadmap follows you across devices; a local plan is claimed to your account on first sign-in. If a device holds a different account\u2019s data, sync pauses and asks you to choose before anything is merged.",
+      "If you save the weekly-email-nudge preference in Settings, that yes/no preference and its timestamp are stored locally in your browser. Email sending is not switched on yet, so no nudge emails are sent and no extra email address is collected for it; if sending launches, it will use only your signed-in account email and you will be asked to confirm first.",
       "Synced rows are protected by database row-level security so an account can only access its own data. We do not sell personal data, and we do not share it for third-party advertising.",
     ],
   },

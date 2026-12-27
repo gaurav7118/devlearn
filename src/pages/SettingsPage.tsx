@@ -1,4 +1,5 @@
-import type { Dispatch, SetStateAction } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
+import { parseReminderPreference, REMINDER_PREFERENCE_KEY } from "../lib/returnLoop";
 import type { Session } from "@supabase/supabase-js";
 import PageIntro from "../components/PageIntro";
 import { weeklyTargetLabel } from "../lib/weeklyTarget";
@@ -32,12 +33,22 @@ const STACK_LABELS: Record<string, string> = {
   python: "Python", java: "Java", spring: "Spring", javascript: "JavaScript",
   typescript: "TypeScript", react: "React", node: "Node.js", go: "Go",
   sql: "SQL", postgres: "PostgreSQL", aws: "AWS", docker: "Docker",
-  kubernetes: "Kubernetes",
+  kubernetes: "Kubernetes", csharp: "C#", dotnet: ".NET", php: "PHP",
+  rust: "Rust", git: "Git", linux: "Linux",
 };
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default function SettingsPage(props: SettingsPageProps) {
   const { profile, theme, setTheme, session, syncStatus, syncMessage, lastSyncedAt, signOut, signInWithGoogle, signInWithGitHub, signInWithEmail, exportData, importBackup, setPage, hasExportableData = true, onClearLocalData } = props;
+  const [reminder, setReminder] = useState(() => {
+    try { return parseReminderPreference(localStorage.getItem(REMINDER_PREFERENCE_KEY)); }
+    catch { return parseReminderPreference(null); }
+  });
+  const toggleReminder = (enabled: boolean) => {
+    const next = { weeklyEmailNudge: enabled, updatedAt: new Date().toISOString() };
+    setReminder(next);
+    try { localStorage.setItem(REMINDER_PREFERENCE_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+  };
   const lastSyncedLabel = lastSyncedAt
     ? new Date(lastSyncedAt).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })
     : "";
@@ -67,6 +78,19 @@ export default function SettingsPage(props: SettingsPageProps) {
           <p>No learning profile yet — weekly time: Not set yet. Answer the 6 roadmap questions and your profile will appear here; nothing is preset for you.</p>
           <button className="primary-btn" onClick={() => setPage("mypath")}>Build my roadmap</button>
         </>}
+      </section>
+      <section className="panel settings-card">
+        <div className="settings-symbol"><Check size={20}/></div><h3>Weekly nudge</h3>
+        <p>One calm email a week with your next session and a re-plan link — no streak guilt. Sending is not switched on yet; this saves your preference on this device, and we will only ever email your signed-in account address after you confirm.</p>
+        <label className="mypath-check">
+          <input
+            type="checkbox"
+            checked={reminder.weeklyEmailNudge}
+            onChange={(event) => toggleReminder(event.target.checked)}
+          />
+          <span>Email me a weekly nudge when it launches</span>
+        </label>
+        <div className="setting-note">{reminder.weeklyEmailNudge ? "Preference saved. No emails are being sent yet." : "Off. Calendar sessions from your dashboard work today."}</div>
       </section>
       <section className="panel settings-card">
         <div className="settings-symbol"><Cloud size={20}/></div><h3>Cloud sync</h3>

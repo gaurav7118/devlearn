@@ -145,6 +145,10 @@ export function useLearningProgress() {
     setNotes((current) => current.filter((note) => note.id !== id));
     setDeletedNoteIds((current) => current.includes(id) ? current : [...current, id]);
   };
+  const restoreNote = (note: (typeof notes)[number]) => {
+    setNotes((current) => current.some((item) => item.id === note.id) ? current : [note, ...current]);
+    setDeletedNoteIds((current) => current.filter((id) => id !== note.id));
+  };
   const deleteProject = (id: string) => {
     setProjects((current) => current.filter((project) => project.id !== id));
     setDeletedProjectIds((current) => current.includes(id) ? current : [...current, id]);
@@ -152,7 +156,7 @@ export function useLearningProgress() {
 
   return {
     weeks, setWeeks, notes, setNotes, projects, setProjects, goal, setGoal, goalPlan, setGoalPlan, review, setReview, dsaDone, setDsaDone,
-    deleteNote, deleteProject, mergeBackup, deletedNoteIds, deletedProjectIds, taskUpdatedAt,
+    deleteNote, restoreNote, deleteProject, mergeBackup, deletedNoteIds, deletedProjectIds, taskUpdatedAt,
     session, authLoading, syncStatus, syncMessage,
     syncSession, ownerChoice, ownerPromptUserId, resolveOwnerChoice, allTasks, completed, progress, completedWeeks, weeksBehind, projectedDate, nextTasks,
     toggleTask, setProjectStatus,
