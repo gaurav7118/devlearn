@@ -76,7 +76,7 @@ tests/                      # node:test suites for engine, graph, storage, UI lo
 .github/workflows/          # CI + GitHub Pages deploy
 ```
 
-Legacy curriculum data files remain under `src/data/` for preserved user progress, notes, and backups; the single Roadmap UI is driven by the skill graph.
+Legacy curriculum data files remain under `src/data/` for preserved user progress, notes, and backups; the single Roadmap UI is driven by the skill graph. Fonts are self-hosted (Fontsource); Supabase and Sentry load lazily so the guest landing stays lean.
 
 ## Roadmap
 
@@ -85,6 +85,7 @@ Legacy curriculum data files remain under `src/data/` for preserved user progres
 - **Phase 2b — Dashboard integration** (Today home, completion, skip, dynamic timeline) ✅
 - **Phase 2c — Persistence** (Supabase sync for profile/path/progress, cross-device) ✅
 - **Phase 2d — UI/UX hardening** (live phase progress, dynamic weekly target, collapsible sidebar, lazy-loaded pages, mobile polish) ✅
+- **Audit hardening (Dec 2026)** — sample plan + guided first session, consistent pacing maths, account-switch safety, funnel analytics, accessibility/performance pass ✅ (in develop, releasing with Batch 4)
 - **Phase 3 — Retention & intelligence** (micro-checks/placement, recap quizzes, AI mentor, reminders)
 - **Phase 4 — Launch** (beta cohort, public announcement; SEO basics, Plausible analytics and Sentry error tracking already live)
 - **Phase 5 — Expansion** (more role packs, Android/iOS via Capacitor)

@@ -7,18 +7,16 @@ export function useWorkspaceNavigation() {
   const navigate = useNavigate();
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
-  const resolvedPage = resolveWorkspacePage(location.pathname);
-  const page = resolvedPage ?? "overview";
+  const page = resolveWorkspacePage(location.pathname);
 
   useEffect(() => {
-    if (resolvedPage === null) {
-      navigate("/", { replace: true });
-    } else if (location.pathname !== workspacePagePath(resolvedPage)) {
-      // Canonicalise legacy/alias routes (e.g. /roadmap -> /mypath,
-      // /overview -> /) without adding a history entry.
-      navigate(workspacePagePath(resolvedPage), { replace: true });
+    // Canonicalise legacy/alias routes (e.g. /roadmap -> /mypath,
+    // /overview -> /) without adding a history entry. Unknown routes
+    // keep their URL and render the not-found page in place.
+    if (page !== "not-found" && location.pathname !== workspacePagePath(page)) {
+      navigate(workspacePagePath(page), { replace: true });
     }
-  }, [location.pathname, navigate, resolvedPage]);
+  }, [location.pathname, navigate, page]);
 
   const setPage = (nextPage: string) => {
     navigate(workspacePagePath(nextPage));

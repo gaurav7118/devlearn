@@ -1,4 +1,7 @@
-export const todayKey = (): string => new Date().toLocaleDateString("sv-SE");
+/** Local calendar day (YYYY-MM-DD). Never derive "today" from UTC:
+ *  between 00:00-05:30 IST the UTC date is still yesterday. */
+export const todayKey = (now: Date = new Date()): string =>
+  now.toLocaleDateString("sv-SE");
 
 export const addDays = (date: string, days: number): string => {
   const [year, month, day] = date.split("-").map(Number);

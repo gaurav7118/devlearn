@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "../lib/supabase";
+import { getSupabase } from "../lib/supabase";
 import { emptyProgressSnapshot, isProgressSnapshot, mergeProgress, readLocalProgress } from "../lib/progressStorage";
 import type { LocalOwnerChoice } from "../lib/localOwner";
 import {
@@ -66,7 +66,7 @@ export function useCloudProgressSync(
     const payload = snapshotRef.current;
     setSyncStatus("syncing");
     try {
-      const { error } = await supabase.from("user_progress").upsert(
+      const { error } = await (await getSupabase()).from("user_progress").upsert(
         { user_id: userId, data: payload, updated_at: new Date().toISOString() },
         { onConflict: "user_id" },
       );
@@ -104,7 +104,7 @@ export function useCloudProgressSync(
       // Include the latest in-memory state as well as localStorage so edits made
       // while the initial request is in flight are not overwritten.
       const local = mergeProgress(readLocalProgress(), snapshotRef.current);
-      const { data, error } = await supabase
+      const { data, error } = await (await getSupabase())
         .from("user_progress")
         .select("data")
         .eq("user_id", userId)
@@ -138,7 +138,7 @@ export function useCloudProgressSync(
               : latestLocal;
       onApplyRef.current(merged);
 
-      const { error: saveError } = await supabase.from("user_progress").upsert(
+      const { error: saveError } = await (await getSupabase()).from("user_progress").upsert(
         { user_id: userId, data: merged, updated_at: new Date().toISOString() },
         { onConflict: "user_id" },
       );
@@ -207,7 +207,7 @@ export function useCloudProgressSync(
       if (syncBusyRef.current) return;
       syncBusyRef.current = true;
       try {
-        const { data, error } = await supabase.from("user_progress")
+        const { data, error } = await (await getSupabase()).from("user_progress")
           .select("data").eq("user_id", userId).maybeSingle();
         if (userIdRef.current !== userId) return;
         if (error) throw error;
@@ -217,7 +217,7 @@ export function useCloudProgressSync(
         if (isProgressSnapshot(data?.data)) {
           const merged = mergeProgress(snapshotRef.current, data.data);
           onApplyRef.current(merged);
-          const { error: saveError } = await supabase.from("user_progress").upsert(
+          const { error: saveError } = await (await getSupabase()).from("user_progress").upsert(
             { user_id: userId, data: merged, updated_at: new Date().toISOString() },
             { onConflict: "user_id" },
           );

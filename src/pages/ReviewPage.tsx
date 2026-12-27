@@ -39,9 +39,9 @@ export default function ReviewPage({ review, setReview, goal, setGoal, weeklyHou
       <PageIntro eyebrow="REFLECT & IMPROVE" title="Weekly review" subtitle="A five-minute review helps you choose a realistic next step." />
       <div className="review-layout">
         <section className="panel review-form">
-          <div className="review-field"><label>What did you accomplish this week?</label><textarea value={review.wins} onChange={(e) => setReview({ ...review, wins: e.target.value })} placeholder="Topics learned, tasks completed, things shipped..." /></div>
-          <div className="review-field"><label>What blocked or slowed you down?</label><textarea value={review.blockers} onChange={(e) => setReview({ ...review, blockers: e.target.value })} placeholder="Confusing concepts, time constraints, technical blockers..." /></div>
-          <div className="review-field"><label>What is your one priority for next week?</label><textarea value={review.next} onChange={(e) => setReview({ ...review, next: e.target.value })} placeholder="Be specific and realistic..." /></div>
+          <div className="review-field"><label htmlFor="review-wins">What did you accomplish this week?</label><textarea id="review-wins" value={review.wins} onChange={(e) => setReview({ ...review, wins: e.target.value })} placeholder="Topics learned, tasks completed, things shipped..." /></div>
+          <div className="review-field"><label htmlFor="review-blockers">What blocked or slowed you down?</label><textarea id="review-blockers" value={review.blockers} onChange={(e) => setReview({ ...review, blockers: e.target.value })} placeholder="Confusing concepts, time constraints, technical blockers..." /></div>
+          <div className="review-field"><label htmlFor="review-next">What is your one priority for next week?</label><textarea id="review-next" value={review.next} onChange={(e) => setReview({ ...review, next: e.target.value })} placeholder="Be specific and realistic..." /></div>
           <button className="primary-btn" onClick={onSave} disabled={!hasReviewText}>Save weekly review <Check size={15} /></button>
         </section>
         <aside className="panel review-side">

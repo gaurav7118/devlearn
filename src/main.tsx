@@ -5,6 +5,15 @@ import { BrowserRouter } from "react-router-dom";
 import { legacyHashRedirect, pagesFallbackRedirect } from "./lib/navigation";
 import App from "./App";
 import ErrorBoundary from "./components/ErrorBoundary";
+import "@fontsource/dm-sans/latin-400.css";
+import "@fontsource/dm-sans/latin-500.css";
+import "@fontsource/dm-sans/latin-600.css";
+import "@fontsource/dm-sans/latin-700.css";
+import "@fontsource/manrope/latin-400.css";
+import "@fontsource/manrope/latin-500.css";
+import "@fontsource/manrope/latin-600.css";
+import "@fontsource/manrope/latin-700.css";
+import "@fontsource/manrope/latin-800.css";
 import "./styles.css";
 
 // Clean-URL migration: restore GitHub Pages deep links (/?mypath -> /mypath)
@@ -32,8 +41,31 @@ if ("serviceWorker" in navigator && window.location.hostname !== "localhost") {
   window.addEventListener("load", () => {
     navigator.serviceWorker
       .register("/sw.js", { scope: "/" })
+      .then((registration) => {
+        const notifyUpdate = () => {
+          if (registration.waiting && navigator.serviceWorker.controller) {
+            window.dispatchEvent(new CustomEvent("devlearn:sw-update"));
+          }
+        };
+        notifyUpdate();
+        registration.addEventListener("updatefound", () => {
+          const worker = registration.installing;
+          if (!worker) return;
+          worker.addEventListener("statechange", () => {
+            if (worker.state === "installed") notifyUpdate();
+          });
+        });
+      })
       .catch((error) => {
         console.error("DevLearner service worker registration failed:", error);
       });
+    // After the user accepts the update toast, the new worker takes
+    // control; reload once so shell and chunks match.
+    let reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (reloading) return;
+      reloading = true;
+      window.location.reload();
+    });
   });
 }

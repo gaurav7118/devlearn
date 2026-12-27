@@ -4,6 +4,8 @@ import {
   ExternalLink, Flag, FolderKanban, Gauge, Route, Sparkles,
 } from "lucide-react";
 import { SKILL_GRAPH } from "../data/skillGraph";
+import { todayKey } from "../lib/date";
+import { needsGraphRefresh } from "../lib/graphRefresh";
 import SamplePlanCard from "../components/SamplePlanCard";
 import { trackFunnelEventOnce } from "../lib/analytics";
 import { generatePath, interviewCountdownWeeks, replanPath, type GeneratedPath } from "../lib/pathEngine";
@@ -254,12 +256,31 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
   const preview = useMemo(() => {
     if (mode !== "reveal" || !isOnboardingComplete(answers)) return null;
     try {
-      const profile = buildProfile(answers, new Date().toISOString());
-      return { profile, path: generatePath(profile, SKILL_GRAPH) };
+      const built = buildProfile(answers, new Date().toISOString());
+      // Adjust-answers on an existing plan: keep the original
+      // createdAt (interview countdowns/week-2 math depend on it) and
+      // re-plan pinning finished/known work instead of generating a
+      // fresh path that reschedules completed skills.
+      if (savedProfile && savedPath) {
+        const profile = { ...built, createdAt: savedProfile.createdAt };
+        const completedProjectIds = Object.values(loadProjectCompletions())
+          .filter((item) => item.completedAt)
+          .map((item) => item.projectId);
+        const path = replanPath(
+          savedPath,
+          Object.keys(loadSkillCompletions()),
+          profile,
+          SKILL_GRAPH,
+          todayKey(),
+          { completedProjectIds },
+        );
+        return { profile, path };
+      }
+      return { profile: built, path: generatePath(built, SKILL_GRAPH) };
     } catch {
       return null;
     }
-  }, [mode, answers]);
+  }, [mode, answers, savedProfile, savedPath]);
 
   const update = (patch: Partial<OnboardingAnswers>) =>
     setAnswers((current) => reconcileAnswers(current, patch));
@@ -312,7 +333,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
       Object.keys(loadSkillCompletions()),
       profile,
       SKILL_GRAPH,
-      new Date().toISOString().slice(0, 10),
+      todayKey(),
       { completedProjectIds },
     );
     if (saveProfileAndPath(profile, path)) {
@@ -857,7 +878,7 @@ function PathView({
   const [skillCompletions, setSkillCompletions] = useState<SkillCompletions>(() =>
     loadSkillCompletions(),
   );
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKey();
   const progress = pathProgress(path, skillCompletions, completions, SKILL_GRAPH, today);
   const livePhases = phaseProgress(path, skillCompletions, SKILL_GRAPH);
   const timeline = dynamicTimeline(path, progress, today, learner.studyDays);
@@ -1045,6 +1066,18 @@ function PathView({
         </ul>
       )}
       {notice && <p className="mypath-notice" role="status">{notice}</p>}
+      {saved && onRegenerate && needsGraphRefresh(path, SKILL_GRAPH.version) && (
+        <div className="mypath-graph-refresh" role="status">
+          <p>
+            <b>Curriculum updated.</b> Your route was built from an older
+            version of the skill graph. Refresh it to pick up new and
+            improved resources — finished and known work stays pinned.
+          </p>
+          <button type="button" className="mypath-primary" onClick={onRegenerate}>
+            Refresh my route
+          </button>
+        </div>
+      )}
 
       <div className="mypath-actions top">
         {onBack && (
@@ -1068,7 +1101,7 @@ function PathView({
       </div>
       {!signedIn && (
         <p className="mypath-signin">
-          Your path is saved on this device and works fully offline.{" "}
+          Your path is saved on this device, so your plan and progress are available offline once the app has loaded; resources themselves need a connection.{" "}
           <button type="button" className="mypath-link" onClick={onSignIn}>
             Sign in to sync
           </button>{" "}

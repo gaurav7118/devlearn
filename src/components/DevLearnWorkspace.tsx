@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
-import { supabase } from "../lib/supabase";
+import { getSupabase } from "../lib/supabase";
 import DashboardPage from "../components/DashboardPage";
 const KnowledgePage = lazy(() => import("../pages/KnowledgePage"));
 const ReviewPage = lazy(() => import("../pages/ReviewPage"));
@@ -29,6 +29,7 @@ import { Check, ChevronLeft, Cloud, Download, LogOut, Moon, Sun } from "lucide-r
 export default function DevLearnWorkspace() {
   const [theme,setTheme]=useState<"dark"|"light">(()=>{try{return localStorage.getItem("devlearn-theme")==="light"?"light":"dark";}catch{return "dark";}});
   useEffect(()=>{try{localStorage.setItem("devlearn-theme",theme);}catch{}},[theme]);
+  useEffect(()=>{const onStorage=(e:StorageEvent)=>{if(e.key==="devlearn-theme")setTheme(e.newValue==="light"?"light":"dark");};window.addEventListener("storage",onStorage);return()=>window.removeEventListener("storage",onStorage);},[]);
   const {
     page,
     setPage,
@@ -51,13 +52,16 @@ export default function DevLearnWorkspace() {
   const exportData=()=>{const data=createBackupPayload({weeks,notes,projects,goal,goalPlan,review,dsaDone,deletedNoteIds,deletedProjectIds,taskUpdatedAt},new Date().toISOString(),readCoreStateLocal());const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="devlearner-backup.json";document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);};
   const notify=(msg:string)=>{setToast(msg);window.setTimeout(()=>setToast(""),2400);};
   const [signInOpen,setSignInOpen]=useState(false);
+  const [swUpdateReady,setSwUpdateReady]=useState(false);
+  useEffect(()=>{const onUpdate=()=>setSwUpdateReady(true);window.addEventListener("devlearn:sw-update",onUpdate);return()=>window.removeEventListener("devlearn:sw-update",onUpdate);},[]);
+  const applySwUpdate=async()=>{const registration=await navigator.serviceWorker?.getRegistration();registration?.waiting?.postMessage({type:"SKIP_WAITING"});};
   const authRedirect = () => window.location.origin+import.meta.env.BASE_URL;
-  const signInWithGoogle=async()=>runGoogleSignIn(supabase.auth, authRedirect());
-  const signInWithGitHub=async()=>runGitHubSignIn(supabase.auth, authRedirect());
-  const signInWithEmail=async(email:string)=>runEmailSignIn(supabase.auth, email, authRedirect());
+  const signInWithGoogle=async()=>runGoogleSignIn((await getSupabase()).auth, authRedirect());
+  const signInWithGitHub=async()=>runGitHubSignIn((await getSupabase()).auth, authRedirect());
+  const signInWithEmail=async(email:string)=>runEmailSignIn((await getSupabase()).auth, email, authRedirect());
   const openSignIn=()=>setSignInOpen(true);
   const signOut=async()=>{
-    const error = await runSignOut(supabase.auth);
+    const error = await runSignOut((await getSupabase()).auth);
     if(error)notify("Sign-out failed: "+error); else notify("Signed out. Your local copy is still available.");
   };
   const importBackup=async(file:File)=>{
@@ -142,12 +146,14 @@ export default function DevLearnWorkspace() {
       {page==="review"&&<ReviewPage review={review} setReview={setReview} goal={goal} setGoal={setGoal} weeklyHours={learnerProfile?.weeklyHours} studyDays={learnerProfile?.studyDays} onWeeklyHoursChange={(hours)=>{ if(hours!==null) updateProfileWeeklyHours(hours); setLearnerProfile(loadSavedProfile()); }} onSave={()=>notify("Weekly review saved automatically")} />}
       {page==="privacy"&&<LegalPage kind="privacy" setPage={setPage} />}
       {page==="terms"&&<LegalPage kind="terms" setPage={setPage} />}
+      {page==="not-found"&&<section className="panel not-found" aria-label="Page not found"><div className="eyebrow">404</div><h1>Page not found</h1><p>That link does not lead anywhere in DevLearner. Your roadmap and progress are safe.</p><div className="not-found-actions"><button type="button" className="primary-btn" onClick={()=>goToPage("overview")}>Go home</button><button type="button" className="secondary-btn" onClick={()=>goToPage("mypath")}>Open my roadmap</button></div></section>}
       {page==="settings"&&<SettingsPage profile={learnerProfile} theme={theme} setTheme={setTheme} session={session} syncStatus={combinedSyncStatus} syncMessage={combinedSyncMessage} lastSyncedAt={coreSync.lastSyncedAt} signOut={signOut} signInWithGoogle={signInWithGoogle} signInWithGitHub={signInWithGitHub} signInWithEmail={signInWithEmail} exportData={exportData} importBackup={importBackup} setPage={setPage} hasExportableData={hasExportableData} onClearLocalData={clearLocalData} />}
 
       </Suspense>
       </div><footer className="footer"><span>DEVLEARNER <i>·</i> YOUR ROUTE, NOT EVERYONE'S ROADMAP</span><span className="footer-links"><button className="footer-link" onClick={()=>setPage("privacy")}>Privacy</button><button className="footer-link" onClick={()=>setPage("terms")}>Terms</button><a className="footer-link" href="mailto:support@devlearner.co.in?subject=DevLearner%20feedback">Feedback</a></span></footer>
     </main>
     {toast&&<div className="toast" role="status" aria-live="polite"><Check size={16}/>{toast}</div>}
+    {swUpdateReady&&<div className="toast sw-update" role="status" aria-live="polite"><span>A new version of DevLearner is ready.</span><button type="button" className="toast-action" onClick={applySwUpdate}>Reload</button><button type="button" className="toast-action subtle" onClick={()=>setSwUpdateReady(false)}>Later</button></div>}
     {signInOpen&&!session&&<SignInModal onClose={()=>setSignInOpen(false)} onGoogle={signInWithGoogle} onGitHub={signInWithGitHub} onEmailMagicLink={signInWithEmail}/>}
     {ownerPromptUserId&&session&&<AccountSwitchPrompt accountLabel={session.user.email||"your account"} onChoose={resolveOwnerChoice} onExportBackup={exportData} onSignOut={signOut}/>}
     <WorkspaceModal

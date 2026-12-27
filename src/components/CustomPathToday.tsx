@@ -4,6 +4,7 @@ import {
   FolderKanban, RefreshCw, Route, Sparkles,
 } from "lucide-react";
 import { SKILL_GRAPH } from "../data/skillGraph";
+import { todayKey } from "../lib/date";
 import { trackFunnelEventOnce } from "../lib/analytics";
 import { interviewCountdownWeeks, replanPath, type GeneratedPath } from "../lib/pathEngine";
 import {
@@ -86,7 +87,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
   const [expandedOptions, setExpandedOptions] = useState<ReadonlySet<string>>(new Set());
   const [sessionChecks, setSessionChecks] = useState<ReadonlySet<number>>(new Set());
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKey();
 
   const derived = useMemo(() => {
     if (!profile || !path) return null;
@@ -221,14 +222,14 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
       <div className="today-head">
         <div>
           <span className="eyebrow">TODAY · ROADMAP</span>
-          <h3>
+          <h2>
             {progress.allDone
               ? "Path complete — nicely done"
               : `Week ${timeline.effectiveWeek} of ${progress.totalWeeks}`}
             {progress.currentPhaseId
               ? ` · ${phaseTitle.get(progress.currentPhaseId) ?? progress.currentPhaseId}`
               : ""}
-          </h3>
+          </h2>
         </div>
         <button className="text-btn" onClick={() => setPage("mypath")}>
           Full roadmap <ArrowUpRight size={14} />

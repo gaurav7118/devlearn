@@ -1,4 +1,4 @@
-import { unifiedWeeks } from "../data/unifiedCurriculum";
+import { unifiedWeeks } from "../data/legacyWeeks";
 import { starterProjects } from "../data/seedData";
 import { defaultGoalPlan } from "./date";
 import type { GoalPlan, Note, ProgressSnapshot, Project, Week } from "../types";
