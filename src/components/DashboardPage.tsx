@@ -62,7 +62,6 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
                 className="guest-step guest-step-btn"
                 key={step.title}
                 onClick={() => setPage("mypath")}
-                aria-label={`${step.title} — start building your route`}
               >
                 <span className="guest-step-num">{index + 1}</span>
                 <b>{step.title}</b>
