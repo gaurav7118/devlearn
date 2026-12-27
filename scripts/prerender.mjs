@@ -75,8 +75,8 @@ const sampleSummary =
   `<p>${esc(SAMPLE_PERSONA_LABEL)}. This example route is ${sample.path.totalWeeks} weeks, ` +
   `${sample.path.totalHours} hours at 5 hrs/week: ${sample.path.skillIds.length} skills across ` +
   `${sample.phaseTitles.length} phases (${esc(sample.phaseTitles.join(" → "))}), ` +
-  `${sample.path.projectIds.length} proof projects, with ${sample.path.skipped.length} skills ` +
-  `skipped as already known.</p>`;
+  `${sample.path.projectIds.length} proof projects (${esc(sample.projectTitles.join("; "))}), ` +
+  `with ${sample.path.skipped.length} skills skipped as already known.</p>`;
 
 page({
   path: "/",
@@ -89,7 +89,7 @@ page({
     `It builds a week-by-week route around your experience, stack and weekly time — ` +
     `free resources only, honest time estimates, no “job-ready in 30 days”.</p>` +
     `<h2>How it works</h2><ol>` +
-    `<li>Answer 6 questions — experience, stack, goal, timeline and weekly time.</li>` +
+    `<li>Answer 6 questions — goal, experience, stack, skill comfort, weekly time and depth.</li>` +
     `<li>Get your personal route — skills you know are skipped; honest dates, no overwhelm.</li>` +
     `<li>Learn with free resources — video-first, level-aware, quality-checked.</li>` +
     `<li>Prove it with projects — build, check the definition of done, ship evidence.</li></ol>` +

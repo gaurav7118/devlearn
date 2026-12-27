@@ -49,6 +49,7 @@ export type SamplePlan = {
   firstWeeks: SampleWeek[];
   whyLines: string[];
   skippedTitles: string[];
+  projectTitles: string[];
 };
 
 export const buildSamplePlan = (graph: SkillGraph, nowIso: string): SamplePlan => {
@@ -84,7 +85,8 @@ export const buildSamplePlan = (graph: SkillGraph, nowIso: string): SamplePlan =
     path,
     phaseTitles,
     firstWeeks,
-    whyLines: personalisationSummary(path, graph),
+    whyLines: personalisationSummary(path, graph, "sample"),
     skippedTitles: path.skipped.map((item) => skillTitle.get(item.skillId) ?? item.skillId),
+    projectTitles: path.projectIds.map((id) => projectTitle.get(id) ?? id),
   };
 };

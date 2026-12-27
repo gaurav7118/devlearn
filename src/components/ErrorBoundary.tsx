@@ -1,4 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { reportError } from "../lib/errorQueue";
+import { initSentry } from "../instrument";
 
 type Props = { children: ReactNode };
 type State = { hasError: boolean };
@@ -12,15 +14,12 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("DevLearner encountered an unexpected UI error.", error, info.componentStack);
-    // Report to Sentry (scrubbed in instrument.ts beforeSend) so real
-    // crashes are visible instead of only hitting the user's console.
-    void import("@sentry/react")
-      .then((Sentry) =>
-        Sentry.captureException(error, {
-          contexts: { react: { componentStack: info.componentStack ?? "" } },
-        }),
-      )
-      .catch(() => undefined);
+    // Report via the early-error queue: sent now if Sentry is ready,
+    // otherwise queued and flushed after init (scrubbed in
+    // instrument.ts beforeSend). Kick init so an early crash does
+    // not wait for the idle timer.
+    reportError(error, info.componentStack ?? undefined);
+    initSentry();
   }
 
   render() {

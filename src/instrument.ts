@@ -1,9 +1,15 @@
 import { scrubSentryEvent } from "./lib/sentryScrub";
+import {
+  isErrorCaptureReady,
+  registerErrorCapture,
+  reportError,
+} from "./lib/errorQueue";
 
 // Error tracking only: no session replay, no tracing, no PII.
 // Sentry loads lazily after first paint so the guest landing bundle
-// stays lean; a crash before it loads is still caught by the
-// ErrorBoundary, which dynamically imports Sentry to report it.
+// stays lean. A crash before it loads is queued by errorQueue and
+// flushed after init (see ErrorBoundary + the listeners below), so
+// early crashes are reported instead of dropped.
 // Release is the commit SHA injected at build time
 // (VITE_SENTRY_RELEASE, set by the deploy workflow); local/dev builds
 // simply omit it. beforeSend strips URL query/fragment so Supabase
@@ -21,6 +27,14 @@ export function initSentry(): void {
         release: import.meta.env.VITE_SENTRY_RELEASE || undefined,
         beforeSend: (event) => scrubSentryEvent(event),
       });
+      registerErrorCapture(({ error, componentStack }) => {
+        Sentry.captureException(
+          error,
+          componentStack
+            ? { contexts: { react: { componentStack } } }
+            : undefined,
+        );
+      });
     })
     .catch(() => {
       // Error tracking must never break the app.
@@ -28,6 +42,17 @@ export function initSentry(): void {
 }
 
 if (typeof window !== "undefined") {
+  // Queue unhandled errors that beat the idle init, and start Sentry
+  // immediately so they flush. Once Sentry is ready its own global
+  // handlers own these events, so we step aside to avoid duplicates.
+  const queueEarly = (error: unknown) => {
+    if (isErrorCaptureReady()) return;
+    reportError(error);
+    initSentry();
+  };
+  window.addEventListener("error", (event) => queueEarly(event.error ?? event.message));
+  window.addEventListener("unhandledrejection", (event) => queueEarly(event.reason));
+
   const start = () => initSentry();
   const idle = (window as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void })
     .requestIdleCallback;

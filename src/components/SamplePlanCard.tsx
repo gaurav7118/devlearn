@@ -56,6 +56,11 @@ export default function SamplePlanCard({ onBuildOwn }: { onBuildOwn: () => void 
       <p className="sample-plan-phases">
         Then: {sample.phaseTitles.join(" → ")}.
       </p>
+      {sample.projectTitles.length > 0 && (
+        <p className="sample-plan-phases">
+          Proof projects: {sample.projectTitles.join(" · ")}.
+        </p>
+      )}
       <button type="button" className="primary-btn guest-cta" onClick={onBuildOwn}>
         Build my route — 6 questions <ArrowRight size={15} />
       </button>
