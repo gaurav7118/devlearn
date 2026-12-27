@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useDialogFocus } from "../hooks/useDialogFocus";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 import { X } from "lucide-react";
 
@@ -21,33 +21,7 @@ export default function WorkspaceModal(props: WorkspaceModalProps) {
     modal, setModal, noteTitle, setNoteTitle, noteBody, setNoteBody, noteCategory, setNoteCategory,
     onAddNote,
   } = props;
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    if (!modal) return;
-    previousFocusRef.current = document.activeElement as HTMLElement | null;
-    dialogRef.current?.querySelector<HTMLElement>("input, select, textarea, button")?.focus();
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setModal(null);
-      }
-      if (event.key === "Tab" && dialogRef.current) {
-        const items = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
-        if (!items.length) return;
-        const first = items[0];
-        const last = items[items.length - 1];
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-      }
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      previousFocusRef.current?.focus();
-    };
-  }, [modal, setModal]);
+  const dialogRef = useDialogFocus<HTMLDivElement>(Boolean(modal), () => setModal(null));
 
   if (!modal) return null;
   const submit = (event: FormEvent, action: () => void) => { event.preventDefault(); action(); };
