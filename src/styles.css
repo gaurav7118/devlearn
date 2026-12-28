@@ -917,3 +917,13 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .delete-confirm-label{display:block;font-size:12px;font-weight:600;margin:10px 0 6px}
 .delete-confirm-input{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid #6b3446;background:transparent;color:inherit;font:inherit;margin-bottom:12px}
 .delete-confirm-input:focus-visible{outline:2px solid #ffb4c2;outline-offset:2px}
+
+/* Footer copyright: brand line and links never crowd each other */
+.footer{align-items:center;gap:8px 20px}
+.footer-brand{min-width:0;line-height:1.6}
+.footer-links{flex:0 0 auto}
+@media(max-width:760px){
+  .footer{flex-direction:column;align-items:flex-start;gap:2px}
+  .footer-brand{max-width:100%}
+  .footer-links{margin-left:-4px}
+}
