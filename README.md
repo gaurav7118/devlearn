@@ -11,7 +11,7 @@ DevLearner is a personal roadmap engine for developers. Instead of handing every
 ## What it does
 
 - **6-question onboarding** — goal, experience, current role/stack, skill ratings, timeline + weekly hours + study days, and an explicit job-ready-core vs deep-understanding choice. Questions adapt: students aren't asked about "your stack today", and a React-only developer isn't asked to rate Python/APIs/databases/cloud. Plan first, sign-in only to save/sync.
-- **Sample route + guided first session** — see an example route before answering anything, then a short guided first session once your own route is ready.
+- **Sample route + guided first session** — see an example route before answering anything — prerendered persona routes for freshers, frontend developers, GenAI at work, and interview prep, listed in the sitemap for search engines — then a short guided first session once your own route is ready.
 - **Deterministic path engine** — generates your route from a curated skill graph (72 skills, 7 proof projects) with prerequisites, hour estimates, and goal templates. No LLM in path generation: rules operate on skills, so the same answers always produce the same route, and skips/deferrals are explained. If your timeline doesn't fit, it says so honestly and shows the weekly hours that would.
 - **Free resources only** — every skill offers pick-one options (video / docs / notes), never a checklist of everything. Resources are level-tagged (basics / core / deep) and ordered for you: freshers see basics first, experienced developers see core/deep first with basics as a refresher. Playback-speed tips included (e.g. "Watch at 1.5–2x" for a basics refresher, "1x, code along" for freshers). Each video shows its published year and last-checked date; a freshness checker flags dead links and stale resources on fast-moving topics.
 - **Today dashboard** — one focused next step sized to your weekly hours, with the recommended resource and expandable alternatives. Thought for Today on top, weekly streak (forgiving — a quiet week doesn't break it early), no daily-streak guilt.
@@ -21,7 +21,7 @@ DevLearner is a personal roadmap engine for developers. Instead of handing every
 - **Project briefs + validation** — each proof project has what to build, example ideas, a must-have checklist, stretch goals, and a definition of done. Completing one means ticking the checklist, adding evidence (GitHub/demo link), and self-validating.
 - **Prerequisite awareness** — skills that build on unfinished prerequisites say so upfront ("Builds on Prompt design fundamentals"), with "Do that first" / "I know that too" options. A heads-up, never a hard block.
 - **Calendar export + account control** — export your study sessions as a calendar `.ics` file, and delete your account yourself from Settings (export your backup first, then type DELETE to confirm).
-- **Weekly email nudge (opt-in)** — signed-in users can confirm a calm Monday email with their next focus skill (Settings → Weekly nudge; one-click unsubscribe, no tracking). Sending runs from the `weekly-email` Supabase Edge Function via Resend and stays off until its kill switch is flipped after a test send; setup SQL lives in `supabase/migrations/` and `supabase/weekly-email-cron.sql`.
+- **Weekly email nudge (opt-in)** — signed-in users can confirm a calm Monday email with their next focus skill (Settings → Weekly nudge; one-click unsubscribe, no tracking). Sending runs live from the `weekly-email` Supabase Edge Function via Resend (Mondays 09:00 IST, first scheduled send 4 Jan 2027); setup SQL lives in `supabase/migrations/` and `supabase/weekly-email-cron.sql`.
 - **Local-first** — full use without an account; your plan and progress live on your device, with JSON backup export/import (including roadmap profile and progress). Optional sign-in (Google, GitHub, or email magic link via Supabase) syncs progress via Supabase, and Phase 2c core sync mirrors your learner profile, generated path, and skill/project/interview progress across devices — local plans are claimed on first sign-in, and progress from two devices merges instead of overwriting. Core sync is live in production: the migration in `supabase/migrations/` has been run, Row Level Security is owner-only, and Google, GitHub, and email magic-link sign-in are verified on devlearner.co.in.
 
 ## How it works
@@ -43,7 +43,7 @@ Learner profile ──► Path engine (deterministic rules)
 - **Frontend:** React + TypeScript + Vite, mobile-first, dark/light themes, PWA assets.
 - **Backend:** Supabase (Google/GitHub/email auth + Postgres with Row Level Security) for optional sync. The browser uses only the publishable key; never commit a service-role key.
 - **Hosting:** production on GitHub Pages at [devlearner.co.in](https://devlearner.co.in) with clean URLs (Pages source must be **GitHub Actions**); AWS Amplify for staging and per-PR previews. Cloudflare account is set up for future CDN/DNS evaluation; DNS has not moved.
-- **Analytics & errors:** Plausible Analytics and Sentry error monitoring are live (see the Privacy Policy for exactly what is collected).
+- **Analytics & errors:** Plausible Analytics (with funnel goals) and Sentry error monitoring are live, with an email alert on high-priority issues and a Sentry uptime monitor on the production URL (see the Privacy Policy for exactly what is collected).
 - **Quality gates:** `main` is protected — PR + build check + CodeQL required. PRs into `develop` and `main` also run the Playwright + axe smoke suite (18 tests) via `.github/workflows/e2e.yml`. The deploy workflow runs tests, dependency audit, and the production build before publishing.
 
 ## Getting started
@@ -91,7 +91,7 @@ Legacy curriculum data files remain under `src/data/` for preserved user progres
 - **Phase 2d — UI/UX hardening** (live phase progress, dynamic weekly target, collapsible sidebar, lazy-loaded pages, mobile polish) ✅
 - **Audit hardening (Dec 2026)** — sample plan + guided first session, consistent pacing maths, account-switch safety, funnel analytics, accessibility/performance pass, account deletion, prerendered SEO pages, deep payload validation, Playwright/axe smoke suite ✅ — Batches 1–4b released to production 27 Dec 2026, with the E2E workflow and Sentry release tagging following the same night (PR #57)
 - **Phase 3 — Retention & intelligence** (micro-checks/placement, recap quizzes, AI mentor, reminders)
-- **Phase 4 — Launch** (private cohort planned 7–17 Jan 2027, then public announcement; SEO basics, Plausible analytics and Sentry error tracking already live)
+- **Phase 4 — Launch** (public announcement planned; SEO persona routes, sitemap/Search Console, Plausible analytics and Sentry error tracking already live)
 - **Phase 5 — Expansion** (more role packs, Android/iOS via Capacitor)
 
 ## Contributing & feedback
