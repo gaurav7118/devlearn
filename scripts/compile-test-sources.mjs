@@ -36,6 +36,7 @@ const args = [
   "src/lib/samplePlan.ts",
   "src/lib/firstSession.ts",
   "src/lib/returnLoop.ts",
+  "src/lib/weeklyEmail.ts",
   "src/lib/multiTab.ts",
   "src/lib/graphRefresh.ts",
   "src/lib/supabase.ts",

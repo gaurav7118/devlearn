@@ -1,5 +1,12 @@
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { parseReminderPreference, REMINDER_PREFERENCE_KEY } from "../lib/returnLoop";
+import { getSupabase } from "../lib/supabase";
+import { isMissingTableError } from "../lib/syncStatus";
+import {
+  emailPreferenceRow,
+  resolveEmailPreferenceState,
+  type ServerEmailPreference,
+} from "../lib/weeklyEmail";
 import type { Session } from "@supabase/supabase-js";
 import PageIntro from "../components/PageIntro";
 import { weeklyTargetLabel } from "../lib/weeklyTarget";
@@ -62,10 +69,60 @@ export default function SettingsPage(props: SettingsPageProps) {
       setDeleteBusy(false);
     }
   };
-  const toggleReminder = (enabled: boolean) => {
-    const next = { weeklyEmailNudge: enabled, updatedAt: new Date().toISOString() };
-    setReminder(next);
-    try { localStorage.setItem(REMINDER_PREFERENCE_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+  const [serverPreference, setServerPreference] = useState<ServerEmailPreference | null>(null);
+  const [preferenceStatus, setPreferenceStatus] = useState<"loading" | "ready" | "setup-needed" | "error">("loading");
+  const [preferenceBusy, setPreferenceBusy] = useState(false);
+  const userId = session?.user.id ?? null;
+  useEffect(() => {
+    if (!userId) { setServerPreference(null); setPreferenceStatus("ready"); return; }
+    let cancelled = false;
+    setPreferenceStatus("loading");
+    getSupabase()
+      .then((supabase) => supabase
+        .from("email_preferences")
+        .select("weekly_nudge, confirmed_at")
+        .eq("user_id", userId)
+        .maybeSingle())
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error) {
+          setPreferenceStatus(isMissingTableError(error) ? "setup-needed" : "error");
+          return;
+        }
+        setServerPreference(data ? { weeklyNudge: data.weekly_nudge === true, confirmedAt: data.confirmed_at ?? null } : null);
+        setPreferenceStatus("ready");
+      })
+      .catch(() => { if (!cancelled) setPreferenceStatus("error"); });
+    return () => { cancelled = true; };
+  }, [userId]);
+  const emailState = resolveEmailPreferenceState({
+    signedIn: Boolean(session),
+    server: serverPreference,
+    localOptIn: reminder.weeklyEmailNudge,
+  });
+  const saveEmailPreference = async (enabled: boolean) => {
+    if (!userId || preferenceBusy) return;
+    setPreferenceBusy(true);
+    const nowIso = new Date().toISOString();
+    try {
+      const supabase = await getSupabase();
+      const { error } = await supabase
+        .from("email_preferences")
+        .upsert(emailPreferenceRow(userId, enabled, nowIso), { onConflict: "user_id" });
+      if (error) {
+        setPreferenceStatus(isMissingTableError(error) ? "setup-needed" : "error");
+        return;
+      }
+      setServerPreference({ weeklyNudge: enabled, confirmedAt: enabled ? nowIso : null });
+      setPreferenceStatus("ready");
+      const next = { weeklyEmailNudge: enabled, updatedAt: nowIso };
+      setReminder(next);
+      try { localStorage.setItem(REMINDER_PREFERENCE_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+    } catch {
+      setPreferenceStatus("error");
+    } finally {
+      setPreferenceBusy(false);
+    }
   };
   const lastSyncedLabel = lastSyncedAt
     ? new Date(lastSyncedAt).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })
@@ -99,16 +156,39 @@ export default function SettingsPage(props: SettingsPageProps) {
       </section>
       <section className="panel settings-card">
         <div className="settings-symbol"><Check size={20}/></div><h3>Weekly nudge</h3>
-        <p>One calm email a week with your next session and a re-plan link — no streak guilt. Sending is not switched on yet; this saves your preference on this device, and we will only ever email your signed-in account address after you confirm.</p>
-        <label className="mypath-check">
-          <input
-            type="checkbox"
-            checked={reminder.weeklyEmailNudge}
-            onChange={(event) => toggleReminder(event.target.checked)}
-          />
-          <span>Email me a weekly nudge when it launches</span>
-        </label>
-        <div className="setting-note">{reminder.weeklyEmailNudge ? "Preference saved. No emails are being sent yet." : "Off. Calendar sessions from your dashboard work today."}</div>
+        <p>One calm email a week with your next session and a re-plan link — no streak guilt. It goes only to your signed-in account address, only if you opt in, and every email has a one-click unsubscribe.</p>
+        {emailState === "signed-out" ? <>
+          <label className="mypath-check">
+            <input type="checkbox" checked={false} disabled />
+            <span>Email me a weekly nudge</span>
+          </label>
+          <div className="setting-note">Sign in first (Cloud sync card below) — the nudge uses your account email, so there is no separate address to collect. Calendar sessions from your dashboard work today.</div>
+        </> : preferenceStatus === "loading" ? (
+          <div className="setting-note">Checking your email preference…</div>
+        ) : preferenceStatus === "setup-needed" ? (
+          <div className="setting-note">Email preference setup is still needed on the server, so this cannot be saved yet and no emails are being sent. Calendar sessions from your dashboard work today.</div>
+        ) : emailState === "needs-confirm" ? <>
+          <p><b>Weekly email is launching.</b> You saved this preference on this device earlier — confirm to start receiving it at {session?.user.email || "your account email"}. Nothing is sent until you confirm.</p>
+          <div className="backup-actions">
+            <button className="primary-btn" disabled={preferenceBusy} onClick={() => saveEmailPreference(true)}>Confirm weekly email</button>
+            <button className="secondary-btn" disabled={preferenceBusy} onClick={() => saveEmailPreference(false)}>No thanks</button>
+          </div>
+        </> : <>
+          <label className="mypath-check">
+            <input
+              type="checkbox"
+              checked={emailState === "enabled"}
+              disabled={preferenceBusy}
+              onChange={(event) => saveEmailPreference(event.target.checked)}
+            />
+            <span>Email me a weekly nudge</span>
+          </label>
+          <div className="setting-note">{preferenceStatus === "error"
+            ? "Could not reach the server just now — your saved preference is unchanged. Try again in a moment."
+            : emailState === "enabled"
+              ? `On — one email a week to ${session?.user.email || "your account email"}, Mondays. Unsubscribe here or from any email.`
+              : "Off. Calendar sessions from your dashboard work today."}</div>
+        </>}
       </section>
       <section className="panel settings-card">
         <div className="settings-symbol"><Cloud size={20}/></div><h3>Cloud sync</h3>
