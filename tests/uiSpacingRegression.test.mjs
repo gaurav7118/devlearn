@@ -20,3 +20,10 @@ test("phase badge sizing is scoped to the number badge only", () => {
 test("hint after chip/option controls gets breathing room", () => {
   assert.match(css, /\.mypath-chips\+\.mypath-hint[^{]*\{margin-top:10px\}/);
 });
+
+// Footer copyright line must stack above the links on mobile instead of
+// crowding Privacy/Terms/Feedback on the same row.
+test("footer stacks brand above links on mobile", () => {
+  assert.match(css, /\.footer-brand\{min-width:0;line-height:1\.6\}/);
+  assert.match(css, /@media\(max-width:760px\)\{\s*\.footer\{flex-direction:column;align-items:flex-start/);
+});
