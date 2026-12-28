@@ -50,7 +50,7 @@ test("no user-visible DevLearn brand strings remain (internal keys allowlisted)"
 test("brand surfaces say DevLearner with the tagline", () => {
   const index = readFileSync(join(root, "index.html"), "utf8");
   assert.match(index, /<title>DevLearner/);
-  assert.match(index, /og:title" content="DevLearner"/);
+  assert.match(index, /og:title" content="DevLearner · Your pace\. Your path\. Real progress\."/);
   const manifest = JSON.parse(readFileSync(join(root, "public/manifest.webmanifest"), "utf8"));
   assert.equal(manifest.short_name, "DevLearner");
   const nav = readFileSync(join(root, "src/components/WorkspaceNavigation.tsx"), "utf8");
