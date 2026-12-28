@@ -86,11 +86,11 @@ const sampleSummary = summaryFor(PERSONA_ROUTES[0], sample);
 
 page({
   path: "/",
-  title: "DevLearner · Your route, not everyone's roadmap",
+  title: "DevLearner · Your pace. Your path. Real progress.",
   description:
     "DevLearner builds a personal, week-by-week learning roadmap for developers — around your experience, stack, goal and weekly time. Free resources only, honest timelines, skip what you already know.",
   body:
-    `<h1>Your route, not everyone's roadmap.</h1>` +
+    `<h1>Your pace. Your path. Real progress.</h1>` +
     `<p>Tell DevLearner where you are starting from and where you want to reach. ` +
     `It builds a week-by-week route around your experience, stack and weekly time — ` +
     `free resources only, honest time estimates, no “job-ready in 30 days”.</p>` +

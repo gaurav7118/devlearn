@@ -10,12 +10,12 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.clear());
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: /Your route, not everyone's roadmap/i }),
+    page.getByRole("heading", { name: /Your pace\. Your path\. Real progress\./i }),
   ).toBeVisible();
 });
 
 test("guest landing shows value prop, sample route and start CTA", async ({ page }) => {
-  await expect(page.getByRole("heading", { name: /Your route, not everyone's roadmap/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Your pace\. Your path\. Real progress\./i })).toBeVisible();
   await expect(page.getByRole("button", { name: /Start — 6 questions/i })).toBeVisible();
   // Eyebrow in the sample card; the topbar crumb can carry the same
   // words on other pages, so take the first match.
@@ -108,8 +108,8 @@ test("privacy and terms pages render", async ({ page }) => {
 });
 
 for (const [name, path, heading] of [
-  ["landing", "/", /Your route, not everyone's roadmap/i],
-  ["onboarding preview", "/mypath", /Your route, not everyone's roadmap/i],
+  ["landing", "/", /Your pace\. Your path\. Real progress\./i],
+  ["onboarding preview", "/mypath", /Your pace\. Your path\. Real progress\./i],
   ["sample route", "/sample-route", /See a real route/i],
 ] as const) {
   test(`axe: no serious/critical violations on ${name}`, async ({ page }) => {

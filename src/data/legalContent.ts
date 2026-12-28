@@ -10,7 +10,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     heading: "What DevLearner is",
     body: [
-      "DevLearner helps developers create a personal learning roadmap: you answer a few questions, and it builds a week-by-week route from free learning resources. Your route, not everyone's roadmap.",
+      "DevLearner helps developers create a personal learning roadmap: you answer a few questions, and it builds a week-by-week route from free learning resources. Your pace. Your path. Real progress.",
       `Operator: ${OPERATOR}, India. Contact: ${LEGAL_CONTACT}. Effective date: ${LEGAL_EFFECTIVE}.`,
     ],
   },

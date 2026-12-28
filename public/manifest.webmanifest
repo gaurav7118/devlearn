@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "DevLearner \u2014 Your route, not everyone's roadmap",
+  "name": "DevLearner \u2014 Your pace. Your path. Real progress.",
   "short_name": "DevLearner",
-  "description": "Your route, not everyone's roadmap. A personal roadmap engine for developers.",
+  "description": "Your pace. Your path. Real progress. A personal roadmap engine for developers.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

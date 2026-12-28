@@ -1,6 +1,6 @@
 # DevLearner
 
-**Your route, not everyone's roadmap.**
+**Your pace. Your path. Real progress.**
 
 DevLearner is a personal roadmap engine for developers. Instead of handing everyone the same static roadmap, it builds a route around where you're starting from — your experience, stack, goal, timeline, and weekly time — using free resources only and honest time estimates.
 

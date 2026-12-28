@@ -42,7 +42,7 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
       {viewer.mode === "guest" ? (
         <section className="guest-landing" aria-label="About DevLearner">
           <div className="eyebrow">DEVLEARNER · PERSONAL ROADMAP ENGINE</div>
-          <h1>Your route, not everyone&apos;s roadmap.</h1>
+          <h1>Your pace. Your path. Real progress.</h1>
           <p className="guest-lede">
             Tell DevLearner where you are starting from and where you want to reach.
             It builds a week-by-week route around your experience, stack and weekly
@@ -87,7 +87,7 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
             <div>
               <div className="eyebrow">YOUR WORKSPACE</div>
               <h1>Build your next level.</h1>
-              <p>Your route, not everyone&apos;s roadmap — one focused step at a time.</p>
+              <p>Your pace. Your path. Real progress — one focused step at a time.</p>
             </div>
             <button className="date-chip" onClick={() => setPage("mypath")}>
               <CalendarDays size={16} /> View roadmap <ArrowUpRight size={14} />

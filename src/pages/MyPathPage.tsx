@@ -386,7 +386,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
     return (
       <section className="mypath" aria-label="Example roadmap">
         <div className="eyebrow">ROADMAP</div>
-        <h1 className="mypath-title">Your route, not everyone&apos;s roadmap</h1>
+        <h1 className="mypath-title">Your pace. Your path. Real progress.</h1>
         <p className="mypath-sub">
           No plan yet — here is a real example first. Answer six questions and
           DevLearner builds yours around your experience, stack and weekly time.

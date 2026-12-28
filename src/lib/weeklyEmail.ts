@@ -165,7 +165,7 @@ export const composeWeeklyEmail = (input: {
     `Continue your route: ${WEEKLY_EMAIL_LINK}`,
     "",
     "— DevLearner",
-    "Your route, not everyone's roadmap.",
+    "Your pace. Your path. Real progress.",
     "",
     `You are receiving this because you opted in to the weekly nudge in DevLearner Settings. Unsubscribe: ${input.unsubscribeUrl}`,
   ].join("\n");
@@ -175,7 +175,7 @@ export const composeWeeklyEmail = (input: {
     `<p>${escapeHtml(hoursLine)}</p>`,
     `<p>Missed last week? No problem and no catching-up debt — your route re-plans around your life. Today only needs today's session.</p>`,
     `<p><a href="${WEEKLY_EMAIL_LINK}">Continue your route</a></p>`,
-    `<p>— DevLearner<br>Your route, not everyone's roadmap.</p>`,
+    `<p>— DevLearner<br>Your pace. Your path. Real progress.</p>`,
     `<p style="color:#666;font-size:12px">You are receiving this because you opted in to the weekly nudge in DevLearner Settings. <a href="${escapeHtml(input.unsubscribeUrl)}">Unsubscribe</a></p>`,
   ].join("\n");
   return { subject, text, html };

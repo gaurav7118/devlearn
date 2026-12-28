@@ -60,7 +60,7 @@ test("brand surfaces say DevLearner with the tagline", () => {
 test("footer shows a dynamic-year copyright line with the tagline", () => {
   const workspace = readFileSync(join(root, "src/components/DevLearnWorkspace.tsx"), "utf8");
   assert.match(workspace, /© \{new Date\(\)\.getFullYear\(\)\} DevLearner/);
-  assert.match(workspace, /YOUR ROUTE, NOT EVERYONE'S ROADMAP/);
+  assert.match(workspace, /YOUR PACE\. YOUR PATH\. REAL PROGRESS\./);
 });
 
 test("manifest keeps maskable icons separate from standard icons", () => {

@@ -117,5 +117,5 @@ export const PAGE_LABELS: Record<WorkspacePage, string> = {
 /** Per-page browser-tab title for orientation, history and screen readers. */
 export const documentTitleForPage = (page: WorkspacePage): string =>
   page === "overview"
-    ? "DevLearner · Your route, not everyone's roadmap"
+    ? "DevLearner · Your pace. Your path. Real progress."
     : `${PAGE_LABELS[page]} · DevLearner`;
