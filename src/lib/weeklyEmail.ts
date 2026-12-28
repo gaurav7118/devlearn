@@ -116,6 +116,22 @@ const escapeHtml = (text: string): string =>
 export const WEEKLY_EMAIL_LINK =
   "https://devlearner.co.in/mypath?utm_source=email&utm_medium=weekly_nudge";
 
+/**
+ * Where the Edge Function sends a browser after an unsubscribe click.
+ * Supabase serves Edge Function HTML on the supabase.co domain as
+ * text/plain (anti-phishing), so the function must redirect to a real
+ * page on devlearner.co.in instead of returning markup. Mirrored in
+ * supabase/functions/weekly-email/index.ts — keep in sync.
+ */
+export const unsubscribeResultUrl = (ok: boolean): string =>
+  ok
+    ? "https://devlearner.co.in/unsubscribed"
+    : "https://devlearner.co.in/unsubscribed?status=failed";
+
+/** True when the /unsubscribed page should show the failure variant. */
+export const unsubscribeFailedFromSearch = (search: string): boolean =>
+  new URLSearchParams(search).get("status") === "failed";
+
 export type WeeklyEmailContent = { subject: string; text: string; html: string };
 
 /**
