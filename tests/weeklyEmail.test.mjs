@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createHmac, createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
 const {
@@ -14,6 +15,8 @@ const {
   composeWeeklyEmail,
   nextSkillIdFromCoreState,
   weeklyHoursFromCoreState,
+  unsubscribeResultUrl,
+  unsubscribeFailedFromSearch,
 } = require("../node_modules/.cache/devlearn-tests/lib/weeklyEmail.js");
 
 test("preference state: local opt-in never auto-enrols, confirm required", () => {
@@ -188,4 +191,29 @@ test("weekly hours derivation prefers profile, validates range", () => {
     null,
   );
   assert.equal(weeklyHoursFromCoreState({ profile: "junk", path: null }), null);
+});
+
+test("unsubscribe result redirects to devlearner.co.in, never function HTML", () => {
+  // Supabase serves Edge Function HTML as text/plain, so the browser
+  // must land on a real page; the Edge Function mirrors this builder.
+  assert.equal(unsubscribeResultUrl(true), "https://devlearner.co.in/unsubscribed");
+  assert.equal(
+    unsubscribeResultUrl(false),
+    "https://devlearner.co.in/unsubscribed?status=failed",
+  );
+  assert.equal(unsubscribeFailedFromSearch("?status=failed"), true);
+  assert.equal(unsubscribeFailedFromSearch(""), false);
+  assert.equal(unsubscribeFailedFromSearch("?status=ok"), false);
+  assert.equal(unsubscribeFailedFromSearch("?utm_source=email"), false);
+});
+
+test("unsubscribed page is noindex and absent from the sitemap", () => {
+  const sitemap = readFileSync(new URL("../public/sitemap.xml", import.meta.url), "utf8");
+  assert.ok(!sitemap.includes("/unsubscribed"));
+  const prerender = readFileSync(
+    new URL("../scripts/prerender.mjs", import.meta.url),
+    "utf8",
+  );
+  assert.match(prerender, /path: "\/unsubscribed"[\s\S]*?noindex: true/);
+  assert.match(prerender, /name="robots" content="noindex, nofollow"/);
 });

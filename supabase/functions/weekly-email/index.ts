@@ -23,7 +23,12 @@
 // Behaviour:
 //   POST /weekly-email            cron run (x-cron-secret required)
 //   GET  /weekly-email?action=unsubscribe&uid=..&token=..
-//   POST same URL                 one-click unsubscribe (RFC 8058)
+//        browser click: 303-redirects to devlearner.co.in/unsubscribed
+//        (Supabase serves Edge Function HTML on supabase.co as
+//        text/plain, so returning markup shows raw source — found in
+//        the 2026-12-28 live test)
+//   POST same URL                 one-click unsubscribe (RFC 8058):
+//        200 text/plain, no redirect — mail clients only check status
 // Sending is opt-in only, to the signed-in account email only, at
 // most once per user per ISO week (email_send_log unique key is
 // claimed before sending, so retries/re-runs cannot double-send; a
@@ -281,27 +286,47 @@ const tokenHash = async (token: string): Promise<string> =>
 
 type Admin = ReturnType<typeof createClient>;
 
-const unsubscribePage = (ok: boolean): Response =>
-  new Response(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DevLearner weekly email</title></head>` +
-      `<body style="font-family:system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem">` +
-      (ok
-        ? `<h1>You're unsubscribed</h1><p>No more weekly nudge emails. Your route is still there whenever you want it: <a href="https://devlearner.co.in">devlearner.co.in</a>. You can turn the nudge back on anytime in Settings.</p>`
-        : `<h1>That link didn't work</h1><p>It may be old or incomplete. You can turn the weekly nudge off anytime in DevLearner Settings, or email support@devlearner.co.in and we'll do it for you.</p>`) +
-      `</body></html>`,
-    { status: ok ? 200 : 400, headers: { "Content-Type": "text/html; charset=utf-8" } },
-  );
+/** Mirrors unsubscribeResultUrl in src/lib/weeklyEmail.ts (tested there). */
+const unsubscribeResultUrl = (ok: boolean): string =>
+  ok
+    ? "https://devlearner.co.in/unsubscribed"
+    : "https://devlearner.co.in/unsubscribed?status=failed";
+
+/**
+ * Report an unsubscribe result. Browsers (GET) are redirected to the
+ * confirmation page on devlearner.co.in — HTML returned from here
+ * would render as raw source. One-click POSTs from mail clients get a
+ * plain-text status only, per RFC 8058.
+ */
+const unsubscribeResult = (ok: boolean, method: string): Response => {
+  if (method === "POST") {
+    return new Response(
+      ok
+        ? "You're unsubscribed. No more weekly nudge emails."
+        : "That unsubscribe link didn't work. Turn the weekly nudge off in DevLearner Settings, or email support@devlearner.co.in.",
+      {
+        status: ok ? 200 : 400,
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+      },
+    );
+  }
+  return new Response(null, {
+    status: 303,
+    headers: { Location: unsubscribeResultUrl(ok) },
+  });
+};
 
 const handleUnsubscribe = async (
   admin: Admin,
   url: URL,
   tokenSecret: string,
+  method: string,
 ): Promise<Response> => {
   const uid = url.searchParams.get("uid") ?? "";
   const token = url.searchParams.get("token") ?? "";
-  if (!uid || !token) return unsubscribePage(false);
+  if (!uid || !token) return unsubscribeResult(false, method);
   const expectedToken = await unsubscribeToken(tokenSecret, uid);
-  if (!timingSafeEqual(token, expectedToken)) return unsubscribePage(false);
+  if (!timingSafeEqual(token, expectedToken)) return unsubscribeResult(false, method);
   // Defence in depth: the hash stored at send time must also match.
   const { data: preference } = await admin
     .from("email_preferences")
@@ -310,13 +335,13 @@ const handleUnsubscribe = async (
     .maybeSingle();
   const storedHash = preference?.unsubscribe_token_hash as string | null | undefined;
   if (storedHash && !timingSafeEqual(await tokenHash(token), storedHash)) {
-    return unsubscribePage(false);
+    return unsubscribeResult(false, method);
   }
   const { error } = await admin
     .from("email_preferences")
     .update({ weekly_nudge: false, confirmed_at: null, updated_at: new Date().toISOString() })
     .eq("user_id", uid);
-  return unsubscribePage(!error);
+  return unsubscribeResult(!error, method);
 };
 
 const handleCronRun = async (admin: Admin, req: Request): Promise<Response> => {
@@ -469,8 +494,8 @@ Deno.serve(async (req: Request) => {
       return new Response("method not allowed", { status: 405 });
     }
     const tokenSecret = Deno.env.get("WEEKLY_EMAIL_TOKEN_SECRET") ?? "";
-    if (!tokenSecret) return unsubscribePage(false);
-    return handleUnsubscribe(admin, url, tokenSecret);
+    if (!tokenSecret) return unsubscribeResult(false, req.method);
+    return handleUnsubscribe(admin, url, tokenSecret, req.method);
   }
   if (req.method !== "POST") {
     return Response.json({ error: "method not allowed" }, { status: 405 });

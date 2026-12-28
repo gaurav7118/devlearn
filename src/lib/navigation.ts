@@ -6,6 +6,9 @@ export const WORKSPACE_PAGES = [
   "settings",
   "privacy",
   "terms",
+  // Landing page for weekly-email unsubscribe redirects; routable but
+  // not in nav, noindex and absent from the sitemap.
+  "unsubscribed",
   "sample-route",
   // SEO persona example routes (see PERSONA_ROUTES in lib/samplePlan).
   "ai-engineer-roadmap-for-freshers",
@@ -102,6 +105,7 @@ export const PAGE_LABELS: Record<WorkspacePage, string> = {
   settings: "Settings",
   privacy: "Privacy Policy",
   terms: "Terms of Service",
+  unsubscribed: "Unsubscribed",
   "sample-route": "Example route",
   "ai-engineer-roadmap-for-freshers": "AI Engineer roadmap for freshers",
   "frontend-developer-to-ai-engineer-roadmap": "Frontend to AI Engineer roadmap",
