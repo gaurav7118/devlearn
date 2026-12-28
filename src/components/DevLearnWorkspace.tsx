@@ -6,6 +6,7 @@ const ReviewPage = lazy(() => import("../pages/ReviewPage"));
 const SettingsPage = lazy(() => import("../pages/SettingsPage"));
 const MyPathPage = lazy(() => import("../pages/MyPathPage"));
 const LegalPage = lazy(() => import("../pages/LegalPage"));
+const UnsubscribedPage = lazy(() => import("../pages/UnsubscribedPage"));
 const SamplePlanCard = lazy(() => import("./SamplePlanCard"));
 import WorkspaceNavigation from "../components/WorkspaceNavigation";
 import WorkspaceModal from "../components/WorkspaceModal";
@@ -164,6 +165,7 @@ export default function DevLearnWorkspace() {
       {page==="review"&&<ReviewPage review={review} setReview={setReview} goal={goal} setGoal={setGoal} weeklyHours={learnerProfile?.weeklyHours} studyDays={learnerProfile?.studyDays} onWeeklyHoursChange={(hours)=>{ if(hours!==null) updateProfileWeeklyHours(hours); setLearnerProfile(loadSavedProfile()); }} onSave={()=>notify("Weekly review saved automatically")} />}
       {page==="privacy"&&<LegalPage kind="privacy" setPage={setPage} />}
       {page==="terms"&&<LegalPage kind="terms" setPage={setPage} />}
+      {page==="unsubscribed"&&<UnsubscribedPage setPage={setPage} />}
       {isPersonaPage(page)&&<section aria-label="Example DevLearner route"><SamplePlanCard personaId={page} onBuildOwn={()=>goToPage("mypath")} /></section>}
       {page==="not-found"&&<section className="panel not-found" aria-label="Page not found"><div className="eyebrow">404</div><h1>Page not found</h1><p>That link does not lead anywhere in DevLearner. Your roadmap and progress are safe.</p><div className="not-found-actions"><button type="button" className="primary-btn" onClick={()=>goToPage("overview")}>Go home</button><button type="button" className="secondary-btn" onClick={()=>goToPage("mypath")}>Open my roadmap</button></div></section>}
       {page==="settings"&&<SettingsPage profile={learnerProfile} theme={theme} setTheme={setTheme} session={session} syncStatus={combinedSyncStatus} syncMessage={combinedSyncMessage} lastSyncedAt={coreSync.lastSyncedAt} signOut={signOut} signInWithGoogle={signInWithGoogle} signInWithGitHub={signInWithGitHub} signInWithEmail={signInWithEmail} exportData={exportData} importBackup={importBackup} setPage={setPage} hasExportableData={hasExportableData} onClearLocalData={clearLocalData} onDeleteAccount={deleteAccount} />}

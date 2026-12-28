@@ -902,6 +902,9 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .not-found h1{font:800 28px Manrope,system-ui,sans-serif;margin:8px 0}
 .not-found p{color:var(--dl-muted);line-height:1.6}
 .not-found-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.unsubscribed{max-width:640px}
+.unsubscribed p{color:var(--dl-muted);line-height:1.6;margin:0}
+.unsubscribed-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .mypath-graph-refresh{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--dl-border);border-radius:13px;padding:14px 16px;margin:0 0 14px;background:var(--dl-surface)}
 .mypath-graph-refresh p{margin:0;font-size:13px;line-height:1.55;color:var(--dl-muted);flex:1 1 280px}
 .toast.sw-update{gap:12px}

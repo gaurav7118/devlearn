@@ -47,7 +47,7 @@ const esc = (text) =>
 
 const shell = readFileSync(join(dist, "index.html"), "utf8");
 
-const page = ({ path, title, description, body }) => {
+const page = ({ path, title, description, body, noindex = false }) => {
   const url = `https://devlearner.co.in${path}`;
   let html = shell
     .replace(/<title>.*?<\/title>/, `<title>${esc(title)}</title>`)
@@ -58,6 +58,9 @@ const page = ({ path, title, description, body }) => {
     .replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${url}$2`)
     .replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${esc(title)}$2`)
     .replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${esc(description)}$2`);
+  if (noindex) {
+    html = html.replace(/<\/head>/, `<meta name="robots" content="noindex, nofollow" /></head>`);
+  }
   const staticBody =
     `<main class="prerender" style="max-width:760px;margin:0 auto;padding:32px 20px;font-family:system-ui,sans-serif;line-height:1.6">` +
     body +
@@ -174,3 +177,20 @@ for (const persona of PERSONA_ROUTES) {
     body: personaBody(persona, plan),
   });
 }
+
+// Weekly-email unsubscribe landing page: the Edge Function redirects
+// browsers here (Supabase serves function HTML as text/plain). The
+// success copy is prerendered; React swaps in the failure variant when
+// ?status=failed is present. noindex and deliberately not in the
+// sitemap — it is a post-action confirmation, not content.
+page({
+  path: "/unsubscribed",
+  title: "Unsubscribed · DevLearner",
+  description: "You have unsubscribed from the DevLearner weekly nudge email.",
+  noindex: true,
+  body:
+    `<h1>You're unsubscribed</h1>` +
+    `<p>No more weekly nudge emails. Your route is still there whenever you want it: ` +
+    `<a href="/">devlearner.co.in</a>. You can turn the nudge back on anytime in ` +
+    `<a href="/settings">Settings</a>.</p>`,
+});
