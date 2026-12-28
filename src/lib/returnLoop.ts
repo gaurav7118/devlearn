@@ -2,10 +2,11 @@
  * Return loop helpers: next-session derivation, calendar (.ics)
  * generation, and the weekly-email-nudge preference.
  *
- * Email honesty: there is no backend scheduler in this repo yet, so
- * the nudge is an opt-in preference only. Sending needs a Supabase
- * Edge Function + pg_cron (or equivalent) calling Resend — reported
- * as a follow-up, never faked in the UI.
+ * Email honesty: this local preference is only the pre-launch record
+ * and a device mirror. The server preference (email_preferences) is
+ * the source of truth for sending — see src/lib/weeklyEmail.ts and
+ * supabase/functions/weekly-email/. A local opt-in alone never
+ * enrols anyone; Settings asks for explicit confirmation first.
  */
 
 export const REMINDER_PREFERENCE_KEY = "devlearn.reminderPreference.v1";
