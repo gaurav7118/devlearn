@@ -6,7 +6,8 @@
 // Supabase; the service-role key must never leave the server.
 //
 // Behaviour: verifies the caller's JWT, deletes their synced rows
-// (learner_core_state, user_progress), then deletes the auth user.
+// (learner_core_state, user_progress, email_preferences,
+// email_send_log), then deletes the auth user.
 // Only the caller's own account can be deleted — the user id comes
 // from the verified token, never from the request body.
 
@@ -39,7 +40,7 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(supabaseUrl, serviceRoleKey);
   // Rows first (learner_core_state also cascades from auth.users, but
   // user_progress may not, so delete explicitly and check errors).
-  for (const table of ["learner_core_state", "user_progress"]) {
+  for (const table of ["learner_core_state", "user_progress", "email_preferences", "email_send_log"]) {
     const { error } = await admin.from(table).delete().eq("user_id", userId);
     // Missing legacy table is fine; any other error aborts before the
     // auth user is removed so nothing is half-deleted silently.
