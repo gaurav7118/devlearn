@@ -23,7 +23,7 @@ import { useCoreStateSync } from "../hooks/useCoreStateSync";
 import { combineSyncStatus } from "../lib/syncStatus";
 import { resolveViewer } from "../lib/viewerState";
 import { weeklyTargetLabel } from "../lib/weeklyTarget";
-import { PAGE_LABELS, documentTitleForPage } from "../lib/navigation";
+import { PAGE_LABELS, documentTitleForPage, isPersonaPage } from "../lib/navigation";
 import { clearLocalDevLearnerData } from "../lib/progressStorage";
 import { DELETE_ACCOUNT_FUNCTION, classifyDeletionResult } from "../lib/accountDeletion";
 import { Check, ChevronLeft, Cloud, Download, LogOut, Moon, Sun } from "lucide-react";
@@ -164,7 +164,7 @@ export default function DevLearnWorkspace() {
       {page==="review"&&<ReviewPage review={review} setReview={setReview} goal={goal} setGoal={setGoal} weeklyHours={learnerProfile?.weeklyHours} studyDays={learnerProfile?.studyDays} onWeeklyHoursChange={(hours)=>{ if(hours!==null) updateProfileWeeklyHours(hours); setLearnerProfile(loadSavedProfile()); }} onSave={()=>notify("Weekly review saved automatically")} />}
       {page==="privacy"&&<LegalPage kind="privacy" setPage={setPage} />}
       {page==="terms"&&<LegalPage kind="terms" setPage={setPage} />}
-      {page==="sample-route"&&<section aria-label="Example DevLearner route"><SamplePlanCard onBuildOwn={()=>goToPage("mypath")} /></section>}
+      {isPersonaPage(page)&&<section aria-label="Example DevLearner route"><SamplePlanCard personaId={page} onBuildOwn={()=>goToPage("mypath")} /></section>}
       {page==="not-found"&&<section className="panel not-found" aria-label="Page not found"><div className="eyebrow">404</div><h1>Page not found</h1><p>That link does not lead anywhere in DevLearner. Your roadmap and progress are safe.</p><div className="not-found-actions"><button type="button" className="primary-btn" onClick={()=>goToPage("overview")}>Go home</button><button type="button" className="secondary-btn" onClick={()=>goToPage("mypath")}>Open my roadmap</button></div></section>}
       {page==="settings"&&<SettingsPage profile={learnerProfile} theme={theme} setTheme={setTheme} session={session} syncStatus={combinedSyncStatus} syncMessage={combinedSyncMessage} lastSyncedAt={coreSync.lastSyncedAt} signOut={signOut} signInWithGoogle={signInWithGoogle} signInWithGitHub={signInWithGitHub} signInWithEmail={signInWithEmail} exportData={exportData} importBackup={importBackup} setPage={setPage} hasExportableData={hasExportableData} onClearLocalData={clearLocalData} onDeleteAccount={deleteAccount} />}
 

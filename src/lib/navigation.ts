@@ -7,10 +7,27 @@ export const WORKSPACE_PAGES = [
   "privacy",
   "terms",
   "sample-route",
+  // SEO persona example routes (see PERSONA_ROUTES in lib/samplePlan).
+  "ai-engineer-roadmap-for-freshers",
+  "frontend-developer-to-ai-engineer-roadmap",
+  "genai-at-work-roadmap",
+  "ai-engineer-interview-prep-roadmap",
   "not-found",
 ] as const;
 
 export type WorkspacePage = (typeof WORKSPACE_PAGES)[number];
+
+/** Example-route pages (default + SEO personas); ids mirror PERSONA_ROUTES. */
+export const PERSONA_PAGE_IDS = [
+  "sample-route",
+  "ai-engineer-roadmap-for-freshers",
+  "frontend-developer-to-ai-engineer-roadmap",
+  "genai-at-work-roadmap",
+  "ai-engineer-interview-prep-roadmap",
+] as const;
+
+export const isPersonaPage = (page: string): boolean =>
+  (PERSONA_PAGE_IDS as readonly string[]).includes(page);
 
 const VALID_PAGES = new Set<string>(WORKSPACE_PAGES);
 
@@ -86,6 +103,10 @@ export const PAGE_LABELS: Record<WorkspacePage, string> = {
   privacy: "Privacy Policy",
   terms: "Terms of Service",
   "sample-route": "Example route",
+  "ai-engineer-roadmap-for-freshers": "AI Engineer roadmap for freshers",
+  "frontend-developer-to-ai-engineer-roadmap": "Frontend to AI Engineer roadmap",
+  "genai-at-work-roadmap": "GenAI at work roadmap",
+  "ai-engineer-interview-prep-roadmap": "AI interview prep roadmap",
   "not-found": "Page not found",
 };
 
