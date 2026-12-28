@@ -849,6 +849,9 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .sample-plan-weeks>li>span{font-size:12px;color:var(--dl-muted,#a7b3c9)}
 .sample-plan-weeks ul{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.65;color:var(--dl-muted,#a7b3c9)}
 .sample-plan-phases{font-size:12px;line-height:1.65;color:var(--dl-muted,#a7b3c9)}
+.sample-plan-routes{font-size:12px;line-height:1.8;color:var(--dl-muted,#a7b3c9);margin:10px 0 0}
+.sample-plan-routes a{color:var(--dl-accent,#a995ff);font-weight:600;text-decoration:none}
+.sample-plan-routes a:hover{text-decoration:underline}
 .guest-step-btn{text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
 .guest-step-btn:hover{border-color:var(--dl-accent,#7c6cff)}
 .guest-step-btn:focus-visible{outline:2px solid var(--dl-accent,#7c6cff);outline-offset:2px}
