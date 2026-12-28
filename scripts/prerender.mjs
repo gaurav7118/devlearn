@@ -40,7 +40,7 @@ if (compile.status !== 0) {
 const require = createRequire(import.meta.url);
 const { PRIVACY_SECTIONS, TERMS_SECTIONS } = require(join(cache, "data/legalContent.js"));
 const { SKILL_GRAPH } = require(join(cache, "data/skillGraph.js"));
-const { buildSamplePlan, SAMPLE_PERSONA_LABEL } = require(join(cache, "lib/samplePlan.js"));
+const { buildSamplePlan, PERSONA_ROUTES } = require(join(cache, "lib/samplePlan.js"));
 
 const esc = (text) =>
   String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -61,8 +61,9 @@ const page = ({ path, title, description, body }) => {
   const staticBody =
     `<main class="prerender" style="max-width:760px;margin:0 auto;padding:32px 20px;font-family:system-ui,sans-serif;line-height:1.6">` +
     body +
-    `<p><a href="/">DevLearner home</a> · <a href="/sample-route">Example route</a> · ` +
-    `<a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a></p></main>`;
+    `<p><a href="/">DevLearner home</a> · ` +
+    PERSONA_ROUTES.map((route) => `<a href="${route.path}">${esc(route.linkLabel)}</a>`).join(" · ") +
+    ` · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a></p></main>`;
   html = html.replace('<div id="root"></div>', `<div id="root">${staticBody}</div>`);
   const outDir = path === "/" ? dist : join(dist, path.slice(1));
   mkdirSync(outDir, { recursive: true });
@@ -70,13 +71,15 @@ const page = ({ path, title, description, body }) => {
   console.log(`prerender: ${path} -> ${join(outDir, "index.html")} (${html.length} bytes)`);
 };
 
-const sample = buildSamplePlan(SKILL_GRAPH, "2027-01-04T00:00:00.000Z");
-const sampleSummary =
-  `<p>${esc(SAMPLE_PERSONA_LABEL)}. This example route is ${sample.path.totalWeeks} weeks, ` +
-  `${sample.path.totalHours} hours at 5 hrs/week: ${sample.path.skillIds.length} skills across ` +
-  `${sample.phaseTitles.length} phases (${esc(sample.phaseTitles.join(" → "))}), ` +
-  `${sample.path.projectIds.length} proof projects (${esc(sample.projectTitles.join("; "))}), ` +
-  `with ${sample.path.skipped.length} skills skipped as already known.</p>`;
+const SAMPLE_START = "2027-01-04T00:00:00.000Z";
+const sample = buildSamplePlan(SKILL_GRAPH, SAMPLE_START);
+const summaryFor = (persona, plan) =>
+  `<p>${esc(persona.personaLabel)}. This example route is ${plan.path.totalWeeks} weeks, ` +
+  `${plan.path.totalHours} hours at ${plan.profile.weeklyHours} hrs/week: ${plan.path.skillIds.length} skills across ` +
+  `${plan.phaseTitles.length} phases (${esc(plan.phaseTitles.join(" → "))}), ` +
+  `${plan.path.projectIds.length} proof projects (${esc(plan.projectTitles.join("; "))}), ` +
+  `with ${plan.path.skipped.length} skills skipped as already known.</p>`;
+const sampleSummary = summaryFor(PERSONA_ROUTES[0], sample);
 
 page({
   path: "/",
@@ -94,6 +97,11 @@ page({
     `<li>Learn with free resources — video-first, level-aware, quality-checked.</li>` +
     `<li>Prove it with projects — build, check the definition of done, ship evidence.</li></ol>` +
     `<h2>Example route</h2>${sampleSummary}` +
+    `<h2>Example routes by starting point</h2><ul>` +
+    PERSONA_ROUTES.map(
+      (route) => `<li><a href="${route.path}">${esc(route.linkLabel)}</a></li>`,
+    ).join("") +
+    `</ul>` +
     `<p><a href="/mypath">Start — 6 questions</a>. No account needed; your plan is saved on this device.</p>`,
 });
 
@@ -121,35 +129,48 @@ page({
   body: legalBody("Terms of Service", TERMS_SECTIONS),
 });
 
-const firstWeeks = sample.firstWeeks
-  .map(
-    (week) =>
-      `<li><b>Week ${week.displayWeek}</b> (${week.hours}h planned)<ul>` +
-      week.items
-        .map((item) => `<li>${item.kind === "project" ? "Project: " : ""}${esc(item.title)}${item.partLabel ? ` (${esc(item.partLabel)})` : ""} · ${item.hours}h</li>`)
-        .join("") +
-      `</ul></li>`,
-  )
-  .join("");
-const skillTitles = sample.path.skillIds
-  .map((id) => SKILL_GRAPH.skills.find((skill) => skill.id === id)?.title ?? id)
-  .map((title) => `<li>${esc(title)}</li>`)
-  .join("");
-
-page({
-  path: "/sample-route",
-  title: "Example AI Engineer route · DevLearner",
-  description:
-    "A real DevLearner example route: backend developer switching to AI at 5 hrs/week — weeks, hours, skips and proof projects from the same engine that builds yours.",
-  body:
-    `<h1>Example route: backend developer switching to AI</h1>${sampleSummary}` +
-    (sample.whyLines.length
-      ? `<h2>Why this route fits</h2><ul>${sample.whyLines.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>`
+const personaBody = (persona, plan) => {
+  const firstWeeks = plan.firstWeeks
+    .map(
+      (week) =>
+        `<li><b>Week ${week.displayWeek}</b> (${week.hours}h planned)<ul>` +
+        week.items
+          .map((item) => `<li>${item.kind === "project" ? "Project: " : ""}${esc(item.title)}${item.partLabel ? ` (${esc(item.partLabel)})` : ""} · ${item.hours}h</li>`)
+          .join("") +
+        `</ul></li>`,
+    )
+    .join("");
+  const skillTitles = plan.path.skillIds
+    .map((id) => SKILL_GRAPH.skills.find((skill) => skill.id === id)?.title ?? id)
+    .map((title) => `<li>${esc(title)}</li>`)
+    .join("");
+  const otherRoutes = PERSONA_ROUTES.filter((route) => route.id !== persona.id)
+    .map((route) => `<li><a href="${route.path}">${esc(route.linkLabel)}</a></li>`)
+    .join("");
+  return (
+    `<h1>${esc(persona.heading)}</h1>${summaryFor(persona, plan)}` +
+    (plan.whyLines.length
+      ? `<h2>Why this route fits</h2><ul>${plan.whyLines.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>`
       : "") +
     `<h2>First weeks</h2><ol>${firstWeeks}</ol>` +
     `<h2>Skills on this route</h2><ul>${skillTitles}</ul>` +
-    (sample.skippedTitles.length
-      ? `<h2>Skipped as already known</h2><ul>${sample.skippedTitles.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
+    (plan.skippedTitles.length
+      ? `<h2>Skipped as already known</h2><ul>${plan.skippedTitles.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
       : "") +
-    `<p>Your answers change the skips, weeks and dates. <a href="/mypath">Build my route — 6 questions</a>.</p>`,
-});
+    `<h2>Other example routes</h2><ul>${otherRoutes}</ul>` +
+    `<p>Your answers change the skips, weeks and dates. <a href="/mypath">Build my route — 6 questions</a>.</p>`
+  );
+};
+
+for (const persona of PERSONA_ROUTES) {
+  const plan = buildSamplePlan(SKILL_GRAPH, SAMPLE_START, persona);
+  page({
+    path: persona.path,
+    title: persona.title,
+    description:
+      `${persona.description} Example: ${plan.path.totalWeeks} weeks, ` +
+      `${plan.path.totalHours} hours at ${plan.profile.weeklyHours} hrs/week, ` +
+      `${plan.path.skillIds.length} skills, ${plan.path.projectIds.length} proof projects.`,
+    body: personaBody(persona, plan),
+  });
+}
