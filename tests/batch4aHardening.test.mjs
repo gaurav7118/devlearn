@@ -110,13 +110,12 @@ test("service worker first install does not reload the page", () => {
   assert.match(main, /if \(!hadController \|\| reloading\) return;/);
 });
 
-test("service worker registration failure logs a warning, not an error", () => {
+test("service worker registration failure is silent", () => {
   const main = readFileSync(new URL("../src/main.tsx", import.meta.url), "utf8");
   // Crawler renderers (Google's live test) and private browsing reject
   // registration; the app works without the worker, so the catch must
-  // stay a quiet console.warn rather than a console.error.
-  assert.match(main, /console\.warn\("DevLearner service worker registration failed:"/);
-  assert.doesNotMatch(main, /console\.error\("DevLearner service worker registration failed:"/);
+  // stay silent — no console output at all.
+  assert.doesNotMatch(main, /console\.(warn|error)\("DevLearner service worker registration failed:"/);
 });
 
 test("index.html declares standard and Apple web-app-capable meta tags", () => {
