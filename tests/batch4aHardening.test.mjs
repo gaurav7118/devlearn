@@ -99,3 +99,13 @@ test("fonts are self-hosted: no Google Fonts request anywhere", () => {
   assert.match(main, /@fontsource\/dm-sans\/latin-400\.css/);
   assert.match(main, /@fontsource\/manrope\/latin-800\.css/);
 });
+
+test("service worker first install does not reload the page", () => {
+  const main = readFileSync(new URL("../src/main.tsx", import.meta.url), "utf8");
+  // The reload-on-controllerchange is only for the update flow: it must
+  // be gated on a previous controller existing, otherwise the first
+  // install (clients.claim in sw.js) reloads the page mid-visit and
+  // races e2e navigations (release PR #84 flaky failure).
+  assert.match(main, /const hadController = Boolean\(navigator\.serviceWorker\.controller\)/);
+  assert.match(main, /if \(!hadController \|\| reloading\) return;/);
+});

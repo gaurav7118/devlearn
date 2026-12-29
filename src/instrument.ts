@@ -5,7 +5,9 @@ import {
   reportError,
 } from "./lib/errorQueue";
 
-// Error tracking only: no session replay, no tracing, no PII.
+// Error tracking only: no session replay, no tracing, no PII, and
+// session tracking disabled (see integrations below) so Sentry only
+// sends when an error happens, matching the privacy copy.
 // Sentry loads lazily after first paint so the guest landing bundle
 // stays lean. A crash before it loads is queued by errorQueue and
 // flushed after init (see ErrorBoundary + the listeners below), so
@@ -25,6 +27,13 @@ export function initSentry(): void {
         dsn: "https://57d252f67a0bc3f73490e5017ba7bdae@o4512673295761408.ingest.us.sentry.io/4512673306443776",
         environment: import.meta.env.MODE,
         release: import.meta.env.VITE_SENTRY_RELEASE || undefined,
+        // The SDK enables BrowserSession by default, which sends a
+        // session envelope on every page load (release-health stats
+        // we don't use). Removing it keeps Sentry error-only.
+        integrations: (defaultIntegrations) =>
+          defaultIntegrations.filter(
+            (integration) => integration.name !== "BrowserSession",
+          ),
         beforeSend: (event) => scrubSentryEvent(event),
       });
       registerErrorCapture(({ error, componentStack }) => {

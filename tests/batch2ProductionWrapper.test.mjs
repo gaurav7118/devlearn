@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
 const { decideLocalOwner } = require("../node_modules/.cache/devlearn-tests/lib/localOwner.js");
@@ -83,4 +84,16 @@ test("sentry scrub strips auth tokens from URLs, breadcrumbs, user and extras", 
   assert.equal(event.breadcrumbs[0].data.to, "/b");
   assert.equal(event.user, undefined);
   assert.equal(event.extra, undefined);
+});
+
+test("sentry init disables default session tracking (error-only)", () => {
+  const instrument = readFileSync(
+    new URL("../src/instrument.ts", import.meta.url),
+    "utf8",
+  );
+  // BrowserSession is a default integration in @sentry/react; filtering
+  // it out stops the per-page-load session envelope so Sentry only
+  // sends on errors, as the privacy copy promises.
+  assert.match(instrument, /integrations:\s*\(defaultIntegrations\)\s*=>/);
+  assert.match(instrument, /integration\.name !== "BrowserSession"/);
 });
