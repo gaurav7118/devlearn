@@ -61,7 +61,10 @@ if ("serviceWorker" in navigator && window.location.hostname !== "localhost") {
         });
       })
       .catch((error) => {
-        console.error("DevLearner service worker registration failed:", error);
+        // Registration can be rejected where service workers are not
+        // allowed (crawler renderers, private browsing); the app works
+        // without the worker, so this is a warning, not an error.
+        console.warn("DevLearner service worker registration failed:", error);
       });
     // After the user accepts the update toast, the new worker takes
     // control; reload once so shell and chunks match. First install is
