@@ -100,4 +100,4 @@ DevLearner is built in the open but is still pre-launch and moving fast. Feedbac
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+Proprietary — all rights reserved. See [LICENSE](LICENSE).
