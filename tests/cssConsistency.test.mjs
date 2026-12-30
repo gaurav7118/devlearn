@@ -123,3 +123,7 @@ test("topbar separates from browser chrome", () => {
 test("topbar has its own surface on desktop", () => {
   assert.match(css, /\.app-shell:not\(\[data-theme="light"\]\) \.topbar\{background:#182a44;border-bottom:1px solid #31496b\}/);
 });
+
+test("topbar buttons keep top and bottom breathing room", () => {
+  assert.match(css, /\.topbar\{min-height:calc\(80px \+ env\(safe-area-inset-top,0px\)\);height:auto;padding-top:calc\(14px/);
+});
