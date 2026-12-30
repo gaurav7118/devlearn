@@ -220,7 +220,15 @@ test("phase micro-check and I'm-stuck smaller step work without blocking progres
   expect(blocking.map((v) => v.id)).toEqual([]);
 
   // I'm stuck on Today: smaller steps appear, dismiss returns to plan.
-  await page.getByRole("button", { name: /^Overview$/i }).first().click();
+  // Primary nav is "Home" in both the sidebar (desktop) and the mobile
+  // bottom nav; click whichever one this viewport actually shows.
+  const homeButtons = page.getByRole("button", { name: /^Home$/i });
+  for (let i = 0; i < (await homeButtons.count()); i += 1) {
+    if (await homeButtons.nth(i).isVisible()) {
+      await homeButtons.nth(i).click();
+      break;
+    }
+  }
   const stuck = page.getByRole("button", { name: /I'm stuck — smaller step/i }).first();
   await expect(stuck).toBeVisible();
   await stuck.click();
