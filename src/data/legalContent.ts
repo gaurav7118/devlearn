@@ -4,7 +4,7 @@ export type LegalSection = { heading: string; body: string[] };
 
 export const LEGAL_CONTACT = "support@devlearner.co.in";
 const OPERATOR = "DevLearner, operated by Gaurav Shukla, Pune";
-export const LEGAL_EFFECTIVE = "28 December 2026";
+export const LEGAL_EFFECTIVE = "30 December 2026";
 
 export const PRIVACY_SECTIONS: LegalSection[] = [
   {
@@ -17,7 +17,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     heading: "Local-first by default",
     body: [
-      "You can use DevLearner fully without an account. Your onboarding answers, learner profile, generated path, skill and project completions, interview-practice ticks, notes, weekly review and preferences are stored locally in your browser on your device. In this mode that data is not sent to us.",
+      "You can use DevLearner fully without an account. Your onboarding answers, learner profile, generated path, skill and project completions, interview-practice ticks, phase micro-check results (kept on this device only — they are not synced), notes, weekly review and preferences are stored locally in your browser on your device. In this mode that data is not sent to us.",
       "Local data stays on your device until you clear it (browser site-data settings) or export/delete it yourself. If you clear browser storage without a backup or account sync, that local data is gone — export a backup from Settings if it matters to you.",
     ],
   },
@@ -32,7 +32,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     heading: "Analytics and error tracking",
     body: [
-      "Fonts are self-hosted with the app, so loading DevLearner does not contact Google Fonts or share your IP address with Google for typography. DevLearner uses Plausible Analytics for privacy-respecting, aggregate usage statistics (page views, referrers, device type) plus a small set of anonymous funnel events so we can tell whether onboarding and learning are working: onboarding started, onboarding completed, path saved, first skill completed, signed in (with only the sign-in provider name — Google, GitHub or email), and returned in week two. These events carry no name, email, roadmap content or other personal data, and the once-per-device events store only a yes/no flag in your browser. Plausible works without cookies and does not track you across sites. We use Sentry for error tracking: when the app crashes, Sentry receives the error, stack trace, browser/device type, app release and the page path (query strings and fragments — which can contain sign-in tokens — are stripped before sending) so we can fix it. It does not receive your learning content, notes or account password.",
+      "Fonts are self-hosted with the app, so loading DevLearner does not contact Google Fonts or share your IP address with Google for typography. DevLearner uses Plausible Analytics for privacy-respecting, aggregate usage statistics (page views, referrers, device type) plus a small set of anonymous funnel events so we can tell whether onboarding and learning are working: onboarding started, onboarding completed, path saved, first skill completed, signed in (with only the sign-in provider name — Google, GitHub or email), returned in week two, phase micro-check completed (with only the overall self-rating — got it, shaky or revisit), and the \"I'm stuck\" smaller-step helper used. These events carry no name, email, phase or skill names, roadmap content or other personal data, and the once-per-device events store only a yes/no flag in your browser. Plausible works without cookies and does not track you across sites. We use Sentry for error tracking: when the app crashes, Sentry receives the error, stack trace, browser/device type, app release and the page path (query strings and fragments — which can contain sign-in tokens — are stripped before sending) so we can fix it. It does not receive your learning content, notes or account password.",
       "Our hosting and database providers necessarily process technical data (such as IP address and request logs) to serve the site securely, under their own terms.",
     ],
   },

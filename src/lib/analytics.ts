@@ -1,8 +1,10 @@
 /**
  * Privacy-respecting funnel events via Plausible. No personal data:
- * event names only, plus the sign-in provider name for `signed_in`.
- * Once-per-device events are guarded by a local flag so React
- * StrictMode double-effects and repeat visits cannot double-count.
+ * event names only, plus the sign-in provider name for `signed_in`
+ * and the overall self-rating for `micro_check_completed` (never the
+ * phase, skill or any roadmap content). Once-per-device events are
+ * guarded by a local flag so React StrictMode double-effects and
+ * repeat visits cannot double-count.
  */
 
 export type FunnelEvent =
@@ -11,7 +13,9 @@ export type FunnelEvent =
   | "path_saved"
   | "first_skill_completed"
   | "signed_in"
-  | "returned_week2";
+  | "returned_week2"
+  | "micro_check_completed"
+  | "stuck_used";
 
 export type SignInProvider = "google" | "github" | "email" | "unknown";
 
@@ -171,4 +175,19 @@ export const isWeek2Return = (createdAt: string | undefined, now: Date): boolean
 
 export const maybeTrackWeek2Return = (createdAt: string | undefined): void => {
   if (isWeek2Return(createdAt, new Date())) trackFunnelEventOnce("returned_week2");
+};
+
+/**
+ * Week 2 learning-support events. Repeatable (not once-per-device):
+ * a retaken micro-check and each stuck moment are real usage. The
+ * only property ever sent is the micro-check's overall self-rating.
+ */
+export const trackMicroCheckCompleted = (
+  rating: "got-it" | "shaky" | "revisit",
+): void => {
+  trackFunnelEvent("micro_check_completed", { rating });
+};
+
+export const trackStuckUsed = (): void => {
+  trackFunnelEvent("stuck_used");
 };

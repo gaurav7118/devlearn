@@ -25,6 +25,7 @@ import {
   dynamicTimeline,
   incompletePrerequisites,
   pathProgress,
+  phaseProgress,
   scheduleStatus,
   skillUndoMessage,
   todayFocus,
@@ -35,6 +36,9 @@ import { deriveGuidedSession, isFreshPlan } from "../lib/firstSession";
 import { resourceMetaLine } from "../lib/resourceLabels";
 import { todayStatVisibility } from "../lib/dashboardStats";
 import { buildCalendarIcs, CALENDAR_WEEKS, nextSession } from "../lib/returnLoop";
+import MicroCheckCard from "./MicroCheckCard";
+import StuckStep from "./StuckStep";
+import { loadMicroCheckResults } from "../lib/microCheck";
 import {
   PrerequisiteBadge,
   PrerequisiteNote,
@@ -44,6 +48,7 @@ import {
 } from "./SkillActionBits";
 
 const projectById = new Map(SKILL_GRAPH.projects.map((project) => [project.id, project]));
+const skillById = new Map(SKILL_GRAPH.skills.map((skill) => [skill.id, skill]));
 const phaseTitle = new Map(SKILL_GRAPH.phases.map((phase) => [phase.id, phase.title]));
 
 const formatDate = (iso: string): string => {
@@ -147,6 +152,23 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
     streak,
   });
   const upcoming = nextSession(today, path.weeklyHours, profile.studyDays);
+  // Phase-completion micro-check: the most recent finished phase that
+  // has no check result yet gets a prompt here; every phase's check
+  // also lives in the Roadmap phase list, so dismissing/ignoring this
+  // never loses access and never blocks the next phase.
+  const phases = phaseProgress(path, skillCompletions, SKILL_GRAPH);
+  const microCheckResults = loadMicroCheckResults();
+  const uncheckedCompletePhase = [...phases]
+    .reverse()
+    .find((phase) => phase.complete && !microCheckResults[phase.phaseId]);
+  const uncheckedPhaseSkills = uncheckedCompletePhase
+    ? [...path.completedSkillIds, ...path.skillIds]
+        .map((id) => skillById.get(id))
+        .filter((skill) => skill?.phase === uncheckedCompletePhase.phaseId)
+    : [];
+  const uncheckedNextPhaseTitle = uncheckedCompletePhase
+    ? phases[phases.indexOf(uncheckedCompletePhase) + 1]?.title
+    : undefined;
   const downloadCalendar = () => {
     const ics = buildCalendarIcs({
       todayIso: today,
@@ -478,6 +500,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                   >
                     I know this — skip
                   </button>
+                  <StuckStep skill={item.skill} resource={item.resource} />
                 </div>
               </li>
             ))}
@@ -502,6 +525,24 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
             </p>
           )}
         </>
+      )}
+
+      {uncheckedCompletePhase && (
+        <div className="today-micro-check">
+          <p>
+            <b>Phase complete: {uncheckedCompletePhase.title}.</b> Before the
+            next phase, a five-minute explain-it-back check — optional, and
+            it never holds your route back.
+          </p>
+          <MicroCheckCard
+            phaseId={uncheckedCompletePhase.phaseId}
+            phaseTitle={uncheckedCompletePhase.title}
+            phaseSkills={uncheckedPhaseSkills.filter(
+              (skill): skill is NonNullable<typeof skill> => Boolean(skill),
+            )}
+            nextPhaseTitle={uncheckedNextPhaseTitle}
+          />
+        </div>
       )}
 
       {schedule.behind && !replanPreview && (

@@ -661,6 +661,38 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .today-know{display:block;margin-top:8px;border:0;background:none;padding:0;color:var(--dl-muted);font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .today-know:hover{color:var(--dl-accent)}
 .today-know:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
+/* Week 2: phase micro-check + I'm-stuck smaller step */
+.micro-check{grid-column:1/-1;width:100%}
+.micro-check-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:42px;padding:8px 2px;border:0;background:none;color:var(--dl-accent);font-size:12.5px;font-weight:700;text-align:left;cursor:pointer}
+.micro-check-toggle svg{flex:0 0 auto;transition:transform .15s}
+.micro-check-toggle svg.rotated{transform:rotate(180deg)}
+.micro-check-toggle:focus-visible,.stuck-toggle:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
+.micro-check-body{padding:4px 2px 8px;font-weight:400}
+.micro-check-intro,.stuck-intro{margin:0 0 10px;font-size:12.5px;line-height:1.6;color:var(--dl-text)}
+.micro-check-prompts{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.micro-check-prompts p{margin:0 0 8px;font-size:13px;line-height:1.6;color:var(--dl-text)}
+.micro-check-ratings{display:flex;flex-wrap:wrap;gap:8px}
+.micro-check-submit{margin-top:14px}
+.micro-check-submit:disabled{opacity:.55;cursor:not-allowed}
+.micro-check-outcome{margin-top:14px;padding:13px 14px;border:1px solid var(--dl-border);border-radius:11px;background:var(--dl-surface-raised)}
+.micro-check-outcome p{margin:0 0 10px;font-size:12.5px;line-height:1.65;color:var(--dl-text)}
+.micro-check-revisit{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:10px;font-size:12.5px;color:var(--dl-text)}
+.micro-check-revisit a{display:inline-flex;flex-wrap:wrap;gap:3px 8px;align-items:baseline;margin-top:4px;color:var(--dl-accent);font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.micro-check-revisit a:hover{text-decoration:underline}
+.micro-check-revisit a span{font-size:12px;font-weight:400;color:var(--dl-muted)}
+.today-micro-check{margin-top:15px;padding:13px 15px;border:1px solid var(--dl-border);border-radius:12px}
+.today-micro-check>p{margin:0;font-size:12.5px;line-height:1.6;color:var(--dl-text)}
+.stuck-step{margin-top:2px}
+.stuck-toggle{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 2px;border:0;background:none;color:var(--dl-muted);font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.stuck-toggle:hover{color:var(--dl-accent)}
+.stuck-body{margin-top:8px;padding:12px 13px;border:1px dashed var(--dl-border);border-radius:11px}
+.stuck-options{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:12px}
+.stuck-options b{display:block;font-size:12.5px;color:var(--dl-text)}
+.stuck-minutes{display:inline-flex;align-items:center;gap:4px;margin-left:6px;font-size:11.5px;font-weight:700;color:var(--dl-accent)}
+.stuck-options p{margin:4px 0 0;font-size:12.5px;line-height:1.6;color:var(--dl-text)}
+.stuck-options a{display:inline-flex;flex-wrap:wrap;gap:3px 8px;align-items:baseline;margin-top:5px;color:var(--dl-accent);font-size:12.5px;font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.stuck-options a:hover{text-decoration:underline}
+.stuck-options a span{font-size:12px;font-weight:400;color:var(--dl-muted)}
 .mypath-filter{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
 .mypath-filter span{font-size:11.5px;color:var(--dl-muted)}
 .mypath-skill-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 10px 43px;font-size:12px;color:var(--dl-muted)}

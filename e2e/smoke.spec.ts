@@ -23,6 +23,50 @@ test("guest landing shows value prop, sample route and start CTA", async ({ page
   await expect(page.getByText(/weeks/i).first()).toBeVisible();
 });
 
+test("phase micro-check and I'm-stuck smaller step work without blocking progress", async ({ page }) => {
+  await completeOnboarding(page);
+  const save = page.getByRole("button", { name: /Start this path/i }).first();
+  await expect(save).toBeVisible();
+  await save.click();
+
+  // Micro-check from the phase list: rate all three prompts, see outcome.
+  const toggle = page.getByRole("button", { name: /Phase check · 3 explain-it-back prompts/i }).first();
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  await expect(page.getByText(/never blocks your route/i)).toBeVisible();
+  const gotIt = page.getByRole("button", { name: /^Got it$/i });
+  await expect(gotIt).toHaveCount(3);
+  for (let i = 0; i < 3; i += 1) await gotIt.nth(i).click();
+  await page.getByRole("button", { name: /See my next step/i }).click();
+  await expect(page.getByText(/Nicely done/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Retake check/i })).toBeVisible();
+
+  // Axe: the open micro-check introduces no serious/critical violations.
+  const results = await new AxeBuilder({ page }).analyze();
+  const blocking = results.violations.filter(
+    (violation) => violation.impact === "serious" || violation.impact === "critical",
+  );
+  expect(blocking.map((v) => v.id)).toEqual([]);
+
+  // I'm stuck on Today: smaller steps appear, dismiss returns to plan.
+  // Primary nav is "Home" in both the sidebar (desktop) and the mobile
+  // bottom nav; click whichever one this viewport actually shows.
+  const homeButtons = page.getByRole("button", { name: /^Home$/i });
+  for (let i = 0; i < (await homeButtons.count()); i += 1) {
+    if (await homeButtons.nth(i).isVisible()) {
+      await homeButtons.nth(i).click();
+      break;
+    }
+  }
+  const stuck = page.getByRole("button", { name: /stuck — smaller step/i }).first();
+  await expect(stuck).toBeVisible();
+  await stuck.click();
+  await expect(page.getByText(/Take a 15-minute slice/i)).toBeVisible();
+  await expect(page.getByText(/Build the tiniest version/i)).toBeVisible();
+  await page.getByRole("button", { name: /Back to my plan/i }).click();
+  await expect(page.getByText(/Take a 15-minute slice/i)).toBeHidden();
+});
+
 test("sample-route page is reachable and labelled an example", async ({ page }) => {
   await page.goto("/sample-route");
   await expect(page).toHaveURL(/\/sample-route$/);
