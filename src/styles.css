@@ -33,8 +33,6 @@ button{cursor:pointer}
 .crumb{font-size:12px;color:#dce1ee}
 .crumb-context{color:#a7b3c9}
 .top-actions{display:flex;align-items:center;gap:15px}
-.week-pill{font-size:12px;color:#a4adc2;border:1px solid #29334a;border-radius:30px;padding:8px 12px}
-.live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#8bdbb2;margin-right:7px;box-shadow:0 0 9px #8bdbb2}
 .icon-btn{border:1px solid #29334a;background:#141b2d;color:#aab4c9;width:34px;height:34px;border-radius:9px;display:grid;place-items:center}
 .icon-btn:hover{color:white;border-color:#6d5bd0}
 .icon-btn.subtle{border:0;background:transparent;width:28px;height:28px}
@@ -128,7 +126,6 @@ button{cursor:pointer}
 .sidebar-bottom>.nav-item{margin-top:10px}
 .topbar{height:58px;padding:0 15px}
 .content{padding:24px 15px}
-.week-pill{display:none}
 .welcome-row h1, .page-intro h1{font-size:23px}
 .date-chip{display:none}
 .stats-grid{grid-template-columns:repeat(2,1fr);gap:8px}
@@ -265,8 +262,7 @@ pre{ overflow-x: auto; }
 .mobile-more-link>svg:last-child{color:#78849c}
 .content{padding-top:20px}
 .topbar .crumb{font-size:12px}
-.top-actions .week-pill{display:none}
-}
+.top-actions }
 /* Cloud account and sync status */
 .top-actions{gap:10px}
 .sync-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid #34415b;border-radius:999px;font-size:12px;font-weight:700;color:#aeb8cc;background:#121a2b;white-space:nowrap}
@@ -372,8 +368,7 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .goal-card{ background:linear-gradient(145deg,#142b42,#142238);border-color:#294967; }
 .goal-icon{ color:#7fc0ff; }
 .topbar, .footer{ border-color:#1e2d42; }
-.week-pill, .date-chip{ border-color:#2b3d56;background:rgba(17,28,45,.6); }
-.live-dot{ background:var(--dl-teal);box-shadow:0 0 9px rgba(87,198,173,.35); }
+.date-chip{ border-color:#2b3d56;background:rgba(17,28,45,.6); }
 .primary-btn{ background:linear-gradient(120deg,#388fe5,#2876c6);box-shadow:0 7px 20px rgba(40,118,198,.22); }
 .primary-btn:hover{ filter:brightness(1.1);box-shadow:0 9px 24px rgba(40,118,198,.3); }
 .secondary-btn{ background:#17263a;color:#c4d3e5;border-color:#334862; }
@@ -454,7 +449,7 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .app-shell[data-theme="light"] .goal-card>span{color:#52667e}
 .app-shell[data-theme="light"] .stat-card strong, .app-shell[data-theme="light"] .settings-card h3, .app-shell[data-theme="light"] .note-card h3{color:#172538}
 .app-shell[data-theme="light"] .stat-card>span, .app-shell[data-theme="light"] .stat-card small, .app-shell[data-theme="light"] .welcome-row p, .app-shell[data-theme="light"] .page-intro p, .app-shell[data-theme="light"] .note-card p, .app-shell[data-theme="light"] .settings-card>p{color:#54687f}
-.app-shell[data-theme="light"] .week-pill, .app-shell[data-theme="light"] .date-chip{background:#fff;border-color:#dce4ee;color:#53677f}
+.app-shell[data-theme="light"] .date-chip{background:#fff;border-color:#dce4ee;color:#53677f}
 .app-shell[data-theme="light"] .icon-btn{background:#fff;border-color:#dce4ee;color:#526a84}
 .app-shell[data-theme="light"] .secondary-btn{background:#f2f6fa;border-color:#d4deea;color:#405772}
 .app-shell[data-theme="light"] .progress-track{background:#e2eaf2}
@@ -975,10 +970,8 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .app-shell[data-theme="light"] .guided-session{background:#f2f7fc}
 .app-shell[data-theme="light"] .guided-note{color:#42566e}
 @media(max-width:760px){
-  /* Toolbar declutter: the week pill repeats what Home already
-     shows; keep theme, sync state, sign-in and export only. */
-  .week-pill{display:none}
-  .sync-pill{max-width:none}
+  /* Toolbar declutter: keep theme, sync state, sign-in only. */
+    .sync-pill{max-width:none}
 }
 .difference-demo{margin:0 0 26px;padding:18px;border:1px solid var(--dl-border);border-radius:14px;background:var(--dl-surface);color:var(--dl-text)}
 .difference-demo-head h2{font:800 19px Manrope,system-ui,sans-serif;margin:6px 0 12px;letter-spacing:-.3px}
@@ -1150,7 +1143,7 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .today-check{width:40px;height:40px}
 .sidebar-toggle{width:32px;height:32px;border-radius:9px}
 /* Toolbar controls share one height (sync/week pills were shorter). */
-.sync-pill,.week-pill{min-height:40px;display:inline-flex;align-items:center}
+.sync-pill{min-height:40px;display:inline-flex;align-items:center}
 /* Cards: outer surfaces 14px radius / 18px padding, inner rows and
    tiles 12px. Settings/review panels no longer pad wider than Today. */
 .panel,.today-card,.sample-plan,.difference-demo,.custom-path-banner,.daily-quote,.mypath-week{
@@ -1356,3 +1349,16 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .main{min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .topbar{position:sticky;top:0;z-index:20}
 }
+
+/* Topbar aligns with centered content column (30 Dec 2026): breadcrumb
+   and actions line up with the 1160px content edges on wide screens
+   instead of hugging the viewport edges. */
+@media(min-width:761px){
+.topbar{padding-left:max(38px,env(safe-area-inset-left,0px),calc((100% - 1160px)/2 + 38px));padding-right:max(38px,env(safe-area-inset-right,0px),calc((100% - 1160px)/2 + 38px))}
+}
+
+/* Topbar separation from browser chrome (30 Dec 2026): dark topbar
+   blended into Chrome's dark address bar; stronger divider + shadow
+   makes the app boundary clear while scrolling under it. */
+.topbar{border-bottom:1px solid #26364d;box-shadow:0 10px 24px -18px rgba(0,0,0,.65)}
+.app-shell[data-theme="light"] .topbar{border-bottom-color:#cfdcec;box-shadow:0 10px 24px -20px rgba(23,37,56,.35)}
