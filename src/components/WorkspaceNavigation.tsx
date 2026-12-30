@@ -2,7 +2,7 @@ import { useState, type Dispatch, type SetStateAction } from "react";
 import {
   BookOpen, BrainCircuit, CalendarDays, Check,
   ChevronLeft, ChevronRight, Home,
-  LayoutDashboard, Menu, Route, Settings, Target, UserRound, X,
+  Info, LayoutDashboard, Menu, Route, Settings, Target, UserRound, X,
 } from "lucide-react";
 import { loadSidebarCollapsed, saveSidebarCollapsed } from "../lib/sidebarPreference";
 
@@ -51,8 +51,16 @@ export default function WorkspaceNavigation({
     <>
       <aside className={collapsed ? "sidebar collapsed" : "sidebar"}>
         <div className="brand">
-          <div className="brand-mark"><BrainCircuit size={21} /></div>
-          <div className="brand-text"><strong>DevLearner</strong><small>YOUR LEARNING OS</small></div>
+          <button
+            type="button"
+            className="brand-home"
+            onClick={() => onNavigate("about")}
+            aria-label="About DevLearner"
+            title="About DevLearner"
+          >
+            <span className="brand-mark"><BrainCircuit size={21} /></span>
+            <span className="brand-text"><strong>DevLearner</strong><small>YOUR LEARNING OS</small></span>
+          </button>
           <button
             type="button"
             className="sidebar-toggle"
@@ -146,6 +154,10 @@ export default function WorkspaceNavigation({
                 {page === item.id && <Check size={15} />}
               </button>
             ))}
+            <button className="mobile-more-link" onClick={() => onNavigate("about")}>
+              <Info size={18} /><span>About DevLearner</span>
+              {page === "about" && <Check size={15} />}
+            </button>
           </section>
         </>
       )}

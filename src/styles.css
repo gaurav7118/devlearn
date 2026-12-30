@@ -1003,3 +1003,57 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
   .sync-pill{display:none}
   .auth-action{padding:7px 9px}
 }
+
+/* Visual polish PR A (30 Dec 2026): toolbar brand, opaque topbar,
+   balanced stat tiles, labelled export, About page actions. */
+/* The app-shell radial glow bled through the transparent topbar on
+   /sample-route and the SEO persona pages, reading as a clipped blue
+   shape behind the toolbar controls. An opaque topbar (theme token,
+   both themes) keeps the glow in the content area where it belongs. */
+.topbar{position:relative;z-index:5;background:var(--dl-bg)}
+/* Sidebar brand is a button to About; reset button chrome, keep layout. */
+.brand-home{display:flex;align-items:center;gap:11px;border:0;background:transparent;padding:0;color:inherit;text-align:left;cursor:pointer;min-width:0}
+.brand-home .brand-mark{flex:0 0 auto}
+.brand-home:focus-visible,.toolbar-brand:focus-visible,.export-btn:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
+.sidebar.collapsed .brand-home{flex-direction:column;gap:10px}
+/* Mobile toolbar brand: the sidebar (and its brand) is hidden at
+   <=760px, leaving the dashboard toolbar right-aligned with an empty
+   left side. Brand mark + wordmark fill it and tap through to About. */
+.toolbar-brand{display:none}
+.export-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;padding:0 10px}
+.export-btn span{font-size:12px;font-weight:700;white-space:nowrap}
+@media(max-width:760px){
+  .toolbar-brand{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;border:0;background:transparent;padding:4px 2px;color:var(--dl-text);cursor:pointer}
+  .toolbar-brand-mark{width:30px;height:30px;border-radius:9px}
+  .toolbar-brand strong{font:800 15px Manrope,system-ui,sans-serif;letter-spacing:-.2px;white-space:nowrap}
+  /* Brand replaces the breadcrumb context on mobile; the back button
+     (whole, per PR #93) and page title in content carry orientation. */
+  .crumb-context{display:none}
+  /* Avatar identity also lives in More/Settings; it yields so the
+     brand, back button and labelled export never overlap/clip. */
+  .topbar .avatar.small{display:none}
+}
+@media(max-width:640px){
+  /* Sync status also lives on Home/Settings (PR #93 hid it at
+     <=480px); with brand + export label it yields a little earlier. */
+  .sync-pill{display:none}
+  .auth-action-suffix{display:none}
+  /* Narrow subpages with export: wordmark yields, mark + back stay. */
+  .topbar:has(.back-to-home):has(.export-btn) .toolbar-brand strong{display:none}
+  .sign-out-action span{display:none}
+  .sign-out-action{padding:7px 9px}
+}
+@media(max-width:340px){
+  .toolbar-brand strong{display:none}
+}
+/* Balanced stat tiles: one tile (e.g. Weekly target alone) stretches
+   full width instead of leaving half/three-quarter dead space; two
+   tiles share the row evenly at every width. */
+.stats-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+/* Encouraging next-step framing where a zero-stat row used to be. */
+.today-next-step{margin:10px 0 0;font-size:12.5px;line-height:1.6;color:#b8c6da}
+.app-shell[data-theme="light"] .today-next-step{color:#42566e}
+.dashboard-next-step{margin:17px 0 20px;padding:14px 16px;border:1px dashed var(--dl-border);border-radius:12px;font-size:12.5px;line-height:1.6;color:var(--dl-muted)}
+/* About page */
+.about-actions{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px}
+.about-saved-note{margin:0 0 16px}

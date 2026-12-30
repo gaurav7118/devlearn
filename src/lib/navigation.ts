@@ -4,6 +4,8 @@ export const WORKSPACE_PAGES = [
   "knowledge",
   "review",
   "settings",
+  // Landing promise, reachable after a route exists (brand / More / footer).
+  "about",
   "privacy",
   "terms",
   // Landing page for weekly-email unsubscribe redirects; routable but
@@ -107,6 +109,7 @@ export const PAGE_LABELS: Record<WorkspacePage, string> = {
   knowledge: "Knowledge base",
   review: "Weekly review",
   settings: "Settings",
+  about: "About DevLearner",
   privacy: "Privacy Policy",
   terms: "Terms of Service",
   unsubscribed: "Unsubscribed",
