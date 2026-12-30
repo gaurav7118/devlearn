@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -122,7 +122,7 @@ test("no user-visible GitHub repository link; legal links remain", () => {
 // filenames so iOS/Android fetch the new artwork on re-add.
 test("app icons are full-bleed dark with blue mark, cache-busted", () => {
   const index = readFileSync(join(root, "index.html"), "utf8");
-  assert.match(index, /rel="apple-touch-icon" sizes="180x180" href="\/icon-180-v2\.png"/);
+  assert.match(index, /rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon-v2\.png"/);
   assert.match(index, /rel="icon" type="image\/svg\+xml" href="\/devlearn-icon-v2\.svg"/);
   assert.match(index, /og:image" content="https:\/\/devlearner\.co\.in\/og-image-v2\.png"/);
 
@@ -146,7 +146,7 @@ test("app icons are full-bleed dark with blue mark, cache-busted", () => {
   assert.match(pkg.scripts.build, /node scripts\/generate-icons\.mjs/);
   const generator = readFileSync(join(root, "scripts/generate-icons.mjs"), "utf8");
   for (const name of [
-    "icon-180-v2.png", "icon-192-v2.png", "icon-512-v2.png",
+    "apple-touch-icon-v2.png", "icon-180-v2.png", "icon-192-v2.png", "icon-512-v2.png",
     "icon-maskable-192-v2.png", "icon-maskable-512-v2.png", "og-image-v2.png",
   ]) {
     assert.ok(generator.includes(name), `generator must emit ${name}`);
@@ -155,4 +155,33 @@ test("app icons are full-bleed dark with blue mark, cache-busted", () => {
   const sw = readFileSync(join(root, "public/sw.js"), "utf8");
   assert.match(sw, /devlearn-icon-v2\.svg/);
   assert.match(sw, /devlearn-shell-v4/);
+});
+
+// Production verification (30 Dec 2026): /apple-touch-icon-v2.png
+// returned Page not found while the other v2 icons loaded — the
+// generator never emitted that exact filename. Every icon asset
+// referenced by index.html / the manifest must be emitted by the
+// generator or shipped from public/, and when a build exists
+// (dist/), each referenced asset must exist in dist/.
+test("every referenced icon asset is generated and present in dist", () => {
+  const index = readFileSync(join(root, "index.html"), "utf8");
+  const manifest = JSON.parse(readFileSync(join(root, "public/manifest.webmanifest"), "utf8"));
+  const generator = readFileSync(join(root, "scripts/generate-icons.mjs"), "utf8");
+  const referenced = new Set();
+  for (const match of index.matchAll(/(?:href|content)="(?:https:\/\/devlearner\.co\.in)?\/([\w.-]+\.(?:png|svg))"/g)) {
+    referenced.add(match[1]);
+  }
+  for (const icon of manifest.icons) referenced.add(icon.src.replace("./", ""));
+  assert.ok(referenced.has("apple-touch-icon-v2.png"), "index must reference the apple touch icon");
+  for (const name of referenced) {
+    assert.ok(
+      generator.includes(`"${name}"`) || existsSync(join(root, "public", name)),
+      `${name} is referenced but neither generated nor in public/`,
+    );
+    if (existsSync(join(root, "dist", "index.html"))) {
+      const distFile = join(root, "dist", name);
+      assert.ok(existsSync(distFile), `${name} missing from dist/ after build`);
+      assert.ok(statSync(distFile).size > 500, `${name} in dist/ looks empty`);
+    }
+  }
 });

@@ -88,23 +88,33 @@ test("about page is routable and linked from brand, More and footer", () => {
   assert.match(about, /Your route, not everyone/);
   assert.match(about, /saved route stays exactly as it is/);
   assert.match(about, /Share DevLearner/);
+  // Distinct landing feel vs Home workspace (30 Dec 2026).
+  assert.match(about, /className="guest-landing about-page"/);
+  assert.match(about, /about-hero/);
+  assert.match(about, /A route that knows where you/);
+  assert.match(about, /re-plans when life happens/);
+  assert.match(about, /HOW IT WORKS/);
+  assert.match(about, /about-final/);
+  const css = read("src/styles.css");
+  assert.match(css, /\.about-hero\{text-align:center/);
+  assert.match(css, /\.about-hero h1\{font-size:clamp\(36px,7vw,56px\)/);
   // Fresh-route flow untouched: About never requests a fresh route.
   assert.doesNotMatch(about, /requestFreshRoute/);
 });
 
-// Toolbar brand, opaque topbar (glow clip), balanced tiles and the
-// labelled export are CSS-level guarantees; pin them like the other
-// spacing regressions.
-test("toolbar brand, opaque topbar, balanced tiles, export label in CSS", () => {
+// Toolbar brand, opaque topbar (glow clip) and balanced tiles are
+// CSS-level guarantees; pin them like the other spacing
+// regressions. Export left the topbar (30 Dec 2026, Gaurav's call)
+// and lives in Settings as "Export backup".
+test("toolbar brand, opaque topbar, balanced tiles; export in Settings", () => {
   const css = read("src/styles.css");
   assert.match(css, /\.topbar\{position:relative;z-index:5;background:var\(--dl-bg\)\}/);
   assert.match(css, /\.toolbar-brand\{display:none\}/);
   assert.match(css, /@media\(max-width:760px\)\{[\s\S]*?\.toolbar-brand\{display:inline-flex/);
   assert.match(css, /@media\(max-width:480px\)\{[\s\S]*?\.topbar:has\(\.back-to-home\) \.toolbar-brand strong\{display:none\}/);
   assert.match(css, /\.stats-grid\{grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,150px\),1fr\)\)\}/);
-  assert.match(css, /\.export-btn span\{font-size:12px;font-weight:700/);
-
   const workspace = read("src/components/DevLearnWorkspace.tsx");
-  assert.match(workspace, /className="icon-btn export-btn" title="Export backup" aria-label="Export backup"/);
-  assert.match(workspace, /<span>Export<\/span>/);
+  assert.ok(!workspace.includes("export-btn"), "Export must not return to the topbar");
+  const settings = read("src/pages/SettingsPage.tsx");
+  assert.match(settings, /<Download size=\{16\}\/> Export backup/);
 });

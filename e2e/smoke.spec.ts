@@ -277,7 +277,7 @@ test("long-tail SEO pages show pace table and honest sections", async ({ page })
 test("mobile toolbar controls do not overlap and bottom nav is opaque", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/sample-route");
-  const back = page.getByRole("button", { name: /Back to overview/i });
+  const back = page.getByRole("button", { name: /^Back$/i });
   const theme = page.getByRole("button", { name: /Switch to (light|dark) theme/i });
   const signIn = page.getByRole("button", { name: /Sign in to sync/i });
   await expect(back).toBeVisible();
@@ -297,11 +297,11 @@ test("mobile toolbar controls do not overlap and bottom nav is opaque", async ({
   expect(navBackground).toMatch(/^rgb\(/);
 });
 
-test("mobile toolbar shows brand left, back whole, opaque topbar", async ({ page }) => {
+test("mobile toolbar shows brand left, icon-only back, opaque topbar", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/sample-route");
   const brand = page.getByRole("button", { name: /About DevLearner/i });
-  const back = page.getByRole("button", { name: /Back to overview/i });
+  const back = page.getByRole("button", { name: /^Back$/i });
   const theme = page.getByRole("button", { name: /Switch to (light|dark) theme/i });
   const signIn = page.getByRole("button", { name: /Sign in to sync/i });
   await expect(brand).toBeVisible();
@@ -325,6 +325,16 @@ test("mobile toolbar shows brand left, back whole, opaque topbar", async ({ page
     .locator(".topbar")
     .evaluate((element) => getComputedStyle(element).backgroundColor);
   expect(topbarBackground).toMatch(/^rgb\(/);
+  // Icon-only Back: no text, 44px tap target, real history back
+  // (beforeEach loaded Home, then this test navigated here).
+  await expect(back).toHaveText("");
+  expect(backBox.width).toBeGreaterThanOrEqual(44);
+  expect(backBox.height).toBeGreaterThanOrEqual(44);
+  await back.click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(
+    page.getByRole("heading", { name: /Your route, not everyone's roadmap/i }),
+  ).toBeVisible();
 });
 
 test("returning learner: no zero stats, brand reaches About, route untouched", async ({ page }) => {
@@ -345,8 +355,8 @@ test("returning learner: no zero stats, brand reaches About, route untouched", a
   const tileBox = await weeklyTile.boundingBox();
   expect(tileBox).not.toBeNull();
   expect(tileBox!.width).toBeGreaterThan(320);
-  // Export purpose is labelled on mobile, not icon-only.
-  await expect(page.getByRole("button", { name: /Export backup/i })).toContainText("Export");
+  // Export left the topbar (30 Dec 2026); it lives in Settings.
+  await expect(page.locator(".topbar .export-btn")).toHaveCount(0);
   // Overview keeps the full wordmark; brand tap reaches the landing
   // promise and the saved route stays put.
   const brand = page.getByRole("button", { name: /About DevLearner/i });
@@ -358,7 +368,7 @@ test("returning learner: no zero stats, brand reaches About, route untouched", a
     page.getByRole("heading", { name: /Your route, not everyone's roadmap/i }),
   ).toBeVisible();
   await expect(page.getByText(/saved route stays exactly as it is/i)).toBeVisible();
-  await page.getByRole("button", { name: /Back to my route/i }).click();
+  await page.getByRole("button", { name: /Back to my route/i }).first().click();
   await expect(page.getByText(/today's first session below is the whole job/i)).toBeVisible();
 });
 
@@ -427,6 +437,7 @@ test("css consistency: nested components and shared button sizes", async ({ page
   // App icons: cache-busted v2 assets are generated into the build
   // and served (apple-touch, manifest sizes, maskable, OG).
   for (const path of [
+    "/apple-touch-icon-v2.png",
     "/icon-180-v2.png",
     "/icon-192-v2.png",
     "/icon-512-v2.png",
@@ -439,4 +450,133 @@ test("css consistency: nested components and shared button sizes", async ({ page
     expect(response.status(), path).toBe(200);
     expect((await response.body()).length, path).toBeGreaterThan(500);
   }
+});
+
+
+// Production verification (30 Dec 2026): light theme had white
+// cards/header on a black page canvas, dark heading on black and a
+// low-contrast subtitle. Light tokens lived only on .app-shell
+// while <html>/<body> stayed dark. Assert the whole canvas goes
+// light, heading/subtitle contrast is AA, and dark restores.
+test("light theme: light canvas and AA heading/subtitle contrast", async ({ page }) => {
+  const probe = () =>
+    page.evaluate(() => {
+      const rgb = (value: string) => value.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number);
+      const luminance = (value: string) => {
+        const [r, g, b] = rgb(value).map((channel) => {
+          const c = channel / 255;
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const contrast = (a: string, b: string) => {
+        const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+        return (hi + 0.05) / (lo + 0.05);
+      };
+      const shell = document.querySelector(".app-shell")!;
+      const heading = document.querySelector("h1")!;
+      const subtitle = document.querySelector(".guest-lede, .page-intro p, .welcome-row p");
+      const shellBg = getComputedStyle(shell).backgroundColor;
+      return {
+        htmlTheme: document.documentElement.dataset.theme,
+        bodyBg: getComputedStyle(document.body).backgroundColor,
+        shellBg,
+        headingColor: getComputedStyle(heading).color,
+        headingContrast: contrast(getComputedStyle(heading).color, shellBg),
+        subtitleContrast: subtitle
+          ? contrast(getComputedStyle(subtitle).color, shellBg)
+          : null,
+      };
+    });
+
+  // Dark default unchanged.
+  const dark = await probe();
+  expect(dark.bodyBg).toBe("rgb(11, 18, 32)");
+
+  await page.getByRole("button", { name: /Switch to light theme/i }).click();
+  const light = await probe();
+  expect(light.htmlTheme).toBe("light");
+  expect(light.bodyBg).toBe("rgb(243, 246, 250)");
+  expect(light.shellBg).toBe("rgb(243, 246, 250)");
+  expect(light.headingColor).toBe("rgb(23, 37, 56)");
+  expect(light.headingContrast).toBeGreaterThanOrEqual(4.5);
+  expect(light.subtitleContrast).not.toBeNull();
+  expect(light.subtitleContrast!).toBeGreaterThanOrEqual(4.5);
+
+  // Same on another page (in-app navigation keeps the theme).
+  await page.getByRole("button", { name: "About", exact: true }).last().click();
+  await expect(page.getByRole("heading").first()).toBeVisible();
+  const about = await probe();
+  expect(about.bodyBg).toBe("rgb(243, 246, 250)");
+  expect(about.shellBg).toBe("rgb(243, 246, 250)");
+  expect(about.headingContrast).toBeGreaterThanOrEqual(4.5);
+
+  // Back to dark restores the dark canvas.
+  await page.getByRole("button", { name: /Switch to dark theme/i }).click();
+  const restored = await probe();
+  expect(restored.htmlTheme).toBe("dark");
+  expect(restored.bodyBg).toBe("rgb(11, 18, 32)");
+});
+
+
+// Signed-in-like toolbar fit (30 Dec 2026 iPhone screenshots): with
+// a saved route the toolbar carries brand, theme, sync pill,
+// sign-in/out (Export removed from the topbar); Export clipped on
+// Home. Local viewer is the widest case ("Saved on device" pill +
+// labelled Export + Sign in). Assert fit at 360/390/430 on both
+// Roadmap (with Back) and Home (with wordmark yielding).
+test("mobile toolbar fits signed-in-like state at 360-430px", async ({ page }) => {
+  await completeOnboarding(page);
+  const save = page.getByRole("button", { name: /Start this path/i }).first();
+  await expect(save).toBeVisible();
+  await save.click();
+  // Home first: the workspace picks up the saved profile there, so
+  // the local-viewer toolbar (sync indicator + Sign in) renders.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: /^Home$/i }).first().click();
+  await expect(page.locator(".topbar .export-btn")).toHaveCount(0);
+  // Sync status: compact coloured indicator, no text pill, but the
+  // state is named for assistive tech / tooltip.
+  const syncIndicator = page.locator(".sync-pill.sync-indicator");
+  await expect(syncIndicator).toBeVisible();
+  await expect(syncIndicator).toHaveText("");
+  expect(await syncIndicator.getAttribute("aria-label")).toBeTruthy();
+  const syncBox = await syncIndicator.boundingBox();
+  expect(syncBox!.width).toBeLessThanOrEqual(44);
+
+  const assertToolbarFits = async (width: number) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.waitForTimeout(150);
+    const fit = await page.evaluate(() => {
+      const topbar = document.querySelector(".topbar")!;
+      const children = [...topbar.querySelectorAll<HTMLElement>(
+        ".toolbar-brand, .back-to-home, .theme-toggle, .sync-pill, .auth-action",
+      )].filter((el) => el.offsetParent !== null || el.getBoundingClientRect().width > 0);
+      return {
+        innerWidth: window.innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        boxes: children.map((el) => {
+          const r = el.getBoundingClientRect();
+          return { cls: el.className, x: r.x, right: r.right, width: r.width };
+        }),
+      };
+    });
+    expect(fit.scrollWidth, `no horizontal scroll at ${width}`).toBeLessThanOrEqual(fit.innerWidth);
+    for (const box of fit.boxes) {
+      expect(box.x, `${box.cls} left at ${width}`).toBeGreaterThanOrEqual(0);
+      expect(box.right, `${box.cls} right at ${width}`).toBeLessThanOrEqual(width);
+      expect(box.width, `${box.cls} visible at ${width}`).toBeGreaterThan(0);
+    }
+  };
+
+  for (const width of [360, 390, 430]) await assertToolbarFits(width); // Home, with wordmark
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: /^Roadmap$/i }).first().click();
+  await expect(page.locator(".back-to-home")).toBeVisible();
+  for (const width of [360, 390, 430]) await assertToolbarFits(width); // Roadmap, with Back
+  // Export is still reachable with a clear label: More > Settings.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: /^More$/i }).click();
+  await page.getByRole("button", { name: /^Settings$/i }).click();
+  await expect(page.getByRole("button", { name: /Export backup/i }).first()).toBeVisible();
 });
