@@ -119,3 +119,7 @@ test("topbar aligns with the centered content column", () => {
 test("topbar separates from browser chrome", () => {
   assert.match(css, /\.topbar\{border-bottom:1px solid #26364d;box-shadow:/);
 });
+
+test("topbar has its own surface on desktop", () => {
+  assert.match(css, /\.topbar\{height:calc\(76px \+ env\(safe-area-inset-top,0px\)\);background:var\(--dl-surface\)/);
+});
