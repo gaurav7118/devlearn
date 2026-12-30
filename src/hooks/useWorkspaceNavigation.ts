@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { resolveWorkspacePage, workspacePagePath } from "../lib/navigation";
+import { resolveWorkspacePage, shouldUseHistoryBack, workspacePagePath } from "../lib/navigation";
 
 export function useWorkspaceNavigation() {
   const location = useLocation();
@@ -27,10 +27,20 @@ export function useWorkspaceNavigation() {
     setMobileMoreOpen(false);
   };
 
+  const goBack = () => {
+    setMobileMoreOpen(false);
+    if (shouldUseHistoryBack(window.history.state)) {
+      navigate(-1);
+    } else {
+      navigate(workspacePagePath("overview"));
+    }
+  };
+
   return {
     page,
     setPage,
     goToPage,
+    goBack,
     mobileMoreOpen,
     setMobileMoreOpen,
   };

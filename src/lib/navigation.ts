@@ -166,3 +166,16 @@ export const consumeFreshRouteRequest = (
     return false;
   }
 };
+
+/**
+ * Toolbar Back is real navigation: use history when this tab has an
+ * earlier in-app entry (React Router stamps window.history.state.idx),
+ * otherwise fall back to Home so a deep-linked subpage never traps
+ * the learner or leaves the app. Saved route data is untouched
+ * either way — this only moves between pages.
+ */
+export function shouldUseHistoryBack(historyState: unknown): boolean {
+  if (!historyState || typeof historyState !== "object") return false;
+  const idx = (historyState as { idx?: unknown }).idx;
+  return typeof idx === "number" && idx > 0;
+}

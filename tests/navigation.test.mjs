@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { resolveWorkspacePage, workspacePagePath, WORKSPACE_PAGES, legacyHashRedirect, encodePagesFallback, pagesFallbackRedirect } =
+const { resolveWorkspacePage, workspacePagePath, WORKSPACE_PAGES, legacyHashRedirect, encodePagesFallback, pagesFallbackRedirect, shouldUseHistoryBack } =
   require("../node_modules/.cache/devlearn-tests/lib/navigation.js");
 
 test("legacy /roadmap route redirects to the single personal Roadmap page", () => {
@@ -73,4 +73,17 @@ test("page labels and document titles cover legal pages", () => {
   assert.equal(PAGE_LABELS.terms, "Terms of Service");
   assert.equal(documentTitleForPage("privacy"), "Privacy Policy · DevLearner");
   assert.match(documentTitleForPage("overview"), /^DevLearner/);
+});
+
+// Toolbar Back (30 Dec 2026): history back only when this tab has
+// an earlier in-app entry; deep links fall back to Home instead of
+// leaving the app or trapping the learner.
+test("back uses history only with an earlier in-app entry", () => {
+  assert.equal(shouldUseHistoryBack({ idx: 2 }), true);
+  assert.equal(shouldUseHistoryBack({ idx: 1 }), true);
+  assert.equal(shouldUseHistoryBack({ idx: 0 }), false);
+  assert.equal(shouldUseHistoryBack(null), false);
+  assert.equal(shouldUseHistoryBack(undefined), false);
+  assert.equal(shouldUseHistoryBack({}), false);
+  assert.equal(shouldUseHistoryBack("back"), false);
 });
