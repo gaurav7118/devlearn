@@ -1356,3 +1356,16 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .main{min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .topbar{position:sticky;top:0;z-index:20}
 }
+
+/* Topbar aligns with centered content column (30 Dec 2026): breadcrumb
+   and actions line up with the 1160px content edges on wide screens
+   instead of hugging the viewport edges. */
+@media(min-width:761px){
+.topbar{padding-left:max(38px,env(safe-area-inset-left,0px),calc((100% - 1160px)/2 + 38px));padding-right:max(38px,env(safe-area-inset-right,0px),calc((100% - 1160px)/2 + 38px))}
+}
+
+/* Topbar separation from browser chrome (30 Dec 2026): dark topbar
+   blended into Chrome's dark address bar; stronger divider + shadow
+   makes the app boundary clear while scrolling under it. */
+.topbar{border-bottom:1px solid #26364d;box-shadow:0 10px 24px -18px rgba(0,0,0,.65)}
+.app-shell[data-theme="light"] .topbar{border-bottom-color:#cfdcec;box-shadow:0 10px 24px -20px rgba(23,37,56,.35)}
