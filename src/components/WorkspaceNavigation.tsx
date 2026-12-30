@@ -55,7 +55,10 @@ export default function WorkspaceNavigation({
             type="button"
             className="brand-home"
             onClick={() => onNavigate("about")}
-            aria-label="DevLearner YOUR LEARNING OS"
+            // Expanded: name comes from the visible brand text (axe
+            // label-content-name-mismatch). Collapsed: text is hidden,
+            // so the button needs an explicit name.
+            aria-label={collapsed ? "About DevLearner" : undefined}
             title="About DevLearner"
           >
             <span className="brand-mark"><BrainCircuit size={21} /></span>

@@ -202,7 +202,8 @@ test("mobile toolbar shows brand left, back whole, opaque topbar", async ({ page
   const theme = page.getByRole("button", { name: /Switch to (light|dark) theme/i });
   const signIn = page.getByRole("button", { name: /Sign in to sync/i });
   await expect(brand).toBeVisible();
-  await expect(brand).toContainText("DevLearner");
+  // Subpage at 390px: wordmark yields so Back stays whole (mark only).
+  await expect(brand.locator("strong")).toBeHidden();
   const boxes = await Promise.all(
     [brand, back, theme, signIn].map((locator) => locator.boundingBox()),
   );
@@ -243,8 +244,12 @@ test("returning learner: no zero stats, brand reaches About, route untouched", a
   expect(tileBox!.width).toBeGreaterThan(320);
   // Export purpose is labelled on mobile, not icon-only.
   await expect(page.getByRole("button", { name: /Export backup/i })).toContainText("Export");
-  // Brand tap reaches the landing promise; saved route stays put.
-  await page.getByRole("button", { name: /About DevLearner/i }).click();
+  // Overview keeps the full wordmark; brand tap reaches the landing
+  // promise and the saved route stays put.
+  const brand = page.getByRole("button", { name: /About DevLearner/i });
+  await expect(brand.locator("strong")).toBeVisible();
+  await expect(brand).toContainText("DevLearner");
+  await brand.click();
   await expect(page).toHaveURL(/\/about$/);
   await expect(
     page.getByRole("heading", { name: /Your route, not everyone's roadmap/i }),

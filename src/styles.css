@@ -1038,10 +1038,15 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
      <=480px); with brand + export label it yields a little earlier. */
   .sync-pill{display:none}
   .auth-action-suffix{display:none}
-  /* Narrow subpages with export: wordmark yields, mark + back stay. */
-  .topbar:has(.back-to-home):has(.export-btn) .toolbar-brand strong{display:none}
   .sign-out-action span{display:none}
   .sign-out-action{padding:7px 9px}
+}
+@media(max-width:480px){
+  /* Narrow subpages: wordmark yields so brand mark + whole back
+     button + theme + sign-in/export never overlap (CI e2e measured
+     back ending at 224px vs theme starting at 214px at 390px wide).
+     Overview (no back button) keeps the full wordmark. */
+  .topbar:has(.back-to-home) .toolbar-brand strong{display:none}
 }
 @media(max-width:340px){
   .toolbar-brand strong{display:none}

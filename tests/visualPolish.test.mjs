@@ -100,7 +100,7 @@ test("toolbar brand, opaque topbar, balanced tiles, export label in CSS", () => 
   assert.match(css, /\.topbar\{position:relative;z-index:5;background:var\(--dl-bg\)\}/);
   assert.match(css, /\.toolbar-brand\{display:none\}/);
   assert.match(css, /@media\(max-width:760px\)\{[\s\S]*?\.toolbar-brand\{display:inline-flex/);
-  assert.match(css, /\.topbar:has\(\.back-to-home\):has\(\.export-btn\) \.toolbar-brand strong\{display:none\}/);
+  assert.match(css, /@media\(max-width:480px\)\{[\s\S]*?\.topbar:has\(\.back-to-home\) \.toolbar-brand strong\{display:none\}/);
   assert.match(css, /\.stats-grid\{grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,150px\),1fr\)\)\}/);
   assert.match(css, /\.export-btn span\{font-size:12px;font-weight:700/);
 
