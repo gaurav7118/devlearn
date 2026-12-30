@@ -158,8 +158,8 @@ test("long-tail SEO pages show pace table and honest sections", async ({ page })
   await expect(
     page.getByRole("heading", { name: /AI Engineer roadmap for working developers/i }),
   ).toBeVisible();
-  await expect(page.getByText(/3 hrs\/week: \d+ weeks/)).toBeVisible();
-  await expect(page.getByText(/8 hrs\/week: \d+ weeks/)).toBeVisible();
+  await expect(page.getByText(/3 hrs\/week: \d+ weeks/).first()).toBeVisible();
+  await expect(page.getByText(/8 hrs\/week: \d+ weeks/).first()).toBeVisible();
   await expect(page.getByText(/No AI limit\. No waiting\./)).toBeVisible();
   await expect(page.getByRole("button", { name: /Build my route/i })).toBeVisible();
 
@@ -167,6 +167,6 @@ test("long-tail SEO pages show pace table and honest sections", async ({ page })
   await expect(
     page.getByRole("heading", { name: /Frontend to AI Engineer roadmap \(India\)/i }),
   ).toBeVisible();
-  await expect(page.getByText(/Indian creators/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Free resources, including Indian creators/i })).toBeVisible();
   await expect(page.getByText(/Hindi alternative available|Hinglish alternative available/).first()).toBeVisible();
 });
