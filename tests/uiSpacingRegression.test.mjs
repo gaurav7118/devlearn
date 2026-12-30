@@ -12,7 +12,7 @@ test("phase badge sizing is scoped to the number badge only", () => {
   assert.ok(!/\.mypath-phases span\{/.test(css), "broad .mypath-phases span rule must not return");
   assert.match(css, /\.mypath-phases \.mypath-phase-num\{width:24px/);
   assert.match(css, /\.mypath-phase-main\{flex:1;min-width:0;display:grid/);
-  assert.match(css, /\.mypath-phases li\{display:grid;grid-template-columns:28px minmax\(0,1fr\) auto/);
+  assert.match(css, /\.mypath-phases>li\{display:grid;grid-template-columns:28px minmax\(0,1fr\) auto/);
 });
 
 // Regression: .mypath-hint's -4px top margin is for hints directly

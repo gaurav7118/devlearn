@@ -34,6 +34,38 @@ test("phase micro-check and I'm-stuck smaller step work without blocking progres
   await expect(toggle).toBeVisible();
   await toggle.click();
   await expect(page.getByText(/never blocks your route/i)).toBeVisible();
+  // Layout regression (30 Dec 2026): phase-row CSS leaked into the
+  // nested prompt <li>s, squeezing prompts into a 28px column with
+  // rating buttons beside/over the text. Runs on both projects
+  // (Pixel 7 + Desktop Chrome): prompt must be readable width, and
+  // ratings must sit below it without overlapping, inside viewport.
+  const layout = await page.evaluate(() => {
+    const item = document.querySelector(".micro-check-prompts > li");
+    const prompt = item?.querySelector("p");
+    const ratings = item?.querySelector(".micro-check-ratings");
+    if (!item || !prompt || !ratings) return null;
+    const box = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom };
+    };
+    return {
+      viewportWidth: window.innerWidth,
+      item: box(item),
+      prompt: box(prompt),
+      ratings: box(ratings),
+      buttons: [...ratings.querySelectorAll("button")].map(box),
+    };
+  });
+  expect(layout).not.toBeNull();
+  expect(layout!.prompt.width).toBeGreaterThan(200);
+  expect(layout!.prompt.width).toBeGreaterThan(layout!.item.width * 0.6);
+  expect(layout!.ratings.y).toBeGreaterThanOrEqual(layout!.prompt.bottom - 1);
+  expect(layout!.buttons).toHaveLength(3);
+  for (const button of layout!.buttons) {
+    expect(button.y).toBeGreaterThanOrEqual(layout!.prompt.bottom - 1);
+    expect(button.x).toBeGreaterThanOrEqual(0);
+    expect(button.right).toBeLessThanOrEqual(layout!.viewportWidth + 1);
+  }
   const gotIt = page.getByRole("button", { name: /^Got it$/i });
   await expect(gotIt).toHaveCount(3);
   for (let i = 0; i < 3; i += 1) await gotIt.nth(i).click();
