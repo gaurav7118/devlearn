@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Full-bleed brand background edge to edge: the OS applies its own
+       corner mask, so no rounded rect or inner frame is drawn here
+       (the old inset purple tile read as a thick black frame on the
+       iPhone home screen). White D + blue bar, centred with padding. -->
+  <rect width="512" height="512" fill="#0b1020"/>
+  <g transform="translate(256 256) scale(1.35) translate(-246.5 -256)">
+    <path d="M151 143h93c85 0 137 47 137 113s-52 113-137 113h-93V143zm83 177c48 0 76-22 76-64s-28-64-76-64h-23v128h23z" fill="#fff"/>
+    <path d="M112 119h34v274h-34z" fill="#62a8ff"/>
+  </g>
+</svg>

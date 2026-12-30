@@ -11,7 +11,7 @@
 // cache-first; everything else is network-first with cache fallback.
 // Offline honesty: plan/progress live in localStorage and the shell
 // is cached after first load; learning resources need a connection.
-const CACHE_NAME = "devlearn-shell-v3";
+const CACHE_NAME = "devlearn-shell-v4";
 const APP_ROOT = new URL("./", self.registration.scope).toString();
 const INDEX_URL = APP_ROOT;
 
@@ -21,7 +21,7 @@ self.addEventListener("install", (event) => {
       cache.addAll([
         INDEX_URL,
         new URL("manifest.webmanifest", APP_ROOT).toString(),
-        new URL("devlearn-icon.svg", APP_ROOT).toString(),
+        new URL("devlearn-icon-v2.svg", APP_ROOT).toString(),
       ]),
     ),
     // Deliberately no skipWaiting(): wait for the user's Reload tap.

@@ -423,4 +423,20 @@ test("css consistency: nested components and shared button sizes", async ({ page
     .locator(".app-shell")
     .evaluate((el) => getComputedStyle(el).getPropertyValue("--dl-teal").trim());
   expect(teal).toBe("#0f766e");
+
+  // App icons: cache-busted v2 assets are generated into the build
+  // and served (apple-touch, manifest sizes, maskable, OG).
+  for (const path of [
+    "/icon-180-v2.png",
+    "/icon-192-v2.png",
+    "/icon-512-v2.png",
+    "/icon-maskable-192-v2.png",
+    "/icon-maskable-512-v2.png",
+    "/og-image-v2.png",
+    "/devlearn-icon-v2.svg",
+  ]) {
+    const response = await page.request.get(path);
+    expect(response.status(), path).toBe(200);
+    expect((await response.body()).length, path).toBeGreaterThan(500);
+  }
 });
