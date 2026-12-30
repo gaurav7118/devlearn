@@ -20,6 +20,7 @@ const args = [
   "src/lib/coreStateSync.ts",
   "src/lib/syncStatus.ts",
   "src/lib/pathPresentation.ts",
+  "src/lib/resourceLabels.ts",
   "src/lib/pathProgress.ts",
   "src/lib/navigation.ts",
   "src/lib/viewerState.ts",

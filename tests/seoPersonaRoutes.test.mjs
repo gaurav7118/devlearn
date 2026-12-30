@@ -17,9 +17,9 @@ const plans = PERSONA_ROUTES.map((route) => ({
 }));
 
 test("persona routes: unique paths, titles and headings", () => {
-  assert.equal(PERSONA_ROUTES.length, 5);
+  assert.equal(PERSONA_ROUTES.length, 7);
   for (const key of ["id", "path", "title", "heading"]) {
-    assert.equal(new Set(PERSONA_ROUTES.map((route) => route[key])).size, 5, key);
+    assert.equal(new Set(PERSONA_ROUTES.map((route) => route[key])).size, 7, key);
   }
   // Existing example route keeps its canonical path.
   assert.equal(PERSONA_ROUTES[0].path, "/sample-route");
@@ -79,4 +79,46 @@ test("persona plans: each persona gets a genuinely different route", () => {
   assert.equal(interview.profile.goal, "ai-interview-prep");
   assert.ok(interview.path.skillIds.includes("dsa-interview"));
   assert.ok(interview.path.totalWeeks < fresher.path.totalWeeks);
+});
+
+test("long-tail SEO pages: pace table is engine-derived and honest", () => {
+  const byId = Object.fromEntries(plans.map(({ route, plan }) => [route.id, plan]));
+  for (const id of [
+    "ai-engineer-roadmap-for-working-developers",
+    "frontend-to-ai-engineer-roadmap-india",
+  ]) {
+    const plan = byId[id];
+    assert.ok(plan, id);
+    assert.deepEqual(plan.paceVariants.map((v) => v.weeklyHours), [3, 5, 8], id);
+    // The 5 hrs/week row is exactly the page's own example route.
+    const five = plan.paceVariants[1];
+    assert.equal(five.totalWeeks, plan.path.totalWeeks, id);
+    assert.equal(five.totalHours, plan.path.totalHours, id);
+    assert.equal(five.skillCount, plan.path.skillIds.length, id);
+    // More weekly time never means more weeks.
+    assert.ok(plan.paceVariants[0].totalWeeks > five.totalWeeks, id);
+    assert.ok(plan.paceVariants[2].totalWeeks < five.totalWeeks, id);
+    // Sections exist, carry the pace bullets, and make no job promise.
+    const text = plan.seoSections
+      .flatMap((section) => [section.heading, ...section.paragraphs, ...section.bullets])
+      .join("\n");
+    assert.match(text, /3 hrs\/week: \d+ weeks/, id);
+    assert.match(text, /8 hrs\/week: \d+ weeks/, id);
+    assert.doesNotMatch(text, /guarantee|job-ready in \d+ days/i, id);
+  }
+  const working = byId["ai-engineer-roadmap-for-working-developers"];
+  const workingText = working.seoSections
+    .flatMap((section) => [...section.paragraphs, ...section.bullets])
+    .join("\n");
+  assert.match(workingText, /A route that knows where you're starting from/);
+  assert.ok(working.path.skipped.length > 0, "working dev skips known skills");
+  const india = byId["frontend-to-ai-engineer-roadmap-india"];
+  const indiaText = india.seoSections
+    .flatMap((section) => [...section.paragraphs, ...section.bullets])
+    .join("\n");
+  assert.match(indiaText, /Hindi|Hinglish/);
+  assert.match(indiaText, /Indian creators/);
+  // Plain example routes carry no pace table or SEO sections.
+  assert.deepEqual(byId["sample-route"].paceVariants, []);
+  assert.deepEqual(byId["sample-route"].seoSections, []);
 });

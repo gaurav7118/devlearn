@@ -33,6 +33,10 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
   const activeProjects = projects.filter((project) => project.status !== "Completed").length;
   const completedProjects = projects.length - activeProjects;
   const weeklyTarget = weeklyTargetLabel(profile?.weeklyHours, goal);
+  // Zero-value stats read as failure, not information: hide each stat
+  // until it has something real to say, and hide the row if none do.
+  const showProjectsStat = activeProjects > 0 || completedProjects > 0;
+  const showWeeklyStat = weeklyTarget !== "Not set yet";
 
   return (
     <>
@@ -103,9 +107,9 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
             </div>
           )}
           <Suspense fallback={<p className="page-loading" role="status">Loading your route…</p>}><CustomPathToday setPage={setPage} /></Suspense>
-          {viewer.showStats && (
+          {viewer.showStats && (showProjectsStat || showWeeklyStat) && (
             <div className="stats-grid">
-              <Stat
+              {showProjectsStat && (<Stat
                 icon={<FolderKanban />}
                 label="Active projects"
                 value={String(activeProjects)}
@@ -115,8 +119,8 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
                   try { sessionStorage.setItem("devlearn.scrollTo", "projects"); } catch { /* private mode */ }
                   setPage("mypath");
                 }}
-              />
-              {(
+              />)}
+              {showWeeklyStat && (
                 <Stat
                   icon={<CalendarDays />}
                   label="Weekly target"

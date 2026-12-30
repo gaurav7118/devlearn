@@ -105,7 +105,7 @@ page({
       (route) => `<li><a href="${route.path}">${esc(route.linkLabel)}</a></li>`,
     ).join("") +
     `</ul>` +
-    `<p>No AI limit. No waiting. Your route generates instantly — every time.</p>` +
+    `<p>A route that knows where you're starting from — ready in seconds, re-plans when life happens.</p>` +
     `<p><a href="/mypath">Start — 6 questions</a>. Free · No sign-up needed; your plan is saved on this device.</p>`,
 });
 
@@ -151,8 +151,19 @@ const personaBody = (persona, plan) => {
   const otherRoutes = PERSONA_ROUTES.filter((route) => route.id !== persona.id)
     .map((route) => `<li><a href="${route.path}">${esc(route.linkLabel)}</a></li>`)
     .join("");
+  const seoSections = plan.seoSections
+    .map(
+      (section) =>
+        `<h2>${esc(section.heading)}</h2>` +
+        section.paragraphs.map((paragraph) => `<p>${esc(paragraph)}</p>`).join("") +
+        (section.bullets.length
+          ? `<ul>${section.bullets.map((bullet) => `<li>${esc(bullet)}</li>`).join("")}</ul>`
+          : ""),
+    )
+    .join("");
   return (
     `<h1>${esc(persona.heading)}</h1>${summaryFor(persona, plan)}` +
+    seoSections +
     (plan.whyLines.length
       ? `<h2>Why this route fits</h2><ul>${plan.whyLines.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>`
       : "") +
@@ -162,7 +173,7 @@ const personaBody = (persona, plan) => {
       ? `<h2>Skipped as already known</h2><ul>${plan.skippedTitles.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
       : "") +
     `<h2>Other example routes</h2><ul>${otherRoutes}</ul>` +
-    `<p>Your answers change the skips, weeks and dates. <a href="/mypath">Build my route — 6 questions</a>.</p>`
+    `<p>Your answers change the skips, weeks and dates. <a href="/mypath">Build my route — 6 questions</a>. Free · No sign-up needed.</p>`
   );
 };
 

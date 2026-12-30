@@ -8,6 +8,7 @@ import { todayKey } from "../lib/date";
 import { needsGraphRefresh } from "../lib/graphRefresh";
 import SamplePlanCard from "../components/SamplePlanCard";
 import { consumeFreshRouteRequest } from "../lib/navigation";
+import { resourceMetaLine } from "../lib/resourceLabels";
 import { trackFunnelEventOnce } from "../lib/analytics";
 import { generatePath, interviewCountdownWeeks, replanPath, type GeneratedPath } from "../lib/pathEngine";
 import {
@@ -1690,14 +1691,12 @@ function SkillRow({
                   {resource.title} <ExternalLink size={12} />
                 </a>
                 <span>
-                  {index === 0 ? "Recommended · " : ""}
-                  {levelLabel(resource, context) ? `${levelLabel(resource, context)} · ` : ""}
-                  {resource.kind}
-                  {resource.publishedYear ? ` · ${resource.publishedYear}` : ""}
-                                  {resource.language ? ` · ${resource.language}` : ""}
-                  {speedTipFor(resource, context) ? ` · ${speedTipFor(resource, context)}` : ""}
-                  {index === 0 && resource.hours ? ` · ~${resource.hours}h` : ""}
-                  {resource.shared ? " · shared reference, continue where you left off" : ""} · free
+                  {resourceMetaLine(resource, {
+                    recommended: index === 0,
+                    levelLabel: levelLabel(resource, context),
+                    speedTip: speedTipFor(resource, context),
+                    includeHours: index === 0,
+                  })}
                 </span>
               </li>
             ))}

@@ -11,8 +11,10 @@ export const WORKSPACE_PAGES = [
   "unsubscribed",
   "sample-route",
   // SEO persona example routes (see PERSONA_ROUTES in lib/samplePlan).
+  "ai-engineer-roadmap-for-working-developers",
   "ai-engineer-roadmap-for-freshers",
   "frontend-developer-to-ai-engineer-roadmap",
+  "frontend-to-ai-engineer-roadmap-india",
   "genai-at-work-roadmap",
   "ai-engineer-interview-prep-roadmap",
   "not-found",
@@ -23,8 +25,10 @@ export type WorkspacePage = (typeof WORKSPACE_PAGES)[number];
 /** Example-route pages (default + SEO personas); ids mirror PERSONA_ROUTES. */
 export const PERSONA_PAGE_IDS = [
   "sample-route",
+  "ai-engineer-roadmap-for-working-developers",
   "ai-engineer-roadmap-for-freshers",
   "frontend-developer-to-ai-engineer-roadmap",
+  "frontend-to-ai-engineer-roadmap-india",
   "genai-at-work-roadmap",
   "ai-engineer-interview-prep-roadmap",
 ] as const;
@@ -107,8 +111,10 @@ export const PAGE_LABELS: Record<WorkspacePage, string> = {
   terms: "Terms of Service",
   unsubscribed: "Unsubscribed",
   "sample-route": "Example route",
+  "ai-engineer-roadmap-for-working-developers": "AI Engineer roadmap for working developers",
   "ai-engineer-roadmap-for-freshers": "AI Engineer roadmap for freshers",
   "frontend-developer-to-ai-engineer-roadmap": "Frontend to AI Engineer roadmap",
+  "frontend-to-ai-engineer-roadmap-india": "Frontend to AI Engineer roadmap (India)",
   "genai-at-work-roadmap": "GenAI at work roadmap",
   "ai-engineer-interview-prep-roadmap": "AI interview prep roadmap",
   "not-found": "Page not found",
