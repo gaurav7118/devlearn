@@ -361,3 +361,66 @@ test("returning learner: no zero stats, brand reaches About, route untouched", a
   await page.getByRole("button", { name: /Back to my route/i }).click();
   await expect(page.getByText(/today's first session below is the whole job/i)).toBeVisible();
 });
+
+// CSS consistency audit (30 Dec 2026): nested lists/briefs keep
+// their own styles inside Roadmap weeks, buttons share one height
+// and radius across pages, example-route links flow inline, and
+// the light theme teal token is the darkened AA value.
+test("css consistency: nested components and shared button sizes", async ({ page }) => {
+  await completeOnboarding(page);
+  const save = page.getByRole("button", { name: /Start this path/i }).first();
+  await expect(save).toBeVisible();
+  await save.click();
+
+  // Roadmap action buttons: unified 44px minimum height.
+  const roadmapButton = page.locator(".mypath-actions.top button").first();
+  await expect(roadmapButton).toBeVisible();
+  const roadmapBox = await roadmapButton.boundingBox();
+  expect(roadmapBox!.height).toBeGreaterThanOrEqual(44);
+
+  // Expanded skill resources keep their own margin/padding inside a
+  // week (the week list rule used to override both).
+  await page.locator(".mypath-skill-head").first().click();
+  const resources = page.locator(".mypath-week .mypath-resources").first();
+  await expect(resources).toBeVisible();
+  const resourceStyle = await resources.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { marginTop: style.marginTop, paddingLeft: style.paddingLeft };
+  });
+  expect(resourceStyle).toEqual({ marginTop: "2px", paddingLeft: "4px" });
+
+  // Project brief lists keep bullets and inline labels, exactly like
+  // the interview-prep brief (project-head CSS used to leak in).
+  await page.locator(".mypath-project-head").first().click();
+  const briefList = page.locator(".mypath-project .mypath-brief ul").first();
+  await expect(briefList).toBeVisible();
+  const briefStyle = await briefList.evaluate((el) => ({
+    listStyleType: getComputedStyle(el).listStyleType,
+    labelDisplay: getComputedStyle(el.parentElement!.querySelector("p b")!).display,
+  }));
+  expect(briefStyle.listStyleType).toBe("disc");
+  expect(briefStyle.labelDisplay).toBe("inline");
+
+  // Example-route links flow inline (global nav grid used to stack
+  // them) and the hero CTA shares the unified radius/height.
+  await page.goto("/sample-route");
+  const routesDisplay = await page
+    .locator(".sample-plan-routes")
+    .evaluate((el) => getComputedStyle(el).display);
+  expect(routesDisplay).toBe("block");
+  const cta = page.locator(".primary-btn.guest-cta").first();
+  await expect(cta).toBeVisible();
+  const ctaStyle = await cta.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { height: el.getBoundingClientRect().height, radius: style.borderTopLeftRadius };
+  });
+  expect(ctaStyle.height).toBeGreaterThanOrEqual(44);
+  expect(ctaStyle.radius).toBe("10px");
+
+  // Light theme teal is the AA-darkened token, not the dark-theme one.
+  await page.getByRole("button", { name: /Switch to light theme/i }).click();
+  const teal = await page
+    .locator(".app-shell")
+    .evaluate((el) => getComputedStyle(el).getPropertyValue("--dl-teal").trim());
+  expect(teal).toBe("#0f766e");
+});
