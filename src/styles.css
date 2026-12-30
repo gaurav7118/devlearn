@@ -1099,3 +1099,21 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 /* About page */
 .about-actions{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px}
 .about-saved-note{margin:0 0 16px}
+
+/* iPhone PWA standalone safe areas (30 Dec 2026 screenshot): with
+   viewport-fit=cover + black-translucent status bar, iOS draws the
+   app under the status bar/notch. The topbar had a fixed height and
+   no top inset, so the whole toolbar hid under the status bar and
+   content started at the Thought card. Grow the topbar by the inset
+   (0 in browsers/desktop, so nothing changes there) and pad its
+   controls below it; side insets cover landscape notch. Bottom nav
+   and .main already pad env(safe-area-inset-bottom). */
+.topbar{height:calc(68px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);padding-left:max(38px,env(safe-area-inset-left,0px));padding-right:max(38px,env(safe-area-inset-right,0px))}
+.sidebar{padding-top:calc(27px + env(safe-area-inset-top,0px))}
+@media(min-width:761px){.sidebar.collapsed{padding-top:calc(7px + env(safe-area-inset-top,0px))}}
+@media(max-width:1050px){.topbar{padding-left:max(25px,env(safe-area-inset-left,0px));padding-right:max(25px,env(safe-area-inset-right,0px))}}
+@media(max-width:760px){
+  .topbar{height:calc(56px + env(safe-area-inset-top,0px));padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+  .mobile-bottom-nav{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+}
+@media(max-width:420px){.topbar{padding-left:max(11px,env(safe-area-inset-left,0px));padding-right:max(11px,env(safe-area-inset-right,0px))}}

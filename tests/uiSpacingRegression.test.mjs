@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
 // Regression (2026-12-28 screenshots): a broad `.mypath-phases span`
 // rule set width:24px on every span in a phase row and outranked the
@@ -26,4 +27,18 @@ test("hint after chip/option controls gets breathing room", () => {
 test("footer stacks brand above links on mobile", () => {
   assert.match(css, /\.footer-brand\{min-width:0;line-height:1\.6\}/);
   assert.match(css, /@media\(max-width:760px\)\{\s*\.footer\{flex-direction:column;align-items:flex-start/);
+});
+
+// Regression (30 Dec 2026 iPhone PWA screenshot): viewport-fit=cover +
+// black-translucent status bar draws the app under the iOS status bar;
+// without safe-area-inset-top padding the fixed-height topbar (brand,
+// theme, sign-in, export) hid under it in standalone mode.
+test("standalone PWA topbar clears the iOS status bar safe area", () => {
+  assert.match(indexHtml, /viewport-fit=cover/);
+  assert.match(indexHtml, /apple-mobile-web-app-status-bar-style" content="black-translucent"/);
+  assert.match(css, /\.topbar\{height:calc\(68px \+ env\(safe-area-inset-top,0px\)\);padding-top:env\(safe-area-inset-top,0px\)/);
+  assert.match(css, /\.topbar\{height:calc\(56px \+ env\(safe-area-inset-top,0px\)\)/);
+  // Bottom home-indicator inset stays handled by nav + main padding.
+  assert.match(css, /\.mobile-bottom-nav\{[^}]*env\(safe-area-inset-bottom\)/);
+  assert.match(css, /\.main\{padding-bottom:calc\(78px \+ env\(safe-area-inset-bottom\)\)\}/);
 });
