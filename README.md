@@ -2,6 +2,8 @@
 
 **Your route, not everyone's roadmap.**
 
+A route that knows where you're starting from — ready in seconds, re-plans when life happens.
+
 DevLearner is a personal roadmap engine for developers. Instead of handing everyone the same static roadmap, it builds a route around where you're starting from — your experience, stack, goal, timeline, and weekly time — using free resources only and honest time estimates.
 
 **Live app:** [devlearner.co.in](https://devlearner.co.in)
@@ -11,9 +13,11 @@ DevLearner is a personal roadmap engine for developers. Instead of handing every
 ## What it does
 
 - **6-question onboarding** — goal, experience, current role/stack, skill ratings, timeline + weekly hours + study days, and an explicit job-ready-core vs deep-understanding choice. Questions adapt: students aren't asked about "your stack today", and a React-only developer isn't asked to rate Python/APIs/databases/cloud. Plan first, sign-in only to save/sync.
-- **Sample route + guided first session** — see an example route before answering anything — prerendered persona routes for freshers, frontend developers, GenAI at work, and interview prep, listed in the sitemap for search engines — then a short guided first session once your own route is ready.
+- **Landing difference demo + sample route** — a 30-second generic-roadmap vs your-route comparison on the landing page (numbers from the real engine's example route, including a missed-week re-plan toggle), an example route to inspect before answering anything, and a short guided first session once your own route is ready. The same promise lives on the [About page](https://devlearner.co.in/about) for returning learners.
+- **Prerendered SEO persona pages** — static, sitemap-listed routes including [AI Engineer roadmap for working developers](https://devlearner.co.in/ai-engineer-roadmap-for-working-developers) and [Frontend to AI Engineer roadmap (India)](https://devlearner.co.in/frontend-to-ai-engineer-roadmap-india), plus fresher, frontend→AI, GenAI-at-work, and interview-prep variants.
 - **Deterministic path engine** — generates your route from a curated skill graph (72 skills, 7 proof projects) with prerequisites, hour estimates, and goal templates. No LLM in path generation: rules operate on skills, so the same answers always produce the same route, and skips/deferrals are explained. If your timeline doesn't fit, it says so honestly and shows the weekly hours that would.
-- **Free resources only** — every skill offers pick-one options (video / docs / notes), never a checklist of everything. Resources are level-tagged (basics / core / deep) and ordered for you: freshers see basics first, experienced developers see core/deep first with basics as a refresher. Playback-speed tips included (e.g. "Watch at 1.5–2x" for a basics refresher, "1x, code along" for freshers). Each video shows its published year and last-checked date; a freshness checker flags dead links and stale resources on fast-moving topics.
+- **Free resources only** — every skill offers pick-one options (video / docs / notes), never a checklist of everything. Resources are level-tagged (basics / core / deep) and ordered for you: freshers see basics first, experienced developers see core/deep first with basics as a refresher. Playback-speed tips included (e.g. "Watch at 1.5–2x" for a basics refresher, "1x, code along" for freshers). Every resource carries a label line — level, source type and name (e.g. "Video: freeCodeCamp"), published year, language when it isn't English, last-checked date when curation recorded one, why it was chosen, estimated hours, and "free" — derived from curated metadata, never invented. A freshness checker flags dead links and stale resources on fast-moving topics.
+- **Phase micro-checks + I'm-stuck smaller step** — each phase offers 3 explain-it-back prompts drawn from its own skills, self-rated Got it / Shaky / Revisit with revisit resources for the shaky ones. Results stay on your device only, retakes are always allowed, and a check never blocks your route. Stuck on today's skill? "I'm stuck — smaller step" offers a 15-minute slice, a basics refresher, or a tiny-build variant; dismissing it returns to the unchanged plan.
 - **Today dashboard** — one focused next step sized to your weekly hours, with the recommended resource and expandable alternatives. Thought for Today on top, weekly streak (forgiving — a quiet week doesn't break it early), no daily-streak guilt.
 - **Prepare for AI interviews goal** — interview-specific onboarding (target role, company type, rounds, weakest areas, weeks to interview) builds a weighted revision sprint with descriptive per-topic prep briefs: example questions, answer frameworks, traps, and practice checklists. Resources and proof projects live inside the Roadmap per skill — there are no separate Resources/Projects/Interview pages to go stale.
 - **Know-this skip** — already know a topic? Skip it: progress and finish date update instantly, it stays labelled "Known" (distinct from "Done"), and resources remain one tap away if you want to revisit.
@@ -42,9 +46,9 @@ Learner profile ──► Path engine (deterministic rules)
 
 - **Frontend:** React + TypeScript + Vite, mobile-first, dark/light themes, PWA assets.
 - **Backend:** Supabase (Google/GitHub/email auth + Postgres with Row Level Security) for optional sync. The browser uses only the publishable key; never commit a service-role key.
-- **Hosting:** production on GitHub Pages at [devlearner.co.in](https://devlearner.co.in) with clean URLs (Pages source must be **GitHub Actions**); AWS Amplify for staging and per-PR previews. Cloudflare account is set up for future CDN/DNS evaluation; DNS has not moved.
-- **Analytics & errors:** Plausible Analytics (with funnel goals) and Sentry error monitoring are live, with an email alert on high-priority issues and a Sentry uptime monitor on the production URL (see the Privacy Policy for exactly what is collected).
-- **Quality gates:** `main` is protected — PR + build check + CodeQL required. PRs into `develop` and `main` also run the Playwright + axe smoke suite (18 tests) via `.github/workflows/e2e.yml`. The deploy workflow runs tests, dependency audit, and the production build before publishing.
+- **Hosting:** production on GitHub Pages at [devlearner.co.in](https://devlearner.co.in) with clean URLs (Pages source must be **GitHub Actions**); AWS Amplify serves staging from the `develop` branch (per-PR previews are currently off). Cloudflare account is set up for future CDN/DNS evaluation; DNS has not moved.
+- **Analytics & errors:** Plausible Analytics and Sentry error monitoring are live, with an email alert on high-priority issues and a Sentry uptime monitor on the production URL. Plausible events are anonymous funnel steps only — `onboarding_started`, `onboarding_completed`, `path_saved`, `first_skill_completed`, `signed_in` (provider name only), `returned_week2`, `micro_check_completed` (overall self-rating only), and `stuck_used` — no names, emails, phase/skill names, or roadmap content (see the Privacy Policy for exactly what is collected).
+- **Quality gates:** `main` is protected — PR + build check + CodeQL required. PRs into `develop` and `main` also run the Playwright + axe smoke suite (mobile + desktop projects) via `.github/workflows/e2e.yml`. The deploy workflow runs tests, dependency audit, and the production build before publishing.
 
 ## Getting started
 
@@ -90,7 +94,7 @@ Legacy curriculum data files remain under `src/data/` for preserved user progres
 - **Phase 2c — Persistence** (Supabase sync for profile/path/progress, cross-device) ✅
 - **Phase 2d — UI/UX hardening** (live phase progress, dynamic weekly target, collapsible sidebar, lazy-loaded pages, mobile polish) ✅
 - **Audit hardening (Dec 2026)** — sample plan + guided first session, consistent pacing maths, account-switch safety, funnel analytics, accessibility/performance pass, account deletion, prerendered SEO pages, deep payload validation, Playwright/axe smoke suite ✅ — Batches 1–4b released to production 27 Dec 2026, with the E2E workflow and Sentry release tagging following the same night (PR #57)
-- **Phase 3 — Retention & intelligence** (micro-checks/placement, recap quizzes, AI mentor, reminders)
+- **Phase 3 — Retention & intelligence** (per-phase micro-checks and the I'm-stuck smaller step shipped Dec 2026; placement, recap quizzes, AI mentor, reminders still ahead)
 - **Phase 4 — Launch** (public announcement planned; SEO persona routes, sitemap/Search Console, Plausible analytics and Sentry error tracking already live)
 - **Phase 5 — Expansion** (more role packs, Android/iOS via Capacitor)
 

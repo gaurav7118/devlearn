@@ -21,6 +21,7 @@ const today = read("../src/components/CustomPathToday.tsx");
 const myPath = read("../src/pages/MyPathPage.tsx");
 const analytics = read("../src/lib/analytics.ts");
 const legal = read("../src/data/legalContent.ts");
+const styles = read("../src/styles.css");
 
 const skill = (id, title, resources = []) => ({
   id,
@@ -223,4 +224,14 @@ test("plausible events follow the funnel pattern and privacy copy names them", (
   assert.match(legal, /phase micro-check completed \(with only the overall self-rating/);
   assert.match(legal, /I'm stuck\\?" smaller-step helper used/);
   assert.match(legal, /phase micro-check results \(kept on this device only/);
+});
+
+test("micro-check layout: phase-row CSS cannot leak into nested prompt items", () => {
+  // Regression (30 Dec 2026): ".mypath-phases li" also matched the
+  // prompt/revisit <li>s nested inside a phase row, forcing prompts
+  // into the row's 28px number column. Phase rows are direct children.
+  assert.match(styles, /\.mypath-phases>li\{display:grid;grid-template-columns:28px/);
+  assert.doesNotMatch(styles, /\.mypath-phases li[\s{.:]/);
+  assert.match(styles, /\.micro-check\{grid-column:1\/-1;width:100%;min-width:0\}/);
+  assert.match(styles, /\.micro-check-prompts>li,\.micro-check-revisit>li\{display:block;min-width:0\}/);
 });
