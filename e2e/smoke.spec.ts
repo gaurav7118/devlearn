@@ -368,7 +368,7 @@ test("returning learner: no zero stats, brand reaches About, route untouched", a
     page.getByRole("heading", { name: /Your route, not everyone's roadmap/i }),
   ).toBeVisible();
   await expect(page.getByText(/saved route stays exactly as it is/i)).toBeVisible();
-  await page.getByRole("button", { name: /Back to my route/i }).click();
+  await page.getByRole("button", { name: /Back to my route/i }).first().click();
   await expect(page.getByText(/today's first session below is the whole job/i)).toBeVisible();
 });
 
@@ -530,6 +530,10 @@ test("mobile toolbar fits signed-in-like state at 360-430px", async ({ page }) =
   const save = page.getByRole("button", { name: /Start this path/i }).first();
   await expect(save).toBeVisible();
   await save.click();
+  // Home first: the workspace picks up the saved profile there, so
+  // the local-viewer toolbar (sync indicator + Sign in) renders.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: /^Home$/i }).first().click();
   await expect(page.locator(".topbar .export-btn")).toHaveCount(0);
   // Sync status: compact coloured indicator, no text pill, but the
   // state is named for assistive tech / tooltip.
@@ -565,10 +569,11 @@ test("mobile toolbar fits signed-in-like state at 360-430px", async ({ page }) =
     }
   };
 
-  for (const width of [360, 390, 430]) await assertToolbarFits(width); // Roadmap, with Back
+  for (const width of [360, 390, 430]) await assertToolbarFits(width); // Home, with wordmark
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: /^Home$/i }).first().click();
-  for (const width of [360, 390, 430]) await assertToolbarFits(width); // Home
+  await page.getByRole("button", { name: /^Roadmap$/i }).first().click();
+  await expect(page.locator(".back-to-home")).toBeVisible();
+  for (const width of [360, 390, 430]) await assertToolbarFits(width); // Roadmap, with Back
   // Export is still reachable with a clear label: More > Settings.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: /^More$/i }).click();
