@@ -979,3 +979,27 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .sample-phase-timeline li::before{content:"";position:absolute;left:14px;top:34px;bottom:-6px;width:2px;background:var(--dl-border)}
 .sample-phase-timeline li:last-child::before{display:none}
 .sample-phase-node{flex:0 0 auto;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:var(--dl-accent-soft);color:var(--dl-accent);font-size:12px;font-weight:800;z-index:1}
+
+/* Mobile toolbar + bottom nav fixes (production verification,
+   30 Dec 2026): the breadcrumb context, back button, theme toggle
+   and sign-in pill together exceeded narrow widths, so flex items
+   overlapped/clipped. The back button already says where it goes
+   and the page title is in the content, so the context yields. */
+@media(max-width:760px){
+  .topbar{min-width:0}
+  .crumb{flex:1 1 auto;overflow:hidden}
+  .back-to-home{flex:0 0 auto;white-space:nowrap}
+  .crumb:has(.back-to-home) .crumb-context{display:none}
+  .crumb-context{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .top-actions{flex:0 0 auto;min-width:0}
+  .top-actions>*{flex:0 0 auto}
+  /* Opaque bottom nav: page text must not bleed through behind it. */
+  .mobile-bottom-nav{background:var(--dl-surface);backdrop-filter:none}
+}
+@media(max-width:480px){
+  /* Member state adds sync pill + export + sign-out; the sync
+     status also lives on Home/Settings, so it yields here rather
+     than clipping the controls that must stay tappable. */
+  .sync-pill{display:none}
+  .auth-action{padding:7px 9px}
+}
