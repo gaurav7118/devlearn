@@ -537,8 +537,16 @@ test("css consistency: nested components and shared button sizes", async ({ page
 // while <html>/<body> stayed dark. Assert the whole canvas goes
 // light, heading/subtitle contrast is AA, and dark restores.
 test("light theme: light canvas and AA heading/subtitle contrast", async ({ page }) => {
-  const probe = () =>
-    page.evaluate(() => {
+  const probe = async () => {
+    // About is lazy-loaded: on mobile the click can land while the
+    // Suspense fallback has replaced the page and no <h1> exists yet,
+    // so wait for the real elements instead of probing a transition.
+    await expect(page.locator(".app-shell")).toBeVisible();
+    await expect(page.locator("h1").first()).toBeVisible();
+    await expect(
+      page.locator(".guest-lede, .page-intro p, .welcome-row p").first(),
+    ).toBeVisible();
+    return page.evaluate(() => {
       const rgb = (value: string) => value.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number);
       const luminance = (value: string) => {
         const [r, g, b] = rgb(value).map((channel) => {
@@ -551,9 +559,15 @@ test("light theme: light canvas and AA heading/subtitle contrast", async ({ page
         const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
         return (hi + 0.05) / (lo + 0.05);
       };
-      const shell = document.querySelector(".app-shell")!;
-      const heading = document.querySelector("h1")!;
+      const shell = document.querySelector(".app-shell");
+      const heading = document.querySelector("h1");
       const subtitle = document.querySelector(".guest-lede, .page-intro p, .welcome-row p");
+      if (!shell || !heading || !subtitle) {
+        throw new Error(
+          `light-theme probe: missing element (shell=${Boolean(shell)}, ` +
+            `h1=${Boolean(heading)}, subtitle=${Boolean(subtitle)}) at ${location.pathname}`,
+        );
+      }
       const shellBg = getComputedStyle(shell).backgroundColor;
       return {
         htmlTheme: document.documentElement.dataset.theme,
@@ -561,11 +575,10 @@ test("light theme: light canvas and AA heading/subtitle contrast", async ({ page
         shellBg,
         headingColor: getComputedStyle(heading).color,
         headingContrast: contrast(getComputedStyle(heading).color, shellBg),
-        subtitleContrast: subtitle
-          ? contrast(getComputedStyle(subtitle).color, shellBg)
-          : null,
+        subtitleContrast: contrast(getComputedStyle(subtitle).color, shellBg),
       };
     });
+  };
 
   // Dark default unchanged.
   const dark = await probe();
@@ -583,7 +596,7 @@ test("light theme: light canvas and AA heading/subtitle contrast", async ({ page
 
   // Same on another page (in-app navigation keeps the theme).
   await page.getByRole("button", { name: "About", exact: true }).last().click();
-  await expect(page.getByRole("heading").first()).toBeVisible();
+  await expect(page.locator(".about-page h1")).toBeVisible();
   const about = await probe();
   expect(about.bodyBg).toBe("rgb(243, 246, 250)");
   expect(about.shellBg).toBe("rgb(243, 246, 250)");
