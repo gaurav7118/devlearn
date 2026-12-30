@@ -37,6 +37,8 @@ import { resourceMetaLine } from "../lib/resourceLabels";
 import { todayStatVisibility } from "../lib/dashboardStats";
 import { buildCalendarIcs, CALENDAR_WEEKS, nextSession } from "../lib/returnLoop";
 import MicroCheckCard from "./MicroCheckCard";
+import ProofCardShare from "./ProofCardShare";
+import { deriveProofCard } from "../lib/proofCard";
 import StuckStep from "./StuckStep";
 import { loadMicroCheckResults } from "../lib/microCheck";
 import {
@@ -150,6 +152,26 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
     projectsDone: progress.projectsDone,
     hoursDone: progress.hoursDone,
     streak,
+  });
+  const proofCard = deriveProofCard({
+    goalTitle: SKILL_GRAPH.goals.find((goal) => goal.id === path.goalId)?.title ?? path.goalId,
+    weeklyHours: path.weeklyHours,
+    totalWeeks: progress.totalWeeks,
+    remainingWeeks: timeline.remainingWeeks,
+    skillsDone: progress.skillsDone,
+    skillsKnown: progress.skillsKnown,
+    skippedAtStart: path.skipped.length,
+    skillsTotal: progress.skillsTotal,
+    projectsDone: progress.projectsDone,
+    projectsTotal: progress.projectsTotal,
+    shippedProjectTitles: [...new Set([...path.completedProjectIds, ...path.projectIds])]
+      .filter((id) => Boolean(projectCompletions[id]?.completedAt) || path.completedProjectIds.includes(id))
+      .map((id) => projectById.get(id)?.title)
+      .filter((title): title is string => Boolean(title)),
+    percent: progress.percent,
+    streak,
+    finishDateLabel: progress.allDone ? null : formatDate(timeline.projectedFinishDate),
+    allDone: progress.allDone,
   });
   const upcoming = nextSession(today, path.weeklyHours, profile.studyDays);
   // Phase-completion micro-check: the most recent finished phase that
@@ -321,6 +343,10 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
             : `At your current pace finish is ~${formatDate(timeline.projectedFinishDate)} (planned ${formatDate(timeline.plannedFinishDate)}). The date moves with you — no catching-up debt.`}
         </p>
       )}
+
+      <div className="today-share">
+        <ProofCardShare card={proofCard} buttonClassName="mypath-secondary" />
+      </div>
 
       {progress.allDone ? (
         <p className="today-done">

@@ -40,6 +40,7 @@ const args = [
   "src/lib/firstSession.ts",
   "src/lib/returnLoop.ts",
   "src/lib/weeklyEmail.ts",
+  "src/lib/proofCard.ts",
   "src/lib/multiTab.ts",
   "src/lib/graphRefresh.ts",
   "src/lib/supabase.ts",

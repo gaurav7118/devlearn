@@ -126,6 +126,71 @@ test("phase micro-check and I'm-stuck smaller step work without blocking progres
   await expect(page.getByText(/Take a 15-minute slice/i)).toBeHidden();
 });
 
+test("shareable route/proof card: preview, copy fallback, download, escape", async ({ page }) => {
+  await completeOnboarding(page);
+  const save = page.getByRole("button", { name: /Start this path/i }).first();
+  await expect(save).toBeVisible();
+  await save.click();
+
+  // Roadmap entry point (saved route) opens an honest preview:
+  // zero progress reads "route ready", never fake shipped proof.
+  const entry = page.getByRole("button", { name: /Share route card/i }).first();
+  await expect(entry).toBeVisible();
+  const entryBox = await entry.boundingBox();
+  expect(entryBox!.height).toBeGreaterThanOrEqual(44);
+  await entry.click();
+  const dialog = page.getByRole("dialog", { name: /Your route card/i });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText(/My route is ready/i)).toBeVisible();
+  await expect(dialog.getByText(/AI Engineer job/i)).toBeVisible();
+  await expect(dialog.getByText(/hrs\/week/i).first()).toBeVisible();
+  await expect(dialog.getByText(/no name or email/i)).toBeVisible();
+
+  // Copy fallback: stub clipboard, assert UTM link is what gets copied.
+  await page.evaluate(() => {
+    const w = window as unknown as { __copied?: string };
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (text: string) => { w.__copied = text; } },
+    });
+  });
+  await dialog.getByRole("button", { name: /Copy text \+ link/i }).click();
+  await expect(dialog.getByText(/Copied — paste it anywhere/i)).toBeVisible();
+  const copied = await page.evaluate(
+    () => (window as unknown as { __copied?: string }).__copied ?? "",
+  );
+  expect(copied).toContain("utm_source=proof_card");
+  expect(copied).toContain("utm_campaign=route_card");
+
+  // Download produces the PNG card image.
+  const downloadPromise = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: /Download image/i }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("devlearner-route-card.png");
+  await expect(dialog.getByText(/Image downloaded/i)).toBeVisible();
+
+  // Axe: open preview introduces no serious/critical violations.
+  const results = await new AxeBuilder({ page }).analyze();
+  const blocking = results.violations.filter(
+    (violation) => violation.impact === "serious" || violation.impact === "critical",
+  );
+  expect(blocking.map((v) => v.id)).toEqual([]);
+
+  // Escape closes and returns to the roadmap.
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  // Dashboard entry point: one tap from Home's Today card.
+  const homeButtons = page.getByRole("button", { name: /^Home$/i });
+  for (let i = 0; i < (await homeButtons.count()); i += 1) {
+    if (await homeButtons.nth(i).isVisible()) {
+      await homeButtons.nth(i).click();
+      break;
+    }
+  }
+  await expect(page.getByRole("button", { name: /Share route card/i }).first()).toBeVisible();
+});
+
 test("sample-route page is reachable and labelled an example", async ({ page }) => {
   await page.goto("/sample-route");
   await expect(page).toHaveURL(/\/sample-route$/);
