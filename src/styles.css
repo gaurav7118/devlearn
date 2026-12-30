@@ -1369,3 +1369,11 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 @media(min-width:761px){
 .topbar{height:calc(76px + env(safe-area-inset-top,0px));background:var(--dl-surface);border-bottom:1px solid var(--dl-border)}
 }
+
+/* Topbar surface, third pass (30 Dec 2026): --dl-surface (#111c2d)
+   still read as page background in Gaurav's screenshot. Raised navy
+   + stronger border so the bar is unmistakable in dark theme. */
+@media(min-width:761px){
+.topbar{height:calc(80px + env(safe-area-inset-top,0px))}
+.app-shell:not([data-theme="light"]) .topbar{background:#182a44;border-bottom:1px solid #31496b}
+}
