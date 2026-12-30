@@ -1,8 +1,9 @@
 /**
  * Privacy-respecting funnel events via Plausible. No personal data:
  * event names only, plus the sign-in provider name for `signed_in`
- * and the overall self-rating for `micro_check_completed` (never the
- * phase, skill or any roadmap content). Once-per-device events are
+ * the overall self-rating for `micro_check_completed` (never the
+ * phase, skill or any roadmap content), and the share method for
+ * `proof_card_shared` (never the card's numbers or content). Once-per-device events are
  * guarded by a local flag so React StrictMode double-effects and
  * repeat visits cannot double-count.
  */
@@ -15,7 +16,8 @@ export type FunnelEvent =
   | "signed_in"
   | "returned_week2"
   | "micro_check_completed"
-  | "stuck_used";
+  | "stuck_used"
+  | "proof_card_shared";
 
 export type SignInProvider = "google" | "github" | "email" | "unknown";
 
@@ -190,4 +192,15 @@ export const trackMicroCheckCompleted = (
 
 export const trackStuckUsed = (): void => {
   trackFunnelEvent("stuck_used");
+};
+
+/**
+ * Week 3 proof card: repeatable, method only (share/copy/download).
+ * The card itself is built on-device and never sent anywhere by us;
+ * this event carries none of its numbers or content.
+ */
+export const trackProofCardShared = (
+  method: "share" | "copy" | "download",
+): void => {
+  trackFunnelEvent("proof_card_shared", { method });
 };
