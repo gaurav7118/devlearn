@@ -229,7 +229,7 @@ test("phase micro-check and I'm-stuck smaller step work without blocking progres
       break;
     }
   }
-  const stuck = page.getByRole("button", { name: /I'm stuck — smaller step/i }).first();
+  const stuck = page.getByRole("button", { name: /stuck — smaller step/i }).first();
   await expect(stuck).toBeVisible();
   await stuck.click();
   await expect(page.getByText(/Take a 15-minute slice/i)).toBeVisible();
