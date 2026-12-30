@@ -85,7 +85,7 @@ export const deriveGuidedSession = (input: {
       "Write 3 lines in your own words: what it is, when you'd use it, one thing that surprised you",
       "Note one question you still have — it becomes your next session's starting point",
     ],
-    task: `Tiny build: reproduce the smallest example from the resource in your own file/notebook for "${skill.title}" and change one thing on purpose to see what breaks.`,
+    task: `Reproduce the smallest example from the resource in your own file/notebook for "${skill.title}" and change one thing on purpose to see what breaks.`,
     doneWhen: [
       "You can explain the core idea out loud without looking",
       "Your tiny example runs (or your notes show exactly where it fails)",

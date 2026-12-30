@@ -930,3 +930,47 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
   .footer-brand{max-width:100%}
   .footer-links{margin-left:-4px}
 }
+
+/* Week 1 (pre-announcement): difference demo, phase timeline,
+   Home contrast/hierarchy, toolbar declutter.
+   Contrast: today/guided text sits on solid raised surfaces with
+   strengthened muted tones — measured AA (>=4.5:1) in both themes:
+   dark #b8c6da on #162338 ≈ 8.6:1, light #42566e on #fff ≈ 7.4:1. */
+.today-card{background:var(--dl-surface)}
+.today-stats{font-size:12.5px;color:#b8c6da}
+.guided-session{background:var(--dl-surface-raised)}
+.guided-note{color:#b8c6da}
+.app-shell[data-theme="light"] .today-stats{color:#42566e}
+.app-shell[data-theme="light"] .guided-session{background:#f2f7fc}
+.app-shell[data-theme="light"] .guided-note{color:#42566e}
+@media(max-width:760px){
+  /* Toolbar declutter: the week pill repeats what Home already
+     shows; keep theme, sync state, sign-in and export only. */
+  .week-pill{display:none}
+  .sync-pill{max-width:none}
+}
+.difference-demo{margin:0 0 26px;padding:18px;border:1px solid var(--dl-border);border-radius:14px;background:var(--dl-surface);color:var(--dl-text)}
+.difference-demo-head h2{font:800 19px Manrope,system-ui,sans-serif;margin:6px 0 12px;letter-spacing:-.3px}
+.difference-toggle{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--dl-border);border-radius:99px;background:var(--dl-surface-raised)}
+.difference-toggle button{border:0;background:transparent;color:var(--dl-muted);font:700 12.5px 'DM Sans',system-ui,sans-serif;padding:8px 14px;border-radius:99px;min-height:38px;cursor:pointer}
+.difference-toggle button.selected{background:var(--dl-accent);color:#fff}
+.difference-toggle button:focus-visible,.difference-missed:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
+.difference-panel{margin-top:14px}
+.difference-title{font:700 14px Manrope,system-ui,sans-serif;margin:0 0 10px}
+.difference-boxes{display:grid;grid-template-columns:repeat(20,1fr);gap:4px;max-width:460px}
+.difference-boxes span{aspect-ratio:1;border:1px solid var(--dl-border);border-radius:3px;background:var(--dl-surface-raised)}
+.difference-stats{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:7px;font-size:13px}
+.difference-stats li{display:flex;align-items:center;gap:8px}
+.difference-stats svg{color:var(--dl-teal);flex:0 0 auto}
+.difference-missed{border:1px dashed var(--dl-border);background:transparent;color:var(--dl-accent);font:700 12.5px 'DM Sans',system-ui,sans-serif;padding:9px 14px;border-radius:99px;min-height:40px;cursor:pointer}
+.difference-note{font-size:12.5px;line-height:1.65;color:#b8c6da;margin:10px 0 0;max-width:560px}
+.app-shell[data-theme="light"] .difference-note{color:#42566e}
+.difference-reliability{display:flex;align-items:center;gap:8px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--dl-border);font-size:13px;font-weight:700}
+.difference-reliability svg{color:var(--dl-teal);flex:0 0 auto}
+@media(max-width:560px){.difference-demo{padding:15px}.difference-boxes{grid-template-columns:repeat(12,1fr)}}
+/* Example route: visual phase timeline instead of a text list */
+.sample-phase-timeline{list-style:none;margin:14px 0;padding:0;display:grid;gap:0}
+.sample-phase-timeline li{position:relative;display:flex;align-items:center;gap:11px;padding:7px 0 7px 2px;font-size:13px;font-weight:600}
+.sample-phase-timeline li::before{content:"";position:absolute;left:14px;top:34px;bottom:-6px;width:2px;background:var(--dl-border)}
+.sample-phase-timeline li:last-child::before{display:none}
+.sample-phase-node{flex:0 0 auto;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:var(--dl-accent-soft);color:var(--dl-accent);font-size:12px;font-weight:800;z-index:1}

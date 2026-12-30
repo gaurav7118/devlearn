@@ -11,10 +11,13 @@ import { buildSamplePlan, personaRouteById, PERSONA_ROUTES, DEFAULT_PERSONA } fr
 export default function SamplePlanCard({
   onBuildOwn,
   personaId,
+  hasSavedRoute = false,
 }: {
   onBuildOwn: () => void;
   /** Persona page id; defaults to the backend-switcher example. */
   personaId?: string;
+  /** Returning learner: the CTA starts a fresh route instead of looping to the saved one. */
+  hasSavedRoute?: boolean;
 }) {
   const persona = (personaId && personaRouteById(personaId)) || DEFAULT_PERSONA;
   const sample = useMemo(
@@ -61,18 +64,28 @@ export default function SamplePlanCard({
           </li>
         ))}
       </ol>
-      <p className="sample-plan-phases">
-        Then: {sample.phaseTitles.join(" → ")}.
-      </p>
+      <ol className="sample-phase-timeline" aria-label="Route phases in order">
+        {sample.phaseTitles.map((title, index) => (
+          <li key={title}>
+            <span className="sample-phase-node" aria-hidden="true">{index + 1}</span>
+            <span>{title}</span>
+          </li>
+        ))}
+      </ol>
       {sample.projectTitles.length > 0 && (
         <p className="sample-plan-phases">
           Proof projects: {sample.projectTitles.join(" · ")}.
         </p>
       )}
       <button type="button" className="primary-btn guest-cta" onClick={onBuildOwn}>
-        Build my route — 6 questions <ArrowRight size={15} />
+        {hasSavedRoute ? "Start a fresh route — 6 questions" : "Build my route — 6 questions"}{" "}
+        <ArrowRight size={15} />
       </button>
-      <p className="guest-note">Example only — nothing is saved until you build and start your own path.</p>
+      <p className="guest-note">
+        {hasSavedRoute
+          ? "Example only — your current route stays untouched until you start a new one."
+          : "Example only — nothing is saved until you build and start your own path."}
+      </p>
       <nav className="sample-plan-routes" aria-label="More example routes">
         <span>More example routes:</span>{" "}
         {PERSONA_ROUTES.filter((route) => route.id !== persona.id).map((route, index) => (

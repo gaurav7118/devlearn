@@ -4,6 +4,7 @@ import { Suspense, lazy } from "react";
 const CustomPathToday = lazy(() => import("./CustomPathToday"));
 import DailyQuoteCard from "./DailyQuoteCard";
 const SamplePlanCard = lazy(() => import("./SamplePlanCard"));
+const DifferenceDemo = lazy(() => import("./DifferenceDemo"));
 import type { LearnerProfile, Project } from "../types";
 import type { ViewerState } from "../lib/viewerState";
 import { weeklyTargetLabel } from "../lib/weeklyTarget";
@@ -51,7 +52,9 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
           <button className="primary-btn guest-cta" onClick={() => setPage("mypath")}>
             Start — 6 questions <ArrowRight size={15} />
           </button>
-          <p className="guest-note">No account needed. Your plan is saved on this device; sign in later to sync.</p>
+          <p className="guest-note">Free · No sign-up needed. Your plan is saved on this device; sign in later to sync.</p>
+
+          <Suspense fallback={<p className="page-loading" role="status">Loading the difference demo…</p>}><DifferenceDemo /></Suspense>
 
           <Suspense fallback={<p className="page-loading" role="status">Loading example route…</p>}><SamplePlanCard onBuildOwn={() => setPage("mypath")} /></Suspense>
 

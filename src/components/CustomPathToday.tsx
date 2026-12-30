@@ -249,6 +249,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
         </div>
         <b>{progress.percent}%</b>
       </div>
+      {!fresh && (
       <div className="today-stats">
         <span><Check size={13} /> {progress.skillsDone} done{progress.skillsKnown > 0 ? ` · ${progress.skillsKnown} known` : ""} / {progress.skillsTotal} skills</span>
         <span><FolderKanban size={13} /> {progress.projectsDone}/{progress.projectsTotal} projects</span>
@@ -266,6 +267,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
             : `${timeline.remainingHours}h left · ~${timeline.remainingWeeks} ${timeline.remainingWeeks === 1 ? "week" : "weeks"} · finish ~${formatDate(timeline.projectedFinishDate)}`}
         </span>
       </div>
+      )}
       {!progress.allDone && timeline.pace !== "on-track" && (
         <p className="today-pace" role="status">
           {timeline.pace === "ahead"
@@ -322,6 +324,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
               </p>
             </div>
           )}
+          {!guided && (
           <div className="next-session" aria-label="Next session">
             <CalendarDays size={15} />
             <p>
@@ -334,6 +337,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
               Add {CALENDAR_WEEKS} weeks to calendar (.ics)
             </button>
           </div>
+          )}
           <p className="today-focus-label">
             {focus.items.length > 0
               ? focus.focusHours > path.weeklyHours

@@ -134,3 +134,21 @@ for (const [name, path, heading] of [
     ).toEqual([]);
   });
 }
+
+test("landing difference demo toggles generic vs route and missed week", async ({ page }) => {
+  await expect(page.getByText(/No AI limit\. No waiting\./)).toBeVisible();
+  await expect(page.getByText(/Free · No sign-up needed/)).toBeVisible();
+  await expect(page.getByText(/Your route: 30 skills, 8 skipped/)).toBeVisible();
+  await page.getByRole("button", { name: /^Generic roadmap$/ }).click();
+  await expect(page.getByText(/Generic roadmap: 120 boxes, same for everyone/)).toBeVisible();
+  await page.getByRole("button", { name: /^Your route$/ }).click();
+  await page.getByRole("button", { name: /What if I miss a week\?/ }).click();
+  await expect(page.getByText(/no catching-up debt/)).toBeVisible();
+});
+
+test("sample route shows the phase timeline", async ({ page }) => {
+  await page.goto("/sample-route");
+  const timeline = page.getByRole("list", { name: /Route phases in order/i });
+  await expect(timeline).toBeVisible();
+  await expect(timeline.getByRole("listitem")).toHaveCount(7);
+});
