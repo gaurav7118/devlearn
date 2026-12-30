@@ -136,7 +136,7 @@ for (const [name, path, heading] of [
 }
 
 test("landing difference demo toggles generic vs route and missed week", async ({ page }) => {
-  await expect(page.getByText(/No AI limit\. No waiting\./)).toBeVisible();
+  await expect(page.getByText(/A route that knows where you're starting from/)).toBeVisible();
   await expect(page.getByText(/Free · No sign-up needed/)).toBeVisible();
   await expect(page.getByText(/Your route: 30 skills, 8 skipped/)).toBeVisible();
   await page.getByRole("button", { name: /^Generic roadmap$/ }).click();
@@ -160,7 +160,7 @@ test("long-tail SEO pages show pace table and honest sections", async ({ page })
   ).toBeVisible();
   await expect(page.getByText(/3 hrs\/week: \d+ weeks/).first()).toBeVisible();
   await expect(page.getByText(/8 hrs\/week: \d+ weeks/).first()).toBeVisible();
-  await expect(page.getByText(/No AI limit\. No waiting\./)).toBeVisible();
+  await expect(page.getByText(/A route that knows where you're starting from/)).toBeVisible();
   await expect(page.getByRole("button", { name: /Build my route/i })).toBeVisible();
 
   await page.goto("/frontend-to-ai-engineer-roadmap-india");
@@ -169,4 +169,27 @@ test("long-tail SEO pages show pace table and honest sections", async ({ page })
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: /Free resources, including Indian creators/i })).toBeVisible();
   await expect(page.getByText(/Hindi alternative available|Hinglish alternative available/).first()).toBeVisible();
+});
+
+test("mobile toolbar controls do not overlap and bottom nav is opaque", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/sample-route");
+  const back = page.getByRole("button", { name: /Back to overview/i });
+  const theme = page.getByRole("button", { name: /Switch to (light|dark) theme/i });
+  const signIn = page.getByRole("button", { name: /Sign in to sync/i });
+  await expect(back).toBeVisible();
+  const boxes = await Promise.all([back, theme, signIn].map((locator) => locator.boundingBox()));
+  for (const box of boxes) {
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+  }
+  const [backBox, themeBox, signInBox] = boxes as NonNullable<(typeof boxes)[number]>[];
+  expect(backBox.x + backBox.width).toBeLessThanOrEqual(themeBox.x);
+  expect(themeBox.x + themeBox.width).toBeLessThanOrEqual(signInBox.x);
+  const navBackground = await page
+    .locator(".mobile-bottom-nav")
+    .evaluate((element) => getComputedStyle(element).backgroundColor);
+  // Opaque surface token: rgb(...) with no alpha channel.
+  expect(navBackground).toMatch(/^rgb\(/);
 });

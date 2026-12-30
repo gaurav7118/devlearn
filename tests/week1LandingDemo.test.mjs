@@ -33,7 +33,7 @@ test("example route numbers behind the difference demo", () => {
 test("difference demo derives numbers and carries the reliability line", () => {
   assert.match(demo, /buildSamplePlan\(SKILL_GRAPH/);
   assert.match(demo, /Generic roadmap: \{GENERIC_BOXES\} boxes, same for everyone/);
-  assert.match(demo, /No AI limit\. No waiting\. Your route generates/);
+  assert.match(demo, /A route that knows where you're starting from/);
   assert.match(demo, /What if I miss a week\?/);
   assert.match(demo, /aria-pressed=\{view === "generic"\}/);
 });
