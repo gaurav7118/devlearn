@@ -1377,3 +1377,10 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .topbar{height:calc(80px + env(safe-area-inset-top,0px))}
 .app-shell:not([data-theme="light"]) .topbar{background:#182a44;border-bottom:1px solid #31496b}
 }
+
+/* Topbar button spacing (30 Dec 2026): guarantee breathing room
+   above/below topbar buttons instead of relying on fixed height. */
+@media(min-width:761px){
+.topbar{min-height:calc(80px + env(safe-area-inset-top,0px));height:auto;padding-top:calc(14px + env(safe-area-inset-top,0px));padding-bottom:14px;align-items:center}
+.topbar .theme-toggle,.topbar .auth-action,.topbar .sync-pill{min-height:44px}
+}
