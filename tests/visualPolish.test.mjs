@@ -88,6 +88,16 @@ test("about page is routable and linked from brand, More and footer", () => {
   assert.match(about, /Your route, not everyone/);
   assert.match(about, /saved route stays exactly as it is/);
   assert.match(about, /Share DevLearner/);
+  // Distinct landing feel vs Home workspace (30 Dec 2026).
+  assert.match(about, /className="guest-landing about-page"/);
+  assert.match(about, /about-hero/);
+  assert.match(about, /A route that knows where you/);
+  assert.match(about, /re-plans when life happens/);
+  assert.match(about, /HOW IT WORKS/);
+  assert.match(about, /about-final/);
+  const css = read("src/styles.css");
+  assert.match(css, /\.about-hero\{text-align:center/);
+  assert.match(css, /\.about-hero h1\{font-size:clamp\(36px,7vw,56px\)/);
   // Fresh-route flow untouched: About never requests a fresh route.
   assert.doesNotMatch(about, /requestFreshRoute/);
 });

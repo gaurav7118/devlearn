@@ -91,6 +91,7 @@ page({
     "DevLearner builds a personal, week-by-week learning roadmap for developers — around your experience, stack, goal and weekly time. Free resources only, honest timelines, skip what you already know.",
   body:
     `<h1>Your route, not everyone's roadmap.</h1>` +
+    `<p>A route that knows where you're starting from — ready in seconds, re-plans when life happens.</p>` +
     `<p>Tell DevLearner where you are starting from and where you want to reach. ` +
     `It builds a week-by-week route around your experience, stack and weekly time — ` +
     `free resources only, honest time estimates, no “job-ready in 30 days”.</p>` +
@@ -126,6 +127,7 @@ page({
     "DevLearner builds a personal, week-by-week learning roadmap for developers — around your experience, stack, goal and weekly time. Free resources only, honest timelines, skip what you already know.",
   body:
     `<h1>Your route, not everyone's roadmap.</h1>` +
+    `<p>A route that knows where you're starting from — ready in seconds, re-plans when life happens.</p>` +
     `<p>Tell DevLearner where you are starting from and where you want to reach. ` +
     `It builds a week-by-week route around your experience, stack and weekly time — ` +
     `free resources only, honest time estimates, no “job-ready in 30 days”.</p>` +

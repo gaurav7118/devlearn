@@ -277,7 +277,7 @@ test("long-tail SEO pages show pace table and honest sections", async ({ page })
 test("mobile toolbar controls do not overlap and bottom nav is opaque", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/sample-route");
-  const back = page.getByRole("button", { name: /Back to overview/i });
+  const back = page.getByRole("button", { name: /^Back$/i });
   const theme = page.getByRole("button", { name: /Switch to (light|dark) theme/i });
   const signIn = page.getByRole("button", { name: /Sign in to sync/i });
   await expect(back).toBeVisible();
@@ -297,11 +297,11 @@ test("mobile toolbar controls do not overlap and bottom nav is opaque", async ({
   expect(navBackground).toMatch(/^rgb\(/);
 });
 
-test("mobile toolbar shows brand left, back whole, opaque topbar", async ({ page }) => {
+test("mobile toolbar shows brand left, icon-only back, opaque topbar", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/sample-route");
   const brand = page.getByRole("button", { name: /About DevLearner/i });
-  const back = page.getByRole("button", { name: /Back to overview/i });
+  const back = page.getByRole("button", { name: /^Back$/i });
   const theme = page.getByRole("button", { name: /Switch to (light|dark) theme/i });
   const signIn = page.getByRole("button", { name: /Sign in to sync/i });
   await expect(brand).toBeVisible();
@@ -325,6 +325,16 @@ test("mobile toolbar shows brand left, back whole, opaque topbar", async ({ page
     .locator(".topbar")
     .evaluate((element) => getComputedStyle(element).backgroundColor);
   expect(topbarBackground).toMatch(/^rgb\(/);
+  // Icon-only Back: no text, 44px tap target, real history back
+  // (beforeEach loaded Home, then this test navigated here).
+  await expect(back).toHaveText("");
+  expect(backBox.width).toBeGreaterThanOrEqual(44);
+  expect(backBox.height).toBeGreaterThanOrEqual(44);
+  await back.click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(
+    page.getByRole("heading", { name: /Your route, not everyone's roadmap/i }),
+  ).toBeVisible();
 });
 
 test("returning learner: no zero stats, brand reaches About, route untouched", async ({ page }) => {
