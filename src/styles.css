@@ -558,7 +558,7 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .mypath-link{border:0;background:none;padding:0;color:var(--dl-accent);font-weight:700;cursor:pointer;text-decoration:underline}
 .mypath-section{font:700 16px Manrope,system-ui,sans-serif;margin:26px 0 12px}
 .mypath-phases{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.mypath-phases li{display:flex;align-items:center;gap:11px;padding:11px 14px;border:1px solid var(--dl-border);border-radius:11px;background:var(--dl-surface);font-size:13px;font-weight:600}
+.mypath-phases>li{display:flex;align-items:center;gap:11px;padding:11px 14px;border:1px solid var(--dl-border);border-radius:11px;background:var(--dl-surface);font-size:13px;font-weight:600}
 .mypath-phases .mypath-phase-num{width:24px;height:24px;display:grid;place-items:center;border-radius:8px;background:var(--dl-accent-soft);color:var(--dl-accent);font-size:12px;font-weight:800}
 .mypath-weeks{display:grid;gap:10px}
 .mypath-week{border:1px solid var(--dl-border);border-radius:13px;background:var(--dl-surface);padding:14px 16px}
@@ -662,7 +662,12 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .today-know:hover{color:var(--dl-accent)}
 .today-know:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
 /* Week 2: phase micro-check + I'm-stuck smaller step */
-.micro-check{grid-column:1/-1;width:100%}
+/* Full-width row under the phase header. Phase-row rules are
+   scoped to .mypath-phases>li so they cannot leak into the nested
+   prompt/revisit <li>s here (that leak squeezed prompts into the
+   phase row's 28px number column, one word per line). */
+.micro-check{grid-column:1/-1;width:100%;min-width:0}
+.micro-check-prompts>li,.micro-check-revisit>li{display:block;min-width:0}
 .micro-check-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:42px;padding:8px 2px;border:0;background:none;color:var(--dl-accent);font-size:12.5px;font-weight:700;text-align:left;cursor:pointer}
 .micro-check-toggle svg{flex:0 0 auto;transition:transform .15s}
 .micro-check-toggle svg.rotated{transform:rotate(180deg)}
@@ -670,7 +675,7 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .micro-check-body{padding:4px 2px 8px;font-weight:400}
 .micro-check-intro,.stuck-intro{margin:0 0 10px;font-size:12.5px;line-height:1.6;color:var(--dl-text)}
 .micro-check-prompts{list-style:none;margin:0;padding:0;display:grid;gap:14px}
-.micro-check-prompts p{margin:0 0 8px;font-size:13px;line-height:1.6;color:var(--dl-text)}
+.micro-check-prompts p{margin:0 0 8px;font-size:13px;line-height:1.6;color:var(--dl-text);overflow-wrap:anywhere}
 .micro-check-ratings{display:flex;flex-wrap:wrap;gap:8px}
 .micro-check-submit{margin-top:14px}
 .micro-check-submit:disabled{opacity:.55;cursor:not-allowed}
@@ -751,17 +756,17 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .app-shell[data-theme="light"] .legal-page p{color:#5b6b82}
 .app-shell[data-theme="light"] .legal-page section{border-top-color:#dce4ee}
 /* Phase 2d: live phases list */
-.mypath-phases li.current{border-color:var(--dl-accent);box-shadow:0 0 0 1px var(--dl-accent-soft)}
-.mypath-phases li.complete{opacity:.82}
+.mypath-phases>li.current{border-color:var(--dl-accent);box-shadow:0 0 0 1px var(--dl-accent-soft)}
+.mypath-phases>li.complete{opacity:.82}
 .mypath-phases .mypath-phase-num{flex:0 0 auto}
-.mypath-phases li.complete .mypath-phase-num{background:#1d3b32;color:#7fe0b2}
+.mypath-phases>li.complete .mypath-phase-num{background:#1d3b32;color:#7fe0b2}
 .mypath-phase-main{flex:1;min-width:0;display:grid;gap:5px;width:auto;height:auto;background:none;color:inherit}
 .mypath-phase-main b{font-size:13px}
 .mypath-phase-main em{font-style:normal;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dl-accent)}
 .mypath-phase-track{display:block;width:100%;height:5px;border-radius:99px;background:var(--dl-border);overflow:hidden}
 .mypath-phase-track>span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--dl-accent),#8fd8ff);transition:width .25s}
 .mypath-phases .mypath-phase-count{width:auto;height:auto;background:none;color:var(--dl-muted);font-size:12px;font-weight:600;white-space:nowrap}
-@media(max-width:560px){.mypath-phases li{align-items:flex-start}
+@media(max-width:560px){.mypath-phases>li{align-items:flex-start}
 .mypath-phases .mypath-phase-count{white-space:normal;text-align:right}
 }
 /* Phase 2d: collapsible desktop sidebar (icon rail). Mobile drawer/bottom nav unchanged. */
@@ -827,7 +832,7 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .empty-state p{margin:0 0 16px}
 .danger-btn{color:#ffb4c2;border-color:#6b3446}
 .today-more-options{display:flex;width:fit-content;margin-top:6px}
-.mypath-phases li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:12px}
+.mypath-phases>li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:12px}
 .mypath-phase-num{width:26px;height:26px}
 .app-shell[data-theme="light"] .signin-email-row input{background:#fff;border-color:#d4deea;color:#21344a}
 @media(max-width:560px){.signin-email-row{flex-direction:column}
@@ -1094,3 +1099,34 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 /* About page */
 .about-actions{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px}
 .about-saved-note{margin:0 0 16px}
+
+/* iPhone PWA standalone safe areas (30 Dec 2026 screenshot): with
+   viewport-fit=cover + black-translucent status bar, iOS draws the
+   app under the status bar/notch. The topbar had a fixed height and
+   no top inset, so the whole toolbar hid under the status bar and
+   content started at the Thought card. Grow the topbar by the inset
+   (0 in browsers/desktop, so nothing changes there) and pad its
+   controls below it; side insets cover landscape notch. Bottom nav
+   and .main already pad env(safe-area-inset-bottom). */
+.topbar{height:calc(68px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);padding-left:max(38px,env(safe-area-inset-left,0px));padding-right:max(38px,env(safe-area-inset-right,0px))}
+.sidebar{padding-top:calc(27px + env(safe-area-inset-top,0px))}
+@media(min-width:761px){.sidebar.collapsed{padding-top:calc(7px + env(safe-area-inset-top,0px))}}
+@media(max-width:1050px){.topbar{padding-left:max(25px,env(safe-area-inset-left,0px));padding-right:max(25px,env(safe-area-inset-right,0px))}}
+@media(max-width:760px){
+  .topbar{height:calc(56px + env(safe-area-inset-top,0px));padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+  .mobile-bottom-nav{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+}
+@media(max-width:420px){.topbar{padding-left:max(11px,env(safe-area-inset-left,0px));padding-right:max(11px,env(safe-area-inset-right,0px))}}
+
+/* Roadmap action row spacing (30 Dec 2026 iPhone screenshot): the
+   .top variant zeroed its top margin, so Adjust/Regenerate/Start
+   fresh sat directly on the "Why this route fits you" text, and
+   flex:1 squeezed all three into tall two-line buttons on phones.
+   Give the row breathing room everywhere; on narrow screens use a
+   2+1 grid (odd last button spans full width) so labels breathe. */
+.mypath-actions.top{margin-top:18px}
+@media(max-width:560px){
+  .mypath-actions.top{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mypath-actions.top>*{min-width:0;width:100%;justify-content:center;text-align:center}
+  .mypath-actions.top>:last-child:nth-child(odd){grid-column:1/-1}
+}
