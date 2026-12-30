@@ -121,5 +121,5 @@ test("topbar separates from browser chrome", () => {
 });
 
 test("topbar has its own surface on desktop", () => {
-  assert.match(css, /\.topbar\{height:calc\(76px \+ env\(safe-area-inset-top,0px\)\);background:var\(--dl-surface\)/);
+  assert.match(css, /\.app-shell:not\(\[data-theme="light"\]\) \.topbar\{background:#182a44;border-bottom:1px solid #31496b\}/);
 });
