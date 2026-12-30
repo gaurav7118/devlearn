@@ -111,3 +111,11 @@ test("desktop sidebar is fixed and only main content scrolls", () => {
   assert.match(css, /\.main\{min-height:0;overflow-y:auto/);
   assert.match(css, /\.topbar\{position:sticky;top:0;z-index:20\}/);
 });
+
+test("topbar aligns with the centered content column", () => {
+  assert.match(css, /\.topbar\{padding-left:max\(38px,env\(safe-area-inset-left,0px\),calc\(\(100% - 1160px\)\/2 \+ 38px\)\)/);
+});
+
+test("topbar separates from browser chrome", () => {
+  assert.match(css, /\.topbar\{border-bottom:1px solid #26364d;box-shadow:/);
+});
