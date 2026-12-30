@@ -7,6 +7,7 @@ import { SKILL_GRAPH } from "../data/skillGraph";
 import { todayKey } from "../lib/date";
 import { needsGraphRefresh } from "../lib/graphRefresh";
 import SamplePlanCard from "../components/SamplePlanCard";
+import MicroCheckCard from "../components/MicroCheckCard";
 import { consumeFreshRouteRequest } from "../lib/navigation";
 import { resourceMetaLine } from "../lib/resourceLabels";
 import { trackFunnelEventOnce } from "../lib/analytics";
@@ -1191,6 +1192,19 @@ function PathView({
                 ? `${phase.resolved}/${phase.total} skill${phase.total === 1 ? "" : "s"}${phase.known > 0 ? ` · ${phase.known} known` : ""}`
                 : `${phase.total} skill${phase.total === 1 ? "" : "s"}`}
             </span>
+            {saved && (
+              <MicroCheckCard
+                phaseId={phase.phaseId}
+                phaseTitle={phase.title}
+                phaseSkills={[...path.completedSkillIds, ...path.skillIds]
+                  .map((id) => skillById.get(id))
+                  .filter(
+                    (skill): skill is Skill =>
+                      Boolean(skill) && skill?.phase === phase.phaseId,
+                  )}
+                nextPhaseTitle={livePhases[index + 1]?.title}
+              />
+            )}
           </li>
         ))}
       </ol>
