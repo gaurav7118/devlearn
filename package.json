@@ -9,12 +9,13 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/prerender.mjs",
+    "build": "tsc -b && vite build && node scripts/generate-icons.mjs && node scripts/prerender.mjs",
     "test": "node scripts/compile-test-sources.mjs && node --test tests/*.test.mjs",
     "preview": "vite preview",
     "check:freshness": "node scripts/check-resource-freshness.mjs",
     "test:e2e": "playwright test",
-    "test:e2e:install": "playwright install --with-deps chromium"
+    "test:e2e:install": "playwright install --with-deps chromium",
+    "icons": "node scripts/generate-icons.mjs --public"
   },
   "dependencies": {
     "@fontsource/dm-sans": "^5.3.1",

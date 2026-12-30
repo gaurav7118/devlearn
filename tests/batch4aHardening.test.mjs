@@ -87,7 +87,7 @@ test("adjust answers preserves createdAt and pins completed work", () => {
 test("service worker waits for user reload instead of skipWaiting on install", () => {
   const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
   assert.match(sw, /SKIP_WAITING/);
-  assert.match(sw, /devlearn-shell-v3/);
+  assert.match(sw, /devlearn-shell-v4/);
   const installBlock = sw.slice(sw.indexOf('"install"'), sw.indexOf('"message"'));
   assert.ok(!installBlock.includes("self.skipWaiting"), "install must not skipWaiting");
 });
