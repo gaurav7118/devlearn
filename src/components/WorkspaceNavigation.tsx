@@ -55,7 +55,7 @@ export default function WorkspaceNavigation({
             type="button"
             className="brand-home"
             onClick={() => onNavigate("about")}
-            aria-label="About DevLearner"
+            aria-label="DevLearner YOUR LEARNING OS"
             title="About DevLearner"
           >
             <span className="brand-mark"><BrainCircuit size={21} /></span>
