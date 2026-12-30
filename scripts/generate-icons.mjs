@@ -164,6 +164,10 @@ mkdirSync(outDir, { recursive: true });
 // Standard/apple: glyph fills ~71% of the width, safe under the
 // iOS squircle mask with no inner frame.
 writeIcon("icon-180-v2.png", 180, 180, (1.35 * 180) / 512);
+// Conventional iOS path referenced by index.html. It was missing in
+// production (30 Dec 2026 verification: /apple-touch-icon-v2.png
+// returned Page not found) because only icon-180-v2.png was emitted.
+writeIcon("apple-touch-icon-v2.png", 180, 180, (1.35 * 180) / 512);
 writeIcon("icon-192-v2.png", 192, 192, (1.35 * 192) / 512);
 writeIcon("icon-512-v2.png", 512, 512, 1.35);
 // Maskable: glyph inside the central 80%-diameter safe circle.

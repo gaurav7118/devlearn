@@ -65,3 +65,40 @@ test("dead CSS removed; toast and error fallback consistent", () => {
   assert.match(css, /\.undo-toast\{bottom:calc\(84px \+ env\(safe-area-inset-bottom\)\)\}/);
   assert.match(css, /\.app-error\{max-width:640px/);
 });
+
+// Production verification (30 Dec 2026): light theme showed white
+// cards/header on a black page canvas with dark headings on black.
+// Root cause: light tokens lived only on .app-shell while
+// <html>/<body> kept dark :root tokens. Theme now also lives on
+// <html> (pre-paint script + workspace effect) and the final CSS
+// block pins root/body/shell to the light canvas.
+test("light theme canvas covers html, body and shell", () => {
+  assert.match(css, /:root\[data-theme="light"\]\{color-scheme:light;--dl-bg:#f3f6fa;/);
+  assert.match(css, /:root\[data-theme="light"\] body\{background:#f3f6fa;color:#172538\}/);
+  assert.match(css, /\.app-shell\[data-theme="light"\]\{background-color:#f3f6fa;color:#172538\}/);
+  assert.match(css, /\.app-shell\[data-theme="light"\] h1,[^{]*\{color:#172538\}/);
+  // Subtitle/muted text strengthened to AA on the light canvas
+  // (#42566e = 7.0:1 on #f3f6fa); the old #64748b was 4.4:1 there.
+  assert.match(css, /\.guest-lede,[^{]*\{color:#42566e\}/);
+  assert.ok(!css.includes("color:#64748b"), "low-contrast light muted must not return");
+  const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(index, /document\.documentElement\.dataset\.theme="light"/);
+  const workspace = readFileSync(new URL("../src/components/DevLearnWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /document\.documentElement\.dataset\.theme=theme/);
+});
+
+// Signed-in mobile toolbar overflow (30 Dec 2026 screenshots): the
+// audit block's .sync-pill{display:inline-flex} overrode mobile
+// display:none, and Export clipped off Home. Export now lives only
+// in Settings; sync status is a compact coloured indicator with
+// the state words in aria-label/title, no text pill.
+test("mobile toolbar fits signed-in state; export in Settings", () => {
+  assert.match(css, /\.sync-pill\.sync-indicator\{position:relative;width:40px/);
+  assert.match(css, /\.sync-pill\.sync-indicator\.synced \.sync-dot\{background:#22c55e\}/);
+  assert.match(css, /\.sync-pill\.sync-indicator\.syncing \.sync-dot,[^{]*\{background:#f59e0b\}/);
+  assert.match(css, /\.sync-pill\.sync-indicator\.error \.sync-dot\{background:#ef4444\}/);
+  const workspace = readFileSync(new URL("../src/components/DevLearnWorkspace.tsx", import.meta.url), "utf8");
+  assert.ok(!workspace.includes("export-btn"), "Export must not return to the topbar");
+  const settings = readFileSync(new URL("../src/pages/SettingsPage.tsx", import.meta.url), "utf8");
+  assert.match(settings, /Export backup/);
+});

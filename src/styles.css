@@ -453,7 +453,7 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .app-shell[data-theme="light"] .goal-card>b, .app-shell[data-theme="light"] .goal-card>strong{color:#1c3e60}
 .app-shell[data-theme="light"] .goal-card>span{color:#52667e}
 .app-shell[data-theme="light"] .stat-card strong, .app-shell[data-theme="light"] .settings-card h3, .app-shell[data-theme="light"] .note-card h3{color:#172538}
-.app-shell[data-theme="light"] .stat-card>span, .app-shell[data-theme="light"] .stat-card small, .app-shell[data-theme="light"] .welcome-row p, .app-shell[data-theme="light"] .page-intro p, .app-shell[data-theme="light"] .note-card p, .app-shell[data-theme="light"] .settings-card>p{color:#64748b}
+.app-shell[data-theme="light"] .stat-card>span, .app-shell[data-theme="light"] .stat-card small, .app-shell[data-theme="light"] .welcome-row p, .app-shell[data-theme="light"] .page-intro p, .app-shell[data-theme="light"] .note-card p, .app-shell[data-theme="light"] .settings-card>p{color:#54687f}
 .app-shell[data-theme="light"] .week-pill, .app-shell[data-theme="light"] .date-chip{background:#fff;border-color:#dce4ee;color:#53677f}
 .app-shell[data-theme="light"] .icon-btn{background:#fff;border-color:#dce4ee;color:#526a84}
 .app-shell[data-theme="light"] .secondary-btn{background:#f2f6fa;border-color:#d4deea;color:#405772}
@@ -1224,3 +1224,54 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .app-error{max-width:640px;margin:40px auto;padding:28px;color:var(--dl-text)}
 .app-error h1{font:800 28px Manrope,system-ui,sans-serif;margin:8px 0}
 .app-error p{color:var(--dl-muted);line-height:1.6;margin:0 0 18px}
+
+/* Light-theme canvas (30 Dec 2026 production verification): the
+   light tokens lived only on .app-shell, while <html>/<body> kept
+   the dark :root tokens — so the page canvas (overscroll, PWA
+   chrome, any area the shell does not paint) stayed black while
+   cards/header went white and dark headings sat on black. The
+   theme now also lives on <html> (pre-paint script in index.html +
+   workspace effect), so root, body and shell agree on every page.
+   Dark is unchanged: no [data-theme="dark"] rules are added.
+   Contrast on the light canvas #f3f6fa / gradient floor #edf2f8:
+   heading #172538 = 14.3/13.7:1, body #172538 same, muted
+   #52667e = 5.4/5.2:1, subtitle #42566e = 7.0/6.7:1 (all AA). */
+:root[data-theme="light"]{color-scheme:light;--dl-bg:#f3f6fa;--dl-surface:#ffffff;--dl-surface-raised:#f8fafc;--dl-border:#dce4ee;--dl-muted:#52667e;--dl-text:#172538;--dl-accent:#246fba;--dl-accent-soft:rgba(36,111,186,.10);--dl-teal:#0f766e;background:#f3f6fa;color:#172538}
+:root[data-theme="light"] body{background:#f3f6fa;color:#172538}
+.app-shell[data-theme="light"]{background-color:#f3f6fa;color:#172538}
+.app-shell[data-theme="light"] h1,.app-shell[data-theme="light"] h2,.app-shell[data-theme="light"] h3{color:#172538}
+.app-shell[data-theme="light"] .welcome-row p,.app-shell[data-theme="light"] .page-intro p,.app-shell[data-theme="light"] .guest-lede,.app-shell[data-theme="light"] .mypath-sub{color:#42566e}
+
+/* Mobile toolbar fit, signed in (30 Dec 2026 iPhone screenshots):
+   Home clipped Export off the right edge and Roadmap barely fit.
+   Root cause: the CSS-audit block's .sync-pill{display:inline-flex}
+   overrode the earlier mobile display:none, so brand wordmark +
+   theme + Synced pill + sign-out + labelled Export exceeded
+   360-430px. Fix (Gaurav's call): Export leaves the topbar at
+   every width — it lives in Settings as "Export backup" (More >
+   Settings on mobile) — and sync status is a compact coloured
+   indicator, no text pill (state in aria-label/title). Brand +
+   wordmark, theme, sync state and sign-out stay, nothing clips. */
+@media(max-width:760px){
+  .topbar{gap:6px}
+  .top-actions{gap:6px;min-width:0}
+}
+/* Sync status is a compact coloured indicator at every width
+   (Gaurav's call, 30 Dec 2026): cloud + dot, green=synced,
+   amber=syncing/paused, grey=saved-on-device/offline, red=error.
+   The state words live in aria-label/title; Settings keeps the
+   full text detail. States come from the existing sync logic. */
+.sync-pill.sync-indicator{position:relative;width:40px;min-width:40px;height:40px;min-height:40px;padding:0;gap:0;justify-content:center;border-radius:999px}
+.sync-pill.sync-indicator svg{flex:0 0 auto}
+.sync-dot{position:absolute;right:6px;top:6px;width:9px;height:9px;border-radius:50%;background:#94a3b8;border:2px solid var(--dl-bg)}
+.sync-pill.sync-indicator.synced{color:#34d399}
+.sync-pill.sync-indicator.synced .sync-dot{background:#22c55e}
+.sync-pill.sync-indicator.syncing,.sync-pill.sync-indicator.setup-needed{color:#fbbf24}
+.sync-pill.sync-indicator.syncing .sync-dot,.sync-pill.sync-indicator.setup-needed .sync-dot{background:#f59e0b}
+.sync-pill.sync-indicator.local,.sync-pill.sync-indicator.offline{color:#94a3b8}
+.sync-pill.sync-indicator.error{color:#f87171}
+.sync-pill.sync-indicator.error .sync-dot{background:#ef4444}
+.app-shell[data-theme="light"] .sync-pill.sync-indicator.synced{color:#0f766e}
+.app-shell[data-theme="light"] .sync-pill.sync-indicator.syncing,.app-shell[data-theme="light"] .sync-pill.sync-indicator.setup-needed{color:#8a5a00}
+.app-shell[data-theme="light"] .sync-pill.sync-indicator.local,.app-shell[data-theme="light"] .sync-pill.sync-indicator.offline{color:#52667e}
+.app-shell[data-theme="light"] .sync-pill.sync-indicator.error{color:#b4233a}
