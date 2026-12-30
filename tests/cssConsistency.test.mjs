@@ -102,3 +102,12 @@ test("mobile toolbar fits signed-in state; export in Settings", () => {
   const settings = readFileSync(new URL("../src/pages/SettingsPage.tsx", import.meta.url), "utf8");
   assert.match(settings, /Export backup/);
 });
+
+// Fixed sidebar (30 Dec 2026): desktop menu stays at viewport height
+// while only .main scrolls; mobile page scroll stays untouched.
+test("desktop sidebar is fixed and only main content scrolls", () => {
+  assert.match(css, /@media\(min-width:761px\)\{\s*\.app-shell\{height:100dvh;overflow:hidden\}/);
+  assert.match(css, /\.sidebar\{height:100dvh;min-height:0;overflow-y:auto/);
+  assert.match(css, /\.main\{min-height:0;overflow-y:auto/);
+  assert.match(css, /\.topbar\{position:sticky;top:0;z-index:20\}/);
+});
