@@ -152,3 +152,21 @@ test("sample route shows the phase timeline", async ({ page }) => {
   await expect(timeline).toBeVisible();
   await expect(timeline.getByRole("listitem")).toHaveCount(7);
 });
+
+test("long-tail SEO pages show pace table and honest sections", async ({ page }) => {
+  await page.goto("/ai-engineer-roadmap-for-working-developers");
+  await expect(
+    page.getByRole("heading", { name: /AI Engineer roadmap for working developers/i }),
+  ).toBeVisible();
+  await expect(page.getByText(/3 hrs\/week: \d+ weeks/).first()).toBeVisible();
+  await expect(page.getByText(/8 hrs\/week: \d+ weeks/).first()).toBeVisible();
+  await expect(page.getByText(/No AI limit\. No waiting\./)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Build my route/i })).toBeVisible();
+
+  await page.goto("/frontend-to-ai-engineer-roadmap-india");
+  await expect(
+    page.getByRole("heading", { name: /Frontend to AI Engineer roadmap \(India\)/i }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Free resources, including Indian creators/i })).toBeVisible();
+  await expect(page.getByText(/Hindi alternative available|Hinglish alternative available/).first()).toBeVisible();
+});

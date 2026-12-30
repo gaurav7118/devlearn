@@ -25,6 +25,13 @@ export type PersonaRoute = {
   description: string;
   /** Who this example learner is, shown above the numbers. */
   personaLabel: string;
+  /**
+   * Long-tail SEO pages also show the same profile re-run by the
+   * engine at 3/5/8 hrs/week, so the pace maths is never hand-written.
+   */
+  paceTable?: boolean;
+  /** Extra honest content sections for the long-tail SEO pages. */
+  seoAngle?: "working-developers" | "frontend-india";
   profile: (nowIso: string) => LearnerProfile;
 };
 
@@ -63,6 +70,32 @@ export const PERSONA_ROUTES: PersonaRoute[] = [
     personaLabel:
       "Backend developer · 5+ years · Python, SQL, Docker · 5 hrs/week on Mon, Wed, Sat",
     profile: baseProfile,
+  },
+  {
+    id: "ai-engineer-roadmap-for-working-developers",
+    path: "/ai-engineer-roadmap-for-working-developers",
+    linkLabel: "Working developer, 5 hrs/week → AI Engineer",
+    title: "AI Engineer roadmap for working developers (5 hrs/week) · DevLearner",
+    heading: "AI Engineer roadmap for working developers — 5 hours a week",
+    description:
+      "A job alongside, not a bootcamp schedule: this example route fits AI Engineer learning into 5 hours a week, skips what a working backend developer already knows, and re-plans forgivingly when a week goes missing.",
+    personaLabel:
+      "Working backend developer · 2–5 years · Python, SQL · 5 hrs/week on Mon, Wed, Sat",
+    paceTable: true,
+    seoAngle: "working-developers",
+    profile: (nowIso) => ({
+      ...baseProfile(nowIso),
+      experienceBand: "2-5",
+      stack: ["python", "sql"],
+      ratings: {
+        python: "comfortable",
+        apis: "comfortable",
+        databases: "basic",
+        cloud: "basic",
+        "ml-basics": "none",
+      },
+      timelineMonths: 9,
+    }),
   },
   {
     id: "ai-engineer-roadmap-for-freshers",
@@ -113,6 +146,36 @@ export const PERSONA_ROUTES: PersonaRoute[] = [
         cloud: "basic",
         "ml-basics": "none",
       },
+    }),
+  },
+  {
+    id: "frontend-to-ai-engineer-roadmap-india",
+    path: "/frontend-to-ai-engineer-roadmap-india",
+    linkLabel: "Frontend → AI Engineer (India)",
+    title: "Frontend to AI Engineer roadmap for developers in India · DevLearner",
+    heading: "Frontend to AI Engineer roadmap (India)",
+    description:
+      "React and TypeScript transfer further than you think. This example route for a frontend developer in India adds Python, ML foundations and LLM skills in order, with free resources including Hindi and Hinglish alternatives from Indian creators.",
+    personaLabel:
+      "Frontend developer in India · 2–5 years · React, TypeScript · 5 hrs/week on Tue, Thu, Sat",
+    paceTable: true,
+    seoAngle: "frontend-india",
+    profile: (nowIso) => ({
+      ...baseProfile(nowIso),
+      experienceBand: "2-5",
+      currentRole: "frontend",
+      stack: ["react", "typescript", "javascript"],
+      ratings: {
+        python: "basic",
+        apis: "strong",
+        databases: "basic",
+        cloud: "none",
+        "ml-basics": "none",
+      },
+      // A 12-month horizon at 5 hrs/week fits the fuller route —
+      // genuinely different from the generic frontend example.
+      timelineMonths: 12,
+      studyDays: [2, 4, 6],
     }),
   },
   {
@@ -185,6 +248,21 @@ export type SampleWeek = {
   items: { kind: "skill" | "project"; title: string; hours: number; partLabel: string }[];
 };
 
+/** Same profile re-run by the engine at another weekly pace. */
+export type PaceVariant = {
+  weeklyHours: number;
+  totalWeeks: number;
+  totalHours: number;
+  skillCount: number;
+  projectCount: number;
+};
+
+export type PersonaSeoSection = {
+  heading: string;
+  paragraphs: string[];
+  bullets: string[];
+};
+
 export type SamplePlan = {
   profile: LearnerProfile;
   path: GeneratedPath;
@@ -193,6 +271,126 @@ export type SamplePlan = {
   whyLines: string[];
   skippedTitles: string[];
   projectTitles: string[];
+  /** Empty unless the persona opts into the pace table. */
+  paceVariants: PaceVariant[];
+  /** Empty for the plain example routes. */
+  seoSections: PersonaSeoSection[];
+};
+
+const PACE_TABLE_HOURS = [3, 5, 8];
+
+const paceVariantsFor = (
+  persona: PersonaRoute,
+  profile: LearnerProfile,
+  graph: SkillGraph,
+): PaceVariant[] =>
+  persona.paceTable
+    ? PACE_TABLE_HOURS.map((weeklyHours) => {
+        const path = generatePath({ ...profile, weeklyHours }, graph);
+        return {
+          weeklyHours,
+          totalWeeks: path.totalWeeks,
+          totalHours: path.totalHours,
+          skillCount: path.skillIds.length,
+          projectCount: path.projectIds.length,
+        };
+      })
+    : [];
+
+const paceBullets = (variants: PaceVariant[]): string[] =>
+  variants.map(
+    (variant) =>
+      `${variant.weeklyHours} hrs/week: ${variant.totalWeeks} weeks, ${variant.totalHours} hours, ` +
+      `${variant.skillCount} skills, ${variant.projectCount} proof projects.`,
+  );
+
+/**
+ * Honest long-tail content for the two Week 1 SEO pages. Every number
+ * comes from the engine run above; claims are limited to what the
+ * product actually does (free resources, skips, forgiving re-plan).
+ */
+const seoSectionsFor = (
+  persona: PersonaRoute,
+  plan: Omit<SamplePlan, "seoSections">,
+  graph: SkillGraph,
+): PersonaSeoSection[] => {
+  if (!persona.seoAngle) return [];
+  const paceSection: PersonaSeoSection = {
+    heading: "How long does it take at 3, 5 or 8 hours a week?",
+    paragraphs: [
+      "Same learner, same goal — only the weekly pace changes. " +
+        "At a higher pace the engine can fit more depth and proof projects " +
+        "inside the timeline, so the hours can rise as the weeks fall. " +
+        "No pace is promised a job at the end; these are honest study estimates.",
+    ],
+    bullets: paceBullets(plan.paceVariants),
+  };
+  const proofSection: PersonaSeoSection = {
+    heading: "Proof, not just videos",
+    paragraphs: [
+      "Each phase ends in something you can show. This example route ships: " +
+        `${plan.projectTitles.join("; ")}. Free resources only — ` +
+        "DevLearner has no course to sell you, so picks are level-labelled " +
+        "(basics, core, deep) with the source and why each was chosen.",
+    ],
+    bullets: [],
+  };
+  if (persona.seoAngle === "working-developers") {
+    return [
+      paceSection,
+      {
+        heading: "Built around a job, not a bootcamp schedule",
+        paragraphs: [
+          "Five hours a week on three evenings beats a heroic plan you abandon " +
+            "in week two. DevLearner shows one session at a time, and when work " +
+            "eats a week the route re-plans quietly — finish date moves, no " +
+            "catching-up debt, no streak guilt.",
+          "No AI limit. No waiting. Your route generates instantly — every time, " +
+            "because it is computed from a curated skill graph and your answers, " +
+            "not generated by a model with a quota.",
+        ],
+        bullets: plan.skippedTitles.length
+          ? [`Skipped as already known for this learner: ${plan.skippedTitles.join("; ")}.`]
+          : [],
+      },
+      proofSection,
+    ];
+  }
+  // Frontend → AI, India: name the transferable skills and the
+  // Hindi/Hinglish free alternatives actually on this route.
+  const routeSkills = new Set(plan.path.skillIds);
+  const languagePicks = graph.skills
+    .filter((skill) => routeSkills.has(skill.id))
+    .flatMap((skill) =>
+      skill.resources
+        .filter((resource) => resource.language && resource.language !== "English")
+        .map((resource) => `${skill.title} — ${resource.language} alternative available, free`),
+    );
+  return [
+    {
+      heading: "What transfers from frontend",
+      paragraphs: [
+        "You are not starting from zero. API fluency carries straight into LLM " +
+          "apps, TypeScript stays useful for AI features, and shipping product " +
+          "UI is exactly what most AI demos lack. The gaps this route fills are " +
+          "Python, ML foundations, then LLM apps, RAG and agents in order.",
+      ],
+      bullets: plan.skippedTitles.length
+        ? [`Skipped as already known for this learner: ${plan.skippedTitles.join("; ")}.`]
+        : [],
+    },
+    {
+      heading: "Free resources, including Indian creators",
+      paragraphs: [
+        "Every resource on the route is free and level-labelled, and where a " +
+          "good Hindi or Hinglish alternative from Indian creators exists, it is offered alongside " +
+          "the English pick — options, not a checklist.",
+      ],
+      bullets: languagePicks,
+    },
+    paceSection,
+    proofSection,
+  ];
 };
 
 export const buildSamplePlan = (
@@ -227,7 +425,7 @@ export const buildSamplePlan = (
         partLabel: item.partCount > 1 ? `Part ${item.partIndex} of ${item.partCount}` : "",
       })),
     }));
-  return {
+  const planWithoutSeo: Omit<SamplePlan, "seoSections"> = {
     profile,
     path,
     phaseTitles,
@@ -235,5 +433,7 @@ export const buildSamplePlan = (
     whyLines: personalisationSummary(path, graph, "sample"),
     skippedTitles: path.skipped.map((item) => skillTitle.get(item.skillId) ?? item.skillId),
     projectTitles: path.projectIds.map((id) => projectTitle.get(id) ?? id),
+    paceVariants: paceVariantsFor(persona, profile, graph),
   };
+  return { ...planWithoutSeo, seoSections: seoSectionsFor(persona, planWithoutSeo, graph) };
 };
