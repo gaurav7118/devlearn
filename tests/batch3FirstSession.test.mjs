@@ -45,7 +45,7 @@ test("guided session: ~45 min, checklist, task, done-when, deep link", () => {
   });
   assert.equal(session.minutes, 45);
   assert.ok(session.checklist.length >= 4);
-  assert.match(session.task, /Tiny build/);
+  assert.match(session.task, /Reproduce the smallest example/);
   assert.ok(session.doneWhen.length >= 3);
   assert.match(session.resourceGuide, /Watch the first/);
   const deep = resourceDeepLink({

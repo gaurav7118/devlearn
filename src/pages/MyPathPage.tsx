@@ -7,6 +7,7 @@ import { SKILL_GRAPH } from "../data/skillGraph";
 import { todayKey } from "../lib/date";
 import { needsGraphRefresh } from "../lib/graphRefresh";
 import SamplePlanCard from "../components/SamplePlanCard";
+import { consumeFreshRouteRequest } from "../lib/navigation";
 import { trackFunnelEventOnce } from "../lib/analytics";
 import { generatePath, interviewCountdownWeeks, replanPath, type GeneratedPath } from "../lib/pathEngine";
 import {
@@ -203,14 +204,24 @@ const sliceLabel = (
 export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
   const [savedProfile, setSavedProfile] = useState<LearnerProfile | null>(() => loadSavedProfile());
   const [savedPath, setSavedPath] = useState<GeneratedPath | null>(() => loadSavedPath());
+  // Returning learner asked for a fresh route (example-page CTA):
+  // land in onboarding with blank answers instead of looping back
+  // to the saved route. The saved route stays untouched until the
+  // new one is explicitly started (with a confirm in startPath).
+  const [freshRoute, setFreshRoute] = useState<boolean>(
+    () => consumeFreshRouteRequest() && Boolean(loadSavedProfile() && loadSavedPath()),
+  );
   const [mode, setMode] = useState<"preview" | "onboarding" | "reveal" | "saved">(() => {
+    if (freshRoute) return "onboarding";
     if (loadSavedProfile() && loadSavedPath()) return "saved";
     const draft = loadOnboardingAnswers();
     // Resume a started questionnaire; a fresh guest sees the sample
     // route first instead of being dumped into questions.
     return draft && (draft.step > 0 || draft.goal) ? "onboarding" : "preview";
   });
-  const [answers, setAnswers] = useState<OnboardingAnswers>(() => loadOnboardingAnswers() ?? emptyAnswers());
+  const [answers, setAnswers] = useState<OnboardingAnswers>(() =>
+    freshRoute ? emptyAnswers() : loadOnboardingAnswers() ?? emptyAnswers(),
+  );
   const [notice, setNotice] = useState("");
   const [showAssumedRatings, setShowAssumedRatings] = useState(false);
 
@@ -261,7 +272,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
       // createdAt (interview countdowns/week-2 math depend on it) and
       // re-plan pinning finished/known work instead of generating a
       // fresh path that reschedules completed skills.
-      if (savedProfile && savedPath) {
+      if (savedProfile && savedPath && !freshRoute) {
         const profile = { ...built, createdAt: savedProfile.createdAt };
         const completedProjectIds = Object.values(loadProjectCompletions())
           .filter((item) => item.completedAt)
@@ -280,7 +291,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
     } catch {
       return null;
     }
-  }, [mode, answers, savedProfile, savedPath]);
+  }, [mode, answers, savedProfile, savedPath, freshRoute]);
 
   const update = (patch: Partial<OnboardingAnswers>) =>
     setAnswers((current) => reconcileAnswers(current, patch));
@@ -301,6 +312,15 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
 
   const startPath = () => {
     if (!preview) return;
+    if (
+      freshRoute &&
+      savedProfile &&
+      !window.confirm(
+        "Replace your current route with this new one? Your skill and project ticks stay saved; only the route and answers change.",
+      )
+    ) {
+      return;
+    }
     const ok = saveProfileAndPath(preview.profile, preview.path);
     if (!ok) {
       setNotice("Could not save on this device — browser storage may be full or blocked.");
@@ -310,14 +330,28 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
     trackFunnelEventOnce("path_saved");
     setSavedProfile(preview.profile);
     setSavedPath(preview.path);
+    setFreshRoute(false);
     setMode("saved");
     setNotice("");
     onPathSaved();
   };
 
   const adjustAnswers = () => {
+    setFreshRoute(false);
     if (savedProfile) setAnswers(answersFromProfile(savedProfile));
     setMode("onboarding");
+  };
+
+  const startFreshRoute = () => {
+    setAnswers(emptyAnswers());
+    setFreshRoute(true);
+    setNotice("");
+    setMode("onboarding");
+  };
+
+  const keepCurrentRoute = () => {
+    setFreshRoute(false);
+    setMode("saved");
   };
 
   const regenerate = () => {
@@ -357,6 +391,7 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
         onSignIn={onSignIn}
         onAdjust={adjustAnswers}
         onRegenerate={regenerate}
+        onStartFresh={startFreshRoute}
       />
     );
   }
@@ -407,6 +442,15 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
         Six quick questions, under two minutes. No account needed — see your plan first,
         sign in later only if you want it synced.
       </p>
+      {freshRoute && savedProfile && (
+        <p className="mypath-notice" role="status">
+          Starting a fresh route — your current route stays untouched until
+          you start the new one.{" "}
+          <button type="button" className="mypath-link" onClick={keepCurrentRoute}>
+            Keep current route
+          </button>
+        </p>
+      )}
 
       <div className="mypath-progress" role="progressbar" aria-valuemin={1} aria-valuemax={TOTAL_STEPS} aria-valuenow={step + 1} aria-label={`Question ${step + 1} of ${TOTAL_STEPS}`}>
         <span style={{ width: `${((step + 1) / TOTAL_STEPS) * 100}%` }} />
@@ -848,6 +892,7 @@ function PathView({
   onStart,
   onAdjust,
   onRegenerate,
+  onStartFresh,
   onBack,
 }: {
   path: GeneratedPath;
@@ -862,6 +907,7 @@ function PathView({
   onStart?: () => void;
   onAdjust: () => void;
   onRegenerate?: () => void;
+  onStartFresh?: () => void;
   onBack?: () => void;
 }) {
   const goal = SKILL_GRAPH.goals.find((item) => item.id === path.goalId);
@@ -1096,6 +1142,11 @@ function PathView({
         {onRegenerate && (
           <button type="button" className="mypath-secondary" onClick={onRegenerate}>
             Regenerate path
+          </button>
+        )}
+        {saved && onStartFresh && (
+          <button type="button" className="mypath-secondary" onClick={onStartFresh}>
+            Start a fresh route
           </button>
         )}
       </div>

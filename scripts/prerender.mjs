@@ -105,7 +105,8 @@ page({
       (route) => `<li><a href="${route.path}">${esc(route.linkLabel)}</a></li>`,
     ).join("") +
     `</ul>` +
-    `<p><a href="/mypath">Start — 6 questions</a>. No account needed; your plan is saved on this device.</p>`,
+    `<p>No AI limit. No waiting. Your route generates instantly — every time.</p>` +
+    `<p><a href="/mypath">Start — 6 questions</a>. Free · No sign-up needed; your plan is saved on this device.</p>`,
 });
 
 const legalBody = (title, sections) =>
