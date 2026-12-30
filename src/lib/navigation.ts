@@ -119,3 +119,41 @@ export const documentTitleForPage = (page: WorkspacePage): string =>
   page === "overview"
     ? "DevLearner · Your route, not everyone's roadmap"
     : `${PAGE_LABELS[page]} · DevLearner`;
+
+/**
+ * Fresh-route handoff: example-route pages set this flag before
+ * navigating to the Roadmap so a returning learner lands in the
+ * 6-question onboarding instead of looping back to their saved
+ * route. Session-scoped and consumed once by MyPathPage.
+ */
+export const START_FRESH_ROUTE_KEY = "devlearn.startFreshRoute";
+
+type FlagStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+const sessionFlagStorage = (): FlagStorage | null => {
+  try {
+    return typeof sessionStorage === "undefined" ? null : sessionStorage;
+  } catch {
+    return null; // private mode / blocked storage
+  }
+};
+
+export const requestFreshRoute = (storage: FlagStorage | null = sessionFlagStorage()): void => {
+  try {
+    storage?.setItem(START_FRESH_ROUTE_KEY, "1");
+  } catch {
+    // Non-fatal: the learner can still use Adjust answers.
+  }
+};
+
+export const consumeFreshRouteRequest = (
+  storage: FlagStorage | null = sessionFlagStorage(),
+): boolean => {
+  try {
+    if (storage?.getItem(START_FRESH_ROUTE_KEY) !== "1") return false;
+    storage.removeItem(START_FRESH_ROUTE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+};
