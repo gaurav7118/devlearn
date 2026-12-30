@@ -1064,7 +1064,14 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
   /* Sync status also lives on Home/Settings (PR #93 hid it at
      <=480px); with brand + export label it yields a little earlier. */
   .sync-pill{display:none}
-  .auth-action-suffix{display:none}
+  /* Specificity matters: the <=700px block's `.auth-action span`
+     (0,1,1) beat a plain `.auth-action-suffix` (0,1,0), so the
+     " to sync" suffix never hid and the signed-in-like toolbar
+     overflowed 360px by a sub-pixel (auth-action right edge
+     measured 360.328px) — green or red in CI depending on font
+     metrics. The two-class selector (0,2,0) actually hides it;
+     the button keeps aria-label="Sign in to sync". */
+  .auth-action .auth-action-suffix{display:none}
   .sign-out-action span{display:none}
   .sign-out-action{padding:7px 9px}
 }

@@ -105,18 +105,23 @@ test("phase micro-check and I'm-stuck smaller step work without blocking progres
   const blocking = results.violations.filter(
     (violation) => violation.impact === "serious" || violation.impact === "critical",
   );
-  expect(blocking.map((v) => v.id)).toEqual([]);
+  expect(
+    blocking.map((v) => v.id),
+    blocking
+      .map((v) => `${v.id}: ${v.help} (${v.nodes.length} nodes)`)
+      .join("\n"),
+  ).toEqual([]);
 
   // I'm stuck on Today: smaller steps appear, dismiss returns to plan.
-  // Primary nav is "Home" in both the sidebar (desktop) and the mobile
-  // bottom nav; click whichever one this viewport actually shows.
-  const homeButtons = page.getByRole("button", { name: /^Home$/i });
-  for (let i = 0; i < (await homeButtons.count()); i += 1) {
-    if (await homeButtons.nth(i).isVisible()) {
-      await homeButtons.nth(i).click();
-      break;
-    }
-  }
+  // Sidebar (desktop) and bottom nav (mobile) both carry "Home";
+  // click the one this viewport shows. filter({visible}) + click
+  // auto-waits, unlike an isVisible() loop that can click nothing
+  // if the nav is still rendering.
+  await page
+    .getByRole("button", { name: /^Home$/i })
+    .filter({ visible: true })
+    .first()
+    .click();
   const stuck = page.getByRole("button", { name: /stuck — smaller step/i }).first();
   await expect(stuck).toBeVisible();
   await stuck.click();
@@ -136,8 +141,9 @@ test("shareable route/proof card: preview, copy fallback, download, escape", asy
   // zero progress reads "route ready", never fake shipped proof.
   const entry = page.getByRole("button", { name: /Share route card/i }).first();
   await expect(entry).toBeVisible();
-  const entryBox = await entry.boundingBox();
-  expect(entryBox!.height).toBeGreaterThanOrEqual(44);
+  await expect
+    .poll(async () => (await entry.boundingBox())?.height ?? 0)
+    .toBeGreaterThanOrEqual(44);
   await entry.click();
   const dialog = page.getByRole("dialog", { name: /Your route card/i });
   await expect(dialog).toBeVisible();
@@ -174,20 +180,27 @@ test("shareable route/proof card: preview, copy fallback, download, escape", asy
   const blocking = results.violations.filter(
     (violation) => violation.impact === "serious" || violation.impact === "critical",
   );
-  expect(blocking.map((v) => v.id)).toEqual([]);
+  expect(
+    blocking.map((v) => v.id),
+    blocking
+      .map((v) => `${v.id}: ${v.help} (${v.nodes.length} nodes)`)
+      .join("\n"),
+  ).toEqual([]);
 
   // Escape closes and returns to the roadmap.
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
   // Dashboard entry point: one tap from Home's Today card.
-  const homeButtons = page.getByRole("button", { name: /^Home$/i });
-  for (let i = 0; i < (await homeButtons.count()); i += 1) {
-    if (await homeButtons.nth(i).isVisible()) {
-      await homeButtons.nth(i).click();
-      break;
-    }
-  }
+  // Sidebar (desktop) and bottom nav (mobile) both carry "Home";
+  // click the one this viewport shows. filter({visible}) + click
+  // auto-waits, unlike an isVisible() loop that can click nothing
+  // if the nav is still rendering.
+  await page
+    .getByRole("button", { name: /^Home$/i })
+    .filter({ visible: true })
+    .first()
+    .click();
   await expect(page.getByRole("button", { name: /Share route card/i }).first()).toBeVisible();
 });
 
@@ -524,8 +537,16 @@ test("css consistency: nested components and shared button sizes", async ({ page
 // while <html>/<body> stayed dark. Assert the whole canvas goes
 // light, heading/subtitle contrast is AA, and dark restores.
 test("light theme: light canvas and AA heading/subtitle contrast", async ({ page }) => {
-  const probe = () =>
-    page.evaluate(() => {
+  const probe = async () => {
+    // About is lazy-loaded: on mobile the click can land while the
+    // Suspense fallback has replaced the page and no <h1> exists yet,
+    // so wait for the real elements instead of probing a transition.
+    await expect(page.locator(".app-shell")).toBeVisible();
+    await expect(page.locator("h1").first()).toBeVisible();
+    await expect(
+      page.locator(".guest-lede, .page-intro p, .welcome-row p").first(),
+    ).toBeVisible();
+    return page.evaluate(() => {
       const rgb = (value: string) => value.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number);
       const luminance = (value: string) => {
         const [r, g, b] = rgb(value).map((channel) => {
@@ -538,9 +559,15 @@ test("light theme: light canvas and AA heading/subtitle contrast", async ({ page
         const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
         return (hi + 0.05) / (lo + 0.05);
       };
-      const shell = document.querySelector(".app-shell")!;
-      const heading = document.querySelector("h1")!;
+      const shell = document.querySelector(".app-shell");
+      const heading = document.querySelector("h1");
       const subtitle = document.querySelector(".guest-lede, .page-intro p, .welcome-row p");
+      if (!shell || !heading || !subtitle) {
+        throw new Error(
+          `light-theme probe: missing element (shell=${Boolean(shell)}, ` +
+            `h1=${Boolean(heading)}, subtitle=${Boolean(subtitle)}) at ${location.pathname}`,
+        );
+      }
       const shellBg = getComputedStyle(shell).backgroundColor;
       return {
         htmlTheme: document.documentElement.dataset.theme,
@@ -548,11 +575,10 @@ test("light theme: light canvas and AA heading/subtitle contrast", async ({ page
         shellBg,
         headingColor: getComputedStyle(heading).color,
         headingContrast: contrast(getComputedStyle(heading).color, shellBg),
-        subtitleContrast: subtitle
-          ? contrast(getComputedStyle(subtitle).color, shellBg)
-          : null,
+        subtitleContrast: contrast(getComputedStyle(subtitle).color, shellBg),
       };
     });
+  };
 
   // Dark default unchanged.
   const dark = await probe();
@@ -570,7 +596,7 @@ test("light theme: light canvas and AA heading/subtitle contrast", async ({ page
 
   // Same on another page (in-app navigation keeps the theme).
   await page.getByRole("button", { name: "About", exact: true }).last().click();
-  await expect(page.getByRole("heading").first()).toBeVisible();
+  await expect(page.locator(".about-page h1")).toBeVisible();
   const about = await probe();
   expect(about.bodyBg).toBe("rgb(243, 246, 250)");
   expect(about.shellBg).toBe("rgb(243, 246, 250)");
@@ -611,7 +637,13 @@ test("mobile toolbar fits signed-in-like state at 360-430px", async ({ page }) =
 
   const assertToolbarFits = async (width: number) => {
     await page.setViewportSize({ width, height: 844 });
-    await page.waitForTimeout(150);
+    // Measure with final font metrics: a pre-font-swap measurement
+    // can pass a toolbar that overflows once Manrope/DM Sans land
+    // (the 360px auth-action overflow behind the #106 e2e flake).
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
     const fit = await page.evaluate(() => {
       const topbar = document.querySelector(".topbar")!;
       const children = [...topbar.querySelectorAll<HTMLElement>(
