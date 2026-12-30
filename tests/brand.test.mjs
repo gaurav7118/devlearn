@@ -66,9 +66,8 @@ test("footer shows a dynamic-year copyright line with the tagline", () => {
 test("manifest keeps maskable icons separate from standard icons", () => {
   // Android launcher masks crop maskable icons to the device shape, so those
   // files need a full-bleed background with the logo inside the safe zone.
-  // The standard icons keep their dark border for iPhone and general use.
-  // One entry must never claim both purposes, or Android crops the bordered
-  // artwork and clips the sides of the purple tile.
+  // One entry must never claim both purposes, or Android could crop the
+  // standard artwork (sized for the iPhone squircle) at the sides.
   const manifest = JSON.parse(readFileSync(join(root, "public/manifest.webmanifest"), "utf8"));
   const purposesOf = (icon) => new Set((icon.purpose ?? "any").split(/\s+/).filter(Boolean));
 
@@ -115,4 +114,45 @@ test("no user-visible GitHub repository link; legal links remain", () => {
   const dashboard = readFileSync(join(root, "src/components/DashboardPage.tsx"), "utf8");
   assert.match(dashboard, /setPage\("privacy"\)/);
   assert.match(dashboard, /setPage\("terms"\)/);
+});
+
+// App icon (30 Dec 2026 iPhone screenshot): the old inset purple tile
+// read as a thick black inner frame and was off-brand. Icons are now
+// full-bleed #0b1020 with a white D + blue bar, cache-busted as -v2
+// filenames so iOS/Android fetch the new artwork on re-add.
+test("app icons are full-bleed dark with blue mark, cache-busted", () => {
+  const index = readFileSync(join(root, "index.html"), "utf8");
+  assert.match(index, /rel="apple-touch-icon" sizes="180x180" href="\/icon-180-v2\.png"/);
+  assert.match(index, /rel="icon" type="image\/svg\+xml" href="\/devlearn-icon-v2\.svg"/);
+  assert.match(index, /og:image" content="https:\/\/devlearner\.co\.in\/og-image-v2\.png"/);
+
+  const manifest = JSON.parse(readFileSync(join(root, "public/manifest.webmanifest"), "utf8"));
+  for (const icon of manifest.icons) assert.match(icon.src, /-v2\.(png|svg)$/);
+  assert.equal(manifest.background_color, "#0b1020");
+  assert.equal(manifest.theme_color, "#0b1020");
+
+  for (const file of ["public/devlearn-icon-v2.svg", "public/icon-maskable-v2.svg"]) {
+    const svg = readFileSync(join(root, file), "utf8");
+    // Edge-to-edge dark background, no rounded inner tile, no purple.
+    assert.match(svg, /<rect width="512" height="512" fill="#0b1020"\/>/);
+    assert.ok(!svg.includes("rx="), `${file} must not draw a rounded frame`);
+    assert.ok(!/#9b82ff|#5942bd/i.test(svg), `${file} must not keep the purple gradient`);
+    assert.match(svg, /fill="#62a8ff"/);
+  }
+
+  // PNGs are generated into dist/ at build time from the same
+  // geometry (no binary blobs in the repo to drift from the SVG).
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  assert.match(pkg.scripts.build, /node scripts\/generate-icons\.mjs/);
+  const generator = readFileSync(join(root, "scripts/generate-icons.mjs"), "utf8");
+  for (const name of [
+    "icon-180-v2.png", "icon-192-v2.png", "icon-512-v2.png",
+    "icon-maskable-192-v2.png", "icon-maskable-512-v2.png", "og-image-v2.png",
+  ]) {
+    assert.ok(generator.includes(name), `generator must emit ${name}`);
+  }
+
+  const sw = readFileSync(join(root, "public/sw.js"), "utf8");
+  assert.match(sw, /devlearn-icon-v2\.svg/);
+  assert.match(sw, /devlearn-shell-v4/);
 });
