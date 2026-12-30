@@ -120,6 +120,25 @@ const legalBody = (title, sections) =>
     .join("");
 
 page({
+  path: "/about",
+  title: "About DevLearner · Your route, not everyone's roadmap",
+  description:
+    "DevLearner builds a personal, week-by-week learning roadmap for developers — around your experience, stack, goal and weekly time. Free resources only, honest timelines, skip what you already know.",
+  body:
+    `<h1>Your route, not everyone's roadmap.</h1>` +
+    `<p>Tell DevLearner where you are starting from and where you want to reach. ` +
+    `It builds a week-by-week route around your experience, stack and weekly time — ` +
+    `free resources only, honest time estimates, no “job-ready in 30 days”.</p>` +
+    `<h2>How it works</h2><ol>` +
+    `<li>Answer 6 questions — goal, experience, stack, skill comfort, weekly time and depth.</li>` +
+    `<li>Get your personal route — skills you know are skipped; honest dates, no overwhelm.</li>` +
+    `<li>Learn with free resources — video-first, level-aware, quality-checked.</li>` +
+    `<li>Prove it with projects — build, check the definition of done, ship evidence.</li></ol>` +
+    `<p>Free resources only · honest timelines · skip what you already know · forgiving re-plans.</p>` +
+    `<p><a href="/mypath">Start — 6 questions</a>. Free · No sign-up needed; your plan is saved on this device.</p>`,
+});
+
+page({
   path: "/privacy",
   title: "Privacy Policy · DevLearner",
   description: "How DevLearner handles your data: local-first by default, optional sign-in sync, no payments, self-service account deletion.",

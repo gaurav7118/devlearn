@@ -34,6 +34,7 @@ import {
 import type { LearnerProfile } from "../types";
 import { deriveGuidedSession, isFreshPlan } from "../lib/firstSession";
 import { resourceMetaLine } from "../lib/resourceLabels";
+import { todayStatVisibility } from "../lib/dashboardStats";
 import { buildCalendarIcs, CALENDAR_WEEKS, nextSession } from "../lib/returnLoop";
 import MicroCheckCard from "./MicroCheckCard";
 import StuckStep from "./StuckStep";
@@ -140,6 +141,16 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
           studyDays: profile.studyDays,
         })
       : null;
+  // Zero stats (0%, 0 done, 0 projects, no streak) stay hidden until
+  // the progress behind them exists; see lib/dashboardStats.
+  const statVisibility = todayStatVisibility({
+    percent: progress.percent,
+    skillsDone: progress.skillsDone,
+    skillsKnown: progress.skillsKnown,
+    projectsDone: progress.projectsDone,
+    hoursDone: progress.hoursDone,
+    streak,
+  });
   const upcoming = nextSession(today, path.weeklyHours, profile.studyDays);
   // Phase-completion micro-check: the most recent finished phase that
   // has no check result yet gets a prompt here; every phase's check
@@ -266,30 +277,42 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
           {profile.interview.companyType.replace(/-/g, " ")}).
         </p>
       )}
-      <div className="today-progress" aria-label="Path progress">
-        <div className="progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent} aria-label={`${progress.percent}% of path complete`}>
-          <span style={{ width: `${progress.percent}%` }} />
+      {statVisibility.showProgress && (
+        <div className="today-progress" aria-label="Path progress">
+          <div className="progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent} aria-label={`${progress.percent}% of path complete`}>
+            <span style={{ width: `${progress.percent}%` }} />
+          </div>
+          <b>{progress.percent}%</b>
         </div>
-        <b>{progress.percent}%</b>
-      </div>
-      {!fresh && (
-      <div className="today-stats">
-        <span><Check size={13} /> {progress.skillsDone} done{progress.skillsKnown > 0 ? ` · ${progress.skillsKnown} known` : ""} / {progress.skillsTotal} skills</span>
-        <span><FolderKanban size={13} /> {progress.projectsDone}/{progress.projectsTotal} projects</span>
-        <span><Clock3 size={13} /> {progress.hoursDone}h of {progress.hoursTotal}h</span>
-        <span>
-          <Flame size={13} />{" "}
-          {streak > 0
-            ? `${streak}-week streak`
-            : "Weekly streak: finish one skill this week to start"}
-        </span>
-        <span>
-          <CalendarDays size={13} />{" "}
-          {progress.allDone
-            ? "Finished"
-            : `${timeline.remainingHours}h left · ~${timeline.remainingWeeks} ${timeline.remainingWeeks === 1 ? "week" : "weeks"} · finish ~${formatDate(timeline.projectedFinishDate)}`}
-        </span>
-      </div>
+      )}
+      {statVisibility.hasAny ? (
+        <div className="today-stats">
+          {statVisibility.showSkills && (
+            <span><Check size={13} /> {progress.skillsDone} done{progress.skillsKnown > 0 ? ` · ${progress.skillsKnown} known` : ""} / {progress.skillsTotal} skills</span>
+          )}
+          {statVisibility.showProjects && (
+            <span><FolderKanban size={13} /> {progress.projectsDone}/{progress.projectsTotal} projects</span>
+          )}
+          {statVisibility.showHours && (
+            <span><Clock3 size={13} /> {progress.hoursDone}h of {progress.hoursTotal}h</span>
+          )}
+          {statVisibility.showStreak && (
+            <span><Flame size={13} /> {streak}-week streak</span>
+          )}
+          <span>
+            <CalendarDays size={13} />{" "}
+            {progress.allDone
+              ? "Finished"
+              : `${timeline.remainingHours}h left · ~${timeline.remainingWeeks} ${timeline.remainingWeeks === 1 ? "week" : "weeks"} · finish ~${formatDate(timeline.projectedFinishDate)}`}
+          </span>
+        </div>
+      ) : (
+        !progress.allDone && (
+          <p className="today-next-step" role="note">
+            Your route is ready — today&apos;s first session below is the whole
+            job. Your stats will appear here once you finish something.
+          </p>
+        )
       )}
       {!progress.allDone && timeline.pace !== "on-track" && (
         <p className="today-pace" role="status">

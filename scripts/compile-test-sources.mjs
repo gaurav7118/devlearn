@@ -25,6 +25,7 @@ const args = [
   "src/lib/navigation.ts",
   "src/lib/viewerState.ts",
   "src/lib/weeklyTarget.ts",
+  "src/lib/dashboardStats.ts",
   "src/lib/sidebarPreference.ts",
   "src/lib/analytics.ts",
   "src/lib/microCheck.ts",
