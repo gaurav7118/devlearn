@@ -32,6 +32,7 @@ import {
 } from "../lib/pathProgress";
 import type { LearnerProfile } from "../types";
 import { deriveGuidedSession, isFreshPlan } from "../lib/firstSession";
+import { resourceMetaLine } from "../lib/resourceLabels";
 import { buildCalendarIcs, CALENDAR_WEEKS, nextSession } from "../lib/returnLoop";
 import {
   PrerequisiteBadge,
@@ -376,14 +377,12 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                     <a href={item.resource.url} target="_blank" rel="noreferrer" onClick={() => markResourceOpened(item.skill.id)}>
                       {item.resource.title} <ExternalLink size={12} />
                       <span>
-                        Recommended ·{" "}
-                        {item.resourceLevelLabel ? `${item.resourceLevelLabel} · ` : ""}
-                        {item.resource.kind}
-                        {item.resource.publishedYear ? ` · ${item.resource.publishedYear}` : ""}
-                        {item.resource.language ? ` · ${item.resource.language}` : ""}
-                        {item.speedTip ? ` · ${item.speedTip}` : ""}
-                        {item.resource.hours ? ` · ~${item.resource.hours}h` : ""}
-                        {item.resource.shared ? " · shared reference, continue where you left off" : ""} · free
+                        {resourceMetaLine(item.resource, {
+                          recommended: true,
+                          levelLabel: item.resourceLevelLabel,
+                          speedTip: item.speedTip,
+                          includeHours: true,
+                        })}
                       </span>
                     </a>
                   )}
@@ -426,15 +425,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                                   {resource.title} <ExternalLink size={12} />
                                 </a>
                                 <span>
-                                  {levelLabel ? `${levelLabel} · ` : ""}
-                                  {resource.kind}
-                                  {resource.publishedYear ? ` · ${resource.publishedYear}` : ""}
-                                  {resource.language ? ` · ${resource.language}` : ""}
-                                  {speedTip ? ` · ${speedTip}` : ""}
-                                  {resource.shared
-                                    ? " · shared reference, continue where you left off"
-                                    : ""}{" "}
-                                  · free
+                                  {resourceMetaLine(resource, { levelLabel, speedTip })}
                                 </span>
                               </li>
                             ))}

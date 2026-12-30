@@ -72,6 +72,21 @@ export default function SamplePlanCard({
           </li>
         ))}
       </ol>
+      {sample.seoSections.map((section) => (
+        <div className="sample-plan-seo" key={section.heading}>
+          <h3>{section.heading}</h3>
+          {section.paragraphs.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+          {section.bullets.length > 0 && (
+            <ul>
+              {section.bullets.map((bullet) => (
+                <li key={bullet}>{bullet}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
       {sample.projectTitles.length > 0 && (
         <p className="sample-plan-phases">
           Proof projects: {sample.projectTitles.join(" · ")}.
