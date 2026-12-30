@@ -105,7 +105,7 @@ page({
       (route) => `<li><a href="${route.path}">${esc(route.linkLabel)}</a></li>`,
     ).join("") +
     `</ul>` +
-    `<p>No AI limit. No waiting. Your route generates instantly — every time.</p>` +
+    `<p>A route that knows where you're starting from — ready in seconds, re-plans when life happens.</p>` +
     `<p><a href="/mypath">Start — 6 questions</a>. Free · No sign-up needed; your plan is saved on this device.</p>`,
 });
 

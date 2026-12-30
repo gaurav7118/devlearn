@@ -113,8 +113,8 @@ export default function DifferenceDemo() {
       )}
 
       <p className="difference-reliability">
-        <Zap size={14} /> No AI limit. No waiting. Your route generates
-        instantly — every time.
+        <Zap size={14} /> A route that knows where you're starting from —
+        ready in seconds, re-plans when life happens.
       </p>
     </section>
   );

@@ -136,7 +136,7 @@ for (const [name, path, heading] of [
 }
 
 test("landing difference demo toggles generic vs route and missed week", async ({ page }) => {
-  await expect(page.getByText(/No AI limit\. No waiting\./)).toBeVisible();
+  await expect(page.getByText(/A route that knows where you're starting from/)).toBeVisible();
   await expect(page.getByText(/Free · No sign-up needed/)).toBeVisible();
   await expect(page.getByText(/Your route: 30 skills, 8 skipped/)).toBeVisible();
   await page.getByRole("button", { name: /^Generic roadmap$/ }).click();
@@ -160,7 +160,7 @@ test("long-tail SEO pages show pace table and honest sections", async ({ page })
   ).toBeVisible();
   await expect(page.getByText(/3 hrs\/week: \d+ weeks/).first()).toBeVisible();
   await expect(page.getByText(/8 hrs\/week: \d+ weeks/).first()).toBeVisible();
-  await expect(page.getByText(/No AI limit\. No waiting\./)).toBeVisible();
+  await expect(page.getByText(/A route that knows where you're starting from/)).toBeVisible();
   await expect(page.getByRole("button", { name: /Build my route/i })).toBeVisible();
 
   await page.goto("/frontend-to-ai-engineer-roadmap-india");

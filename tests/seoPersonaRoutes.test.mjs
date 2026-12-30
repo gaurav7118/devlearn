@@ -110,7 +110,7 @@ test("long-tail SEO pages: pace table is engine-derived and honest", () => {
   const workingText = working.seoSections
     .flatMap((section) => [...section.paragraphs, ...section.bullets])
     .join("\n");
-  assert.match(workingText, /No AI limit\. No waiting\./);
+  assert.match(workingText, /A route that knows where you're starting from/);
   assert.ok(working.path.skipped.length > 0, "working dev skips known skills");
   const india = byId["frontend-to-ai-engineer-roadmap-india"];
   const indiaText = india.seoSections
