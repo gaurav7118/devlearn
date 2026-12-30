@@ -23,6 +23,50 @@ test("guest landing shows value prop, sample route and start CTA", async ({ page
   await expect(page.getByText(/weeks/i).first()).toBeVisible();
 });
 
+test("phase micro-check and I'm-stuck smaller step work without blocking progress", async ({ page }) => {
+  await completeOnboarding(page);
+  const save = page.getByRole("button", { name: /Start this path/i }).first();
+  await expect(save).toBeVisible();
+  await save.click();
+
+  // Micro-check from the phase list: rate all three prompts, see outcome.
+  const toggle = page.getByRole("button", { name: /Phase check · 3 explain-it-back prompts/i }).first();
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  await expect(page.getByText(/never blocks your route/i)).toBeVisible();
+  const gotIt = page.getByRole("button", { name: /^Got it$/i });
+  await expect(gotIt).toHaveCount(3);
+  for (let i = 0; i < 3; i += 1) await gotIt.nth(i).click();
+  await page.getByRole("button", { name: /See my next step/i }).click();
+  await expect(page.getByText(/Nicely done/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Retake check/i })).toBeVisible();
+
+  // Axe: the open micro-check introduces no serious/critical violations.
+  const results = await new AxeBuilder({ page }).analyze();
+  const blocking = results.violations.filter(
+    (violation) => violation.impact === "serious" || violation.impact === "critical",
+  );
+  expect(blocking.map((v) => v.id)).toEqual([]);
+
+  // I'm stuck on Today: smaller steps appear, dismiss returns to plan.
+  // Primary nav is "Home" in both the sidebar (desktop) and the mobile
+  // bottom nav; click whichever one this viewport actually shows.
+  const homeButtons = page.getByRole("button", { name: /^Home$/i });
+  for (let i = 0; i < (await homeButtons.count()); i += 1) {
+    if (await homeButtons.nth(i).isVisible()) {
+      await homeButtons.nth(i).click();
+      break;
+    }
+  }
+  const stuck = page.getByRole("button", { name: /stuck — smaller step/i }).first();
+  await expect(stuck).toBeVisible();
+  await stuck.click();
+  await expect(page.getByText(/Take a 15-minute slice/i)).toBeVisible();
+  await expect(page.getByText(/Build the tiniest version/i)).toBeVisible();
+  await page.getByRole("button", { name: /Back to my plan/i }).click();
+  await expect(page.getByText(/Take a 15-minute slice/i)).toBeHidden();
+});
+
 test("sample-route page is reachable and labelled an example", async ({ page }) => {
   await page.goto("/sample-route");
   await expect(page).toHaveURL(/\/sample-route$/);
@@ -192,4 +236,69 @@ test("mobile toolbar controls do not overlap and bottom nav is opaque", async ({
     .evaluate((element) => getComputedStyle(element).backgroundColor);
   // Opaque surface token: rgb(...) with no alpha channel.
   expect(navBackground).toMatch(/^rgb\(/);
+});
+
+test("mobile toolbar shows brand left, back whole, opaque topbar", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/sample-route");
+  const brand = page.getByRole("button", { name: /About DevLearner/i });
+  const back = page.getByRole("button", { name: /Back to overview/i });
+  const theme = page.getByRole("button", { name: /Switch to (light|dark) theme/i });
+  const signIn = page.getByRole("button", { name: /Sign in to sync/i });
+  await expect(brand).toBeVisible();
+  // Subpage at 390px: wordmark yields so Back stays whole (mark only).
+  await expect(brand.locator("strong")).toBeHidden();
+  const boxes = await Promise.all(
+    [brand, back, theme, signIn].map((locator) => locator.boundingBox()),
+  );
+  for (const box of boxes) {
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+  }
+  const [brandBox, backBox, themeBox, signInBox] =
+    boxes as NonNullable<(typeof boxes)[number]>[];
+  expect(brandBox.x + brandBox.width).toBeLessThanOrEqual(backBox.x);
+  expect(backBox.x + backBox.width).toBeLessThanOrEqual(themeBox.x);
+  expect(themeBox.x + themeBox.width).toBeLessThanOrEqual(signInBox.x);
+  // Decorative glow must not bleed through the toolbar: opaque surface.
+  const topbarBackground = await page
+    .locator(".topbar")
+    .evaluate((element) => getComputedStyle(element).backgroundColor);
+  expect(topbarBackground).toMatch(/^rgb\(/);
+});
+
+test("returning learner: no zero stats, brand reaches About, route untouched", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await completeOnboarding(page);
+  const save = page.getByRole("button", { name: /Start this path|Save.*roadmap|Start learning/i }).first();
+  if (await save.isVisible().catch(() => false)) await save.click();
+  // Navigate via the bottom nav, not goto: beforeEach clears storage
+  // on every page load, which would wipe the just-saved route.
+  await page.getByRole("button", { name: /^Home$/i }).click();
+  // Fresh route: encouraging next step instead of 0% / 0 done / 0 projects.
+  await expect(page.getByText(/today's first session below is the whole job/i)).toBeVisible();
+  await expect(page.getByText(/^0%$/)).toHaveCount(0);
+  await expect(page.getByText(/0 done/)).toHaveCount(0);
+  // Weekly target is the only tile: it spans the row, no dead half.
+  const weeklyTile = page.locator(".stats-grid .stat-card").first();
+  await expect(weeklyTile).toContainText("Weekly target");
+  const tileBox = await weeklyTile.boundingBox();
+  expect(tileBox).not.toBeNull();
+  expect(tileBox!.width).toBeGreaterThan(320);
+  // Export purpose is labelled on mobile, not icon-only.
+  await expect(page.getByRole("button", { name: /Export backup/i })).toContainText("Export");
+  // Overview keeps the full wordmark; brand tap reaches the landing
+  // promise and the saved route stays put.
+  const brand = page.getByRole("button", { name: /About DevLearner/i });
+  await expect(brand.locator("strong")).toBeVisible();
+  await expect(brand).toContainText("DevLearner");
+  await brand.click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(
+    page.getByRole("heading", { name: /Your route, not everyone's roadmap/i }),
+  ).toBeVisible();
+  await expect(page.getByText(/saved route stays exactly as it is/i)).toBeVisible();
+  await page.getByRole("button", { name: /Back to my route/i }).click();
+  await expect(page.getByText(/today's first session below is the whole job/i)).toBeVisible();
 });
