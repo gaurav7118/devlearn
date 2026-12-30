@@ -129,6 +129,8 @@ export default function DevLearnWorkspace() {
   useEffect(() => {
     document.title = documentTitleForPage(page);
     window.scrollTo({ top: 0, behavior: "auto" });
+    // Desktop layout scrolls .main, not the window (fixed sidebar).
+    document.querySelector(".main")?.scrollTo({ top: 0, behavior: "auto" });
   }, [page]);
   const hasExportableData = Boolean(
     learnerProfile || hasSavedPath || notes.length || projects.length ||
