@@ -8,6 +8,7 @@ const DifferenceDemo = lazy(() => import("./DifferenceDemo"));
 import type { LearnerProfile, Project } from "../types";
 import type { ViewerState } from "../lib/viewerState";
 import { weeklyTargetLabel } from "../lib/weeklyTarget";
+import { dashboardStatVisibility } from "../lib/dashboardStats";
 
 type Props = {
   dailyQuote: { quote: string; author: string };
@@ -20,7 +21,7 @@ type Props = {
   onSignIn: () => void;
 };
 
-const HOW_IT_WORKS = [
+export const HOW_IT_WORKS = [
   { title: "Answer 6 questions", text: "Goal, experience, stack, skill comfort, weekly time and depth." },
   { title: "Get your personal route", text: "Skills you know are skipped; honest dates, no overwhelm." },
   { title: "Learn with free resources", text: "Video-first, level-aware, quality-checked. Nothing to buy." },
@@ -34,9 +35,12 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
   const completedProjects = projects.length - activeProjects;
   const weeklyTarget = weeklyTargetLabel(profile?.weeklyHours, goal);
   // Zero-value stats read as failure, not information: hide each stat
-  // until it has something real to say, and hide the row if none do.
-  const showProjectsStat = activeProjects > 0 || completedProjects > 0;
-  const showWeeklyStat = weeklyTarget !== "Not set yet";
+  // until it has something real to say (see lib/dashboardStats).
+  const stats = dashboardStatVisibility({
+    activeProjects,
+    completedProjects,
+    weeklyTargetSet: weeklyTarget !== "Not set yet",
+  });
 
   return (
     <>
@@ -107,25 +111,31 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
             </div>
           )}
           <Suspense fallback={<p className="page-loading" role="status">Loading your route…</p>}><CustomPathToday setPage={setPage} /></Suspense>
-          {viewer.showStats && (showProjectsStat || showWeeklyStat) && (
+          {viewer.showStats && !stats.hasAny && profile && (
+            <p className="dashboard-next-step" role="note">
+              Your route is ready — start with today&apos;s session above. Your
+              stats will appear here as you make progress.
+            </p>
+          )}
+          {viewer.showStats && stats.hasAny && (
             <div className="stats-grid">
-              {showProjectsStat && (<Stat
+              {stats.projectsTile && (<Stat
                 icon={<FolderKanban />}
-                label="Active projects"
-                value={String(activeProjects)}
-                sub={completedProjects ? `${completedProjects} completed and ready to showcase` : "Build proof of your skills"}
+                label={stats.projectsTile.label}
+                value={stats.projectsTile.value}
+                sub={stats.projectsTile.sub}
                 color="orange"
                 onClick={() => {
                   try { sessionStorage.setItem("devlearn.scrollTo", "projects"); } catch { /* private mode */ }
                   setPage("mypath");
                 }}
               />)}
-              {showWeeklyStat && (
+              {stats.showWeekly && (
                 <Stat
                   icon={<CalendarDays />}
                   label="Weekly target"
                   value={weeklyTarget}
-                  sub={weeklyTarget === "Not set yet" ? "Set it in Weekly review" : "Weekly streak — no daily guilt"}
+                  sub="Weekly streak — no daily guilt"
                   color="green"
                 />
               )}

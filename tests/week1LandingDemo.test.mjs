@@ -66,9 +66,13 @@ test("example route shows a phase timeline and fresh-route CTA for returning use
   assert.match(css, /\.sample-phase-timeline li::before/);
 });
 
-test("home: no duplicated Tiny build label, zero-stats hidden while fresh", () => {
+test("home: no duplicated Tiny build label, zero-stats hidden until progress", () => {
   assert.equal((today.match(/Tiny build/g) ?? []).length, 1);
-  assert.match(today, /\{!fresh && \(\s*<div className="today-stats">/);
+  // Visual polish PR A: per-stat visibility (lib/dashboardStats)
+  // replaced the all-or-nothing fresh gate — zero stats stay hidden
+  // individually, with next-step framing when none have anything to say.
+  assert.match(today, /\{statVisibility\.hasAny \? \(\s*<div className="today-stats">/);
+  assert.match(today, /today-next-step/);
   assert.match(today, /\{!guided && \(\s*<div className="next-session"/);
 });
 
