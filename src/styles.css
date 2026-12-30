@@ -1117,3 +1117,16 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
   .mobile-bottom-nav{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
 }
 @media(max-width:420px){.topbar{padding-left:max(11px,env(safe-area-inset-left,0px));padding-right:max(11px,env(safe-area-inset-right,0px))}}
+
+/* Roadmap action row spacing (30 Dec 2026 iPhone screenshot): the
+   .top variant zeroed its top margin, so Adjust/Regenerate/Start
+   fresh sat directly on the "Why this route fits you" text, and
+   flex:1 squeezed all three into tall two-line buttons on phones.
+   Give the row breathing room everywhere; on narrow screens use a
+   2+1 grid (odd last button spans full width) so labels breathe. */
+.mypath-actions.top{margin-top:18px}
+@media(max-width:560px){
+  .mypath-actions.top{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mypath-actions.top>*{min-width:0;width:100%;justify-content:center;text-align:center}
+  .mypath-actions.top>:last-child:nth-child(odd){grid-column:1/-1}
+}

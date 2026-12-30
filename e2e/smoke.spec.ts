@@ -29,6 +29,33 @@ test("phase micro-check and I'm-stuck smaller step work without blocking progres
   await expect(save).toBeVisible();
   await save.click();
 
+  // Roadmap action row (30 Dec 2026 screenshot): buttons must clear
+  // the "Why this route fits you" text and not overlap each other.
+  const actions = await page.evaluate(() => {
+    const row = document.querySelector(".mypath-actions.top");
+    const reasons = document.querySelector(".mypath-reasons");
+    if (!row) return null;
+    const rowBox = row.getBoundingClientRect();
+    return {
+      marginTop: Number.parseFloat(getComputedStyle(row).marginTop),
+      gapBelowReasons: reasons ? rowBox.y - reasons.getBoundingClientRect().bottom : null,
+      buttons: [...row.querySelectorAll("button")].map((b) => {
+        const r = b.getBoundingClientRect();
+        return { x: r.x, y: r.y, right: r.right, bottom: r.bottom };
+      }),
+    };
+  });
+  expect(actions).not.toBeNull();
+  expect(actions!.marginTop).toBeGreaterThanOrEqual(12);
+  if (actions!.gapBelowReasons !== null) expect(actions!.gapBelowReasons).toBeGreaterThanOrEqual(12);
+  for (let i = 0; i < actions!.buttons.length; i += 1) {
+    for (let j = i + 1; j < actions!.buttons.length; j += 1) {
+      const a = actions!.buttons[i]; const b = actions!.buttons[j];
+      const overlap = a.x < b.right - 1 && b.x < a.right - 1 && a.y < b.bottom - 1 && b.y < a.bottom - 1;
+      expect(overlap).toBe(false);
+    }
+  }
+
   // Micro-check from the phase list: rate all three prompts, see outcome.
   const toggle = page.getByRole("button", { name: /Phase check · 3 explain-it-back prompts/i }).first();
   await expect(toggle).toBeVisible();

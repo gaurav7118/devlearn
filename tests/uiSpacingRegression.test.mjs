@@ -42,3 +42,13 @@ test("standalone PWA topbar clears the iOS status bar safe area", () => {
   assert.match(css, /\.mobile-bottom-nav\{[^}]*env\(safe-area-inset-bottom\)/);
   assert.match(css, /\.main\{padding-bottom:calc\(78px \+ env\(safe-area-inset-bottom\)\)\}/);
 });
+
+// Regression (30 Dec 2026 iPhone screenshot): .mypath-actions.top had
+// margin-top:0, so the Adjust/Regenerate/Start-fresh buttons touched
+// the "Why this route fits you" text and squeezed into tall two-line
+// buttons on phones.
+test("roadmap action row clears the why-this-route text and breathes on mobile", () => {
+  assert.match(css, /\.mypath-actions\.top\{margin-top:18px\}/);
+  assert.match(css, /@media\(max-width:560px\)\{\s*\.mypath-actions\.top\{display:grid;grid-template-columns:1fr 1fr;gap:10px\}/);
+  assert.match(css, /\.mypath-actions\.top>:last-child:nth-child\(odd\)\{grid-column:1\/-1\}/);
+});
