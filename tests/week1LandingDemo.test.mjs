@@ -79,7 +79,7 @@ test("home: no duplicated Tiny build label, zero-stats hidden until progress", (
 test("home contrast and toolbar declutter rules are present", () => {
   assert.match(css, /\.today-stats\{font-size:12\.5px;color:#b8c6da\}/);
   assert.match(css, /\.app-shell\[data-theme="light"\] \.today-stats\{color:#42566e\}/);
-  assert.match(css, /@media\(max-width:760px\)\{\s*\/\* Toolbar declutter[\s\S]*?\.week-pill\{display:none\}/);
+  assert.ok(!/week-pill/.test(css), "removed Personal roadmap pill CSS must not return");
   // Axe caught white-on-accent in the demo toggle (dark theme accent
   // is a light blue): selected label must be dark navy there.
   assert.match(css, /\.difference-toggle button\.selected\{background:var\(--dl-accent\);color:#0b1220\}/);
