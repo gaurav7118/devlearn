@@ -8,11 +8,14 @@ import { todayKey } from "../lib/date";
 import { needsGraphRefresh } from "../lib/graphRefresh";
 import SamplePlanCard from "../components/SamplePlanCard";
 import MicroCheckCard from "../components/MicroCheckCard";
+import ProofCardShare from "../components/ProofCardShare";
+import { deriveProofCard } from "../lib/proofCard";
 import { consumeFreshRouteRequest } from "../lib/navigation";
 import { resourceMetaLine } from "../lib/resourceLabels";
 import { trackFunnelEventOnce } from "../lib/analytics";
 import { generatePath, interviewCountdownWeeks, replanPath, type GeneratedPath } from "../lib/pathEngine";
 import {
+  activityDates,
   dynamicTimeline,
   dynamicWeekDates,
   incompletePrerequisites,
@@ -21,6 +24,7 @@ import {
   phaseProgress,
   skillState,
   skillUndoMessage,
+  weeklyStreak,
   type SkillFilter,
 } from "../lib/pathProgress";
 import {
@@ -938,6 +942,27 @@ function PathView({
     [path, skillCompletions, completions, today, learner.studyDays],
   );
   const completedProjects = progress.projectsDone;
+  const proofCard = deriveProofCard({
+    goalTitle: goal?.title ?? path.goalId,
+    weeklyHours: path.weeklyHours,
+    totalWeeks: progress.totalWeeks,
+    remainingWeeks: timeline.remainingWeeks,
+    skillsDone: progress.skillsDone,
+    skillsKnown: progress.skillsKnown,
+    skippedAtStart: path.skipped.length,
+    skillsTotal: progress.skillsTotal,
+    projectsDone: progress.projectsDone,
+    projectsTotal: progress.projectsTotal,
+    shippedProjectTitles: [...new Set([...path.completedProjectIds, ...path.projectIds])]
+      .filter((id) => Boolean(completions[id]?.completedAt) || path.completedProjectIds.includes(id))
+      .map((id) => SKILL_GRAPH.projects.find((project) => project.id === id)?.title)
+      .filter((title): title is string => Boolean(title)),
+    percent: progress.percent,
+    streak: weeklyStreak(activityDates(skillCompletions, completions), today),
+    finishDateLabel: progress.allDone ? null : formatDate(timeline.projectedFinishDate),
+    allDone: progress.allDone,
+  });
+
   // One calendar model everywhere: week count, honest check and
   // finish dates all derive from the current pace, so a pace change
   // in Weekly review updates this page instead of leaving stale
@@ -1146,6 +1171,7 @@ function PathView({
             Regenerate path
           </button>
         )}
+        {saved && <ProofCardShare card={proofCard} buttonClassName="mypath-secondary" />}
         {saved && onStartFresh && (
           <button type="button" className="mypath-secondary" onClick={onStartFresh}>
             Start a fresh route
