@@ -1384,3 +1384,24 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 .topbar{min-height:calc(80px + env(safe-area-inset-top,0px));height:auto;padding-top:calc(14px + env(safe-area-inset-top,0px));padding-bottom:14px;align-items:center}
 .topbar .theme-toggle,.topbar .auth-action,.topbar .sync-pill{min-height:44px}
 }
+
+/* Proof-card popup on iPhone (30 Dec 2026): modal backdrop sat below
+   the mobile bottom nav (z 10 vs 40), cutting off Download image.
+   Modal now above nav; card compacted so actions fit without hunt. */
+.modal-backdrop{z-index:60}
+.toast{z-index:70}
+@media(max-width:560px){
+.proof-card-modal{padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px))}
+.proof-card-preview{padding:16px;gap:8px}
+.proof-card-headline{font-size:25px}
+.proof-card-subline{font-size:14px}
+.proof-card-stats{gap:10px}
+.proof-card-stats b{font-size:17px}
+.proof-card-note{font-size:12px}
+}
+
+/* Topbar height trim (30 Dec 2026): 80px read too tall in screenshot;
+   68px with 10px padding keeps button breathing room, slimmer bar. */
+@media(min-width:761px){
+.topbar{min-height:calc(68px + env(safe-area-inset-top,0px));padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:10px}
+}

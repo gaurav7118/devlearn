@@ -125,5 +125,10 @@ test("topbar has its own surface on desktop", () => {
 });
 
 test("topbar buttons keep top and bottom breathing room", () => {
-  assert.match(css, /\.topbar\{min-height:calc\(80px \+ env\(safe-area-inset-top,0px\)\);height:auto;padding-top:calc\(14px/);
+  assert.match(css, /\.topbar\{min-height:calc\(68px \+ env\(safe-area-inset-top,0px\)\);padding-top:calc\(10px/);
+});
+
+test("modal sits above mobile bottom nav", () => {
+  assert.match(css, /\.modal-backdrop\{z-index:60\}/);
+  assert.match(css, /\.proof-card-headline\{font-size:25px\}/);
 });
