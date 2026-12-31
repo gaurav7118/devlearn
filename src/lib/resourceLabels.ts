@@ -147,3 +147,46 @@ export const resourceMetaLine = (
   ];
   return segments.filter(Boolean).join(" · ");
 };
+
+/** Short why for chip rendering; full sentence stays in resourceWhyChosen. */
+export const resourceWhyShort = (resource: SkillResource): string => {
+  if (resource.language && resource.language !== "English") return `${resource.language} alternative`;
+  if (resource.shared) return "Shared reference";
+  const level = resourceLevel(resource);
+  if (level === "deep") return "Deep material";
+  if (level === "basics") return "Foundations first";
+  switch (resource.kind) {
+    case "docs": return "Reference while you build";
+    case "exercise": return "Hands-on practice";
+    case "course": return "Structured course";
+    case "article": return "Focused read";
+    default: return "Core explanation";
+  }
+};
+
+export type ResourceMetaChips = { chips: string[]; why: string; whyFull: string };
+
+/**
+ * Scannable chip form of the meta line (density Phase 1, 31 Dec
+ * screenshots): same facts as resourceMetaLine — recommended, level,
+ * kind/source, year, language, checked, speed tip, hours, free —
+ * as short chips plus a short why, instead of one grey wall.
+ */
+export const resourceMetaChips = (
+  resource: SkillResource,
+  options: ResourceMetaOptions = {},
+): ResourceMetaChips => ({
+  chips: [
+    options.recommended ? "Recommended" : "",
+    options.levelLabel || LEVEL_LABEL[resourceLevel(resource)],
+    `${KIND_LABEL[resource.kind]} · ${resourceSource(resource)}`,
+    resource.publishedYear ? String(resource.publishedYear) : "",
+    resource.language && resource.language !== "English" ? resource.language : "",
+    resourceCheckedLabel(resource),
+    options.speedTip ?? "",
+    options.includeHours && resource.hours ? `~${resource.hours}h` : "",
+    "free",
+  ].filter(Boolean),
+  why: resourceWhyShort(resource),
+  whyFull: resourceWhyChosen(resource),
+});
