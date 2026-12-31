@@ -1850,3 +1850,9 @@ html,.main{scroll-padding-top:96px;scroll-padding-bottom:calc(88px + env(safe-ar
 .micro-check-submit:disabled,.mypath-complete-btn:disabled{
   opacity:1;background:var(--dl-surface-raised);border:1px solid var(--dl-border);
   color:var(--dl-muted);box-shadow:none;cursor:not-allowed;transform:none;filter:none}
+
+@media(max-width:560px){
+  .today-skill-actions{gap:0 12px}
+  .today-skill-actions button{font-size:12.5px;white-space:nowrap}
+  .mypath-phase-main b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
