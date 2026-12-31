@@ -783,3 +783,48 @@ test("density: Home/Roadmap strips and compact rows on desktop", async ({ page }
   expect(actionBoxes!.stuckH).toBeGreaterThanOrEqual(44);
   expect(actionBoxes!.cardH).toBeLessThanOrEqual(220);
 });
+
+// Sample/SEO/About flattening (31 Dec 2026): no giant wrapping
+// card, stats are one strip, exactly two CTAs, About sections
+// unboxed. Guards the deferred second density PR.
+test("flattening: sample article unboxed, stat strip, about unboxed", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/sample-route");
+  const article = page.locator(".sample-plan");
+  await expect(article).toBeVisible();
+  const articleStyle = await article.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return {
+      borderTopWidth: style.borderTopWidth,
+      width: el.getBoundingClientRect().width,
+    };
+  });
+  expect(articleStyle.borderTopWidth).toBe("0px");
+  expect(articleStyle.width).toBeLessThanOrEqual(760);
+  const stats = page.locator(".sample-plan-stats");
+  await expect(stats).toBeVisible();
+  const statsBox = await stats.boundingBox();
+  expect(statsBox!.height).toBeLessThanOrEqual(72);
+  await expect(page.locator(".sample-plan .primary-btn.guest-cta")).toHaveCount(2);
+  await expect(page.locator(".sample-plan-cta-bottom")).toBeVisible();
+
+  await page.goto("/about");
+  await expect(page.locator(".about-page h1")).toBeVisible();
+  const borders = await page.evaluate(() =>
+    [".about-hero", ".difference-demo", ".guest-step"].map((selector) => {
+      const el = document.querySelector(selector);
+      return el ? getComputedStyle(el).borderTopWidth : "missing";
+    }),
+  );
+  expect(borders).toEqual(["0px", "0px", "0px"]);
+
+  // No horizontal overflow at phone width on either page.
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ["/sample-route", "/about"]) {
+    await page.goto(path);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow, path).toBeLessThanOrEqual(0);
+  }
+});
