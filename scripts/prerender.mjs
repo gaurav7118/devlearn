@@ -237,6 +237,11 @@ const personaBody = (persona, plan) => {
   return (
     `<h1>${esc(persona.heading)}</h1>${summaryFor(persona, plan)}` +
     intro +
+    // Mirror the in-app card: primary action + trust claims near
+    // the top, not only after phases and FAQs.
+    `<p><a href="/mypath">Build my route — 6 questions</a></p>` +
+    `<p>Free resources — no course to sell · Skips what you already know · ` +
+    `Fits your weekly hours · No sign-up needed.</p>` +
     seoSections +
     (plan.whyLines.length
       ? `<h2>Why this route fits</h2><ul>${plan.whyLines.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>`
