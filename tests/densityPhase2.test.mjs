@@ -19,7 +19,7 @@ test("settings: no appearance tip, one primary Export backup", () => {
 test("displayed totals rounded, honest maths exact", () => {
   for (const f of ["src/components/DifferenceDemo.tsx","src/components/SamplePlanCard.tsx","src/pages/MyPathPage.tsx","src/components/CustomPathToday.tsx","src/lib/samplePlan.ts"])
     assert.ok(read(f).includes("approxHours"), f);
-  assert.match(read("src/pages/MyPathPage.tsx"), /Honest check:<\/b> \{path\.totalHours\}h/);
+  assert.match(read("src/pages/MyPathPage.tsx"), /Honest check:<\/b> \{approxHours\(path\.totalHours\)\} at/);
   assert.ok(read("scripts/prerender.mjs").includes("Math.round(plan.path.totalHours)"));
 });
 test("legal unboxed, review save hint, chosen line once on About", () => {

@@ -12,6 +12,7 @@ const args = [
   "src/lib/date.ts",
   "src/lib/workspaceActions.ts",
   "src/lib/authActions.ts",
+  "src/lib/signInPending.ts",
   "src/types.ts",
   "src/data/legacyWeeks.ts",
   "src/data/seedData.ts",
