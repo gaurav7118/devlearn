@@ -1661,3 +1661,74 @@ html,.main{scroll-padding-top:96px;scroll-padding-bottom:calc(88px + env(safe-ar
   .mypath-phases .micro-check:has(.micro-check-body){grid-column:1/-1}
   .mypath-phases .micro-check-toggle{padding-left:0}
 }
+
+/* Sample/SEO/About flattening (31 Dec 2026, deferred second
+   density PR after Home+Roadmap #131). The example-route article
+   sat inside one giant bordered card (~1080px wide, text in a
+   ~660px column, right third empty) with stat cards, phase rows
+   and an FAQ card nested inside it. Same rule as #131: cards are
+   for actionable units; facts are strips/rows/lists. The article
+   is now a centred readable column with headings + lists, stats
+   are one divider strip (like the Roadmap strip), FAQ is a plain
+   list, and the two CTAs (top with trust strip, bottom strip)
+   are the only primary fills. SEO copy, prerender, FAQ schema
+   and canonicals are untouched. 44px targets and #129 contrast
+   rules preserved. */
+.sample-plan{border:0;background:transparent;padding:0;margin:8px auto 24px;max-width:760px}
+.app-shell[data-theme="light"] .sample-plan{background:transparent;border:0}
+.guest-landing .sample-plan{margin:26px auto 24px}
+/* Stats: one strip with dividers, not four boxes with empty
+   lower halves. Wraps 2x2 on phones. */
+.sample-plan-stats{display:flex;flex-wrap:wrap;gap:0;margin:0 0 4px;border:1px solid var(--dl-border);border-radius:12px;background:var(--dl-surface);overflow:hidden}
+.sample-plan-stats>div{flex:1 1 150px;padding:9px 14px;border:0;border-radius:0;background:transparent}
+.sample-plan-stats>div+div{border-left:1px solid var(--dl-border)}
+.sample-plan-stats b{font-size:14px}
+.sample-plan-stats span{font-size:11.5px}
+@media(max-width:760px){
+  .sample-plan-stats>div{flex:1 1 44%;padding:8px 12px}
+  .sample-plan-stats>div:nth-child(3){border-left:0}
+  .sample-plan-stats>div:nth-child(n+3){border-top:1px solid var(--dl-border)}
+}
+.sample-plan-cta-top{margin:16px 0 18px}
+.sample-plan-why{gap:4px;margin-bottom:8px}
+/* Week rows: dense list rows, meta stays on the title line,
+   items wrap inline instead of owning tall stacked rows. */
+.sample-plan-weeks{gap:0;margin-bottom:6px}
+.sample-plan-weeks>li{padding:8px 0}
+.sample-plan-weeks ul{margin:3px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:2px 16px;line-height:1.55}
+.sample-phase-timeline{margin:8px 0 4px}
+.sample-phase-timeline li{padding:5px 0 5px 2px}
+.sample-phase-timeline li::before{top:29px}
+.sample-phase-node{width:24px;height:24px}
+/* SEO sections + FAQ: headings and plain lists separated by
+   hairlines only — no nested card chrome. */
+.sample-plan-seo{padding-top:14px;margin-top:14px}
+.sample-plan-faq>div{padding:10px 0}
+.sample-plan-phases{margin:14px 0 0}
+/* Bottom CTA: strip with divider, note beside the button. */
+.sample-plan-cta-bottom{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:18px;padding-top:16px;border-top:1px solid var(--dl-border)}
+.sample-plan-cta-bottom .guest-note{flex:1 1 240px;margin:0}
+@media(max-width:560px){.sample-plan-cta-bottom .guest-cta{width:100%;justify-content:center}}
+.sample-plan-routes{margin-top:16px}
+/* About + guest landing: hero/final/difference lose card chrome;
+   the page column and hairline dividers carry the structure.
+   Difference demo keeps its content and toggle, just unboxed. */
+.about-hero{border:0;background:transparent;padding:36px 16px 12px;margin-bottom:20px}
+.about-final{border:0;background:transparent;border-top:1px solid var(--dl-border);border-radius:0;margin-top:32px;padding:28px 16px 8px}
+.about-section{margin-top:32px}
+.difference-demo{border:0;background:transparent;padding:0;margin:0 0 20px}
+.about-page .difference-demo{margin:0 0 4px}
+.difference-panel{margin-top:12px}
+.difference-reliability{margin-top:14px;padding-top:12px}
+/* How-it-works steps: unbordered two-column row (stacks on
+   phone), no tall cards with empty bottom halves. */
+.guest-steps{gap:16px 28px;margin-bottom:8px}
+.guest-step{border:0;background:transparent;padding:2px 0}
+.app-shell[data-theme="light"] .guest-step{background:transparent;border:0}
+.guest-step-num{margin-bottom:8px}
+@media(max-width:760px){
+  .about-hero{padding:24px 4px 8px}
+  .about-final{padding:24px 4px 4px}
+  .guest-steps{gap:14px}
+}
+.guest-step-btn:hover b{color:var(--dl-link)}
