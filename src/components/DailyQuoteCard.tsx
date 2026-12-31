@@ -8,8 +8,7 @@ type DailyQuoteCardProps = {
 
 export default function DailyQuoteCard({ quote, author, onRefresh }: DailyQuoteCardProps) {
   return (
-    <section className="daily-quote panel">
-      <div className="quote-mark">“</div>
+    <section className="daily-quote" aria-label="A thought for today">
       <div className="quote-content">
         <span className="eyebrow">A THOUGHT FOR TODAY</span>
         <blockquote>{quote}</blockquote>

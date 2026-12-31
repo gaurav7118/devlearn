@@ -287,9 +287,12 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
               : ""}
           </h2>
         </div>
-        <button className="text-btn" onClick={() => setPage("mypath")}>
-          Full roadmap <ArrowUpRight size={14} />
-        </button>
+        <div className="today-head-actions">
+          <ProofCardShare card={proofCard} buttonClassName="mypath-secondary" />
+          <button className="text-btn" onClick={() => setPage("mypath")}>
+            Full roadmap <ArrowUpRight size={14} />
+          </button>
+        </div>
       </div>
 
       {profile.interview && path.goalId === "ai-interview-prep" && !progress.allDone && (
@@ -343,10 +346,6 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
             : `At your current pace finish is ~${formatDate(timeline.projectedFinishDate)} (planned ${formatDate(timeline.plannedFinishDate)}). The date moves with you — no catching-up debt.`}
         </p>
       )}
-
-      <div className="today-share">
-        <ProofCardShare card={proofCard} buttonClassName="mypath-secondary" />
-      </div>
 
       {progress.allDone ? (
         <p className="today-done">
@@ -519,14 +518,16 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                       )
                     }
                   />
-                  <button
-                    type="button"
-                    className="today-know"
-                    onClick={() => markSkill(item.skill.id, item.skill.title, "known")}
-                  >
-                    I know this — skip
-                  </button>
-                  <StuckStep skill={item.skill} resource={item.resource} />
+                  <div className="today-skill-actions">
+                    <button
+                      type="button"
+                      className="today-know"
+                      onClick={() => markSkill(item.skill.id, item.skill.title, "known")}
+                    >
+                      I know this — skip
+                    </button>
+                    <StuckStep skill={item.skill} resource={item.resource} />
+                  </div>
                 </div>
               </li>
             ))}

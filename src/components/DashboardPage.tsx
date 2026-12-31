@@ -1,5 +1,4 @@
-import { ArrowRight, ArrowUpRight, CalendarDays, Cloud, FolderKanban, Sparkles } from "lucide-react";
-import Stat from "./Stat";
+import { ArrowRight, ArrowUpRight, CalendarDays, FolderKanban, Sparkles } from "lucide-react";
 import { Suspense, lazy } from "react";
 const CustomPathToday = lazy(() => import("./CustomPathToday"));
 import DailyQuoteCard from "./DailyQuoteCard";
@@ -104,12 +103,9 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
               <CalendarDays size={16} /> View roadmap <ArrowUpRight size={14} />
             </button>
           </div>
-          {viewer.showLocalNotice && (
-            <div className="local-notice" role="note">
-              <Cloud size={15} />
-              <span>Saved on this device. Use “Sign in to sync” above to sync across devices.</span>
-            </div>
-          )}
+          {/* No "Saved on this device" strip here: the header sync
+              indicator + "Sign in to sync" already carry that state
+              and action (one owner per fact, density pass 31 Dec). */}
           <Suspense fallback={<p className="page-loading" role="status">Loading your route…</p>}><CustomPathToday setPage={setPage} /></Suspense>
           {viewer.showStats && !stats.hasAny && profile && (
             <p className="dashboard-next-step" role="note">
@@ -118,26 +114,37 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
             </p>
           )}
           {viewer.showStats && stats.hasAny && (
-            <div className="stats-grid">
-              {stats.projectsTile && (<Stat
-                icon={<FolderKanban />}
-                label={stats.projectsTile.label}
-                value={stats.projectsTile.value}
-                sub={stats.projectsTile.sub}
-                color="orange"
-                onClick={() => {
-                  try { sessionStorage.setItem("devlearn.scrollTo", "projects"); } catch { /* private mode */ }
-                  setPage("mypath");
-                }}
-              />)}
+            <div className="dashboard-strips">
+              {stats.projectsTile && (
+                <button
+                  type="button"
+                  className="dashboard-stat-strip"
+                  aria-label={`${stats.projectsTile.label}: ${stats.projectsTile.value}. ${stats.projectsTile.sub}`}
+                  onClick={() => {
+                    try { sessionStorage.setItem("devlearn.scrollTo", "projects"); } catch { /* private mode */ }
+                    setPage("mypath");
+                  }}
+                >
+                  <FolderKanban size={16} aria-hidden="true" />
+                  <span>
+                    <b>{stats.projectsTile.label} · {stats.projectsTile.value}</b>
+                    {" — "}{stats.projectsTile.sub}
+                  </span>
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </button>
+              )}
               {stats.showWeekly && (
-                <Stat
-                  icon={<CalendarDays />}
-                  label="Weekly target"
-                  value={weeklyTarget}
-                  sub="Weekly streak — no daily guilt"
-                  color="green"
-                />
+                /* Weekly target lives in the sidebar goal row on
+                   desktop (one owner per fact). The sidebar is hidden
+                   on phones, so there it survives as this one-line
+                   strip instead of the old full-width card. */
+                <p className="weekly-target-strip">
+                  <CalendarDays size={15} aria-hidden="true" />
+                  <span>
+                    <b>Weekly target {weeklyTarget}</b>
+                    {" · Weekly streak — no daily guilt"}
+                  </span>
+                </p>
               )}
             </div>
           )}

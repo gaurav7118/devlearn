@@ -31,6 +31,7 @@ export default function MicroCheckCard({
   phaseSkills,
   nextPhaseTitle,
   defaultOpen = false,
+  compact = false,
 }: {
   phaseId: string;
   phaseTitle: string;
@@ -39,6 +40,9 @@ export default function MicroCheckCard({
   /** Phase after this one on the route, for the got-it pointer. */
   nextPhaseTitle?: string;
   defaultOpen?: boolean;
+  /** Phase-list rows: short visible label, full name in aria-label,
+      so the toggle fits the compact row instead of its own line. */
+  compact?: boolean;
 }) {
   const prompts = useMemo(() => deriveMicroCheckPrompts(phaseSkills), [phaseSkills]);
   const [open, setOpen] = useState(defaultOpen);
@@ -87,12 +91,23 @@ export default function MicroCheckCard({
         className="micro-check-toggle"
         aria-expanded={open}
         aria-controls={`micro-check-${phaseId}`}
+        aria-label={
+          compact
+            ? `Phase check · 3 explain-it-back prompts (~5 min)${
+                result && !justCompleted
+                  ? ` · last time: ${MICRO_CHECK_RATING_LABELS[result.overall]}`
+                  : ""
+              }`
+            : undefined
+        }
         onClick={() => setOpen((current) => !current)}
       >
         <span>
-          Phase check · 3 explain-it-back prompts (~5 min)
+          {compact ? "Phase check" : "Phase check · 3 explain-it-back prompts (~5 min)"}
           {result && !justCompleted
-            ? ` · last time: ${MICRO_CHECK_RATING_LABELS[result.overall]}`
+            ? compact
+              ? ` · ${MICRO_CHECK_RATING_LABELS[result.overall]}`
+              : ` · last time: ${MICRO_CHECK_RATING_LABELS[result.overall]}`
             : ""}
         </span>
         <ChevronDown size={14} className={open ? "rotated" : ""} />
