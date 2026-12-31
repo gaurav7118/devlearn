@@ -126,14 +126,18 @@ export default function SamplePlanCard({
           Proof projects: {sample.projectTitles.join(" · ")}.
         </p>
       )}
-      <button type="button" className="primary-btn guest-cta" onClick={onBuildOwn}>
-        {ctaLabel} <ArrowRight size={15} />
-      </button>
-      <p className="guest-note">
-        {hasSavedRoute
-          ? "Example only — your current route stays untouched until you start a new one."
-          : "Example only — nothing is saved until you build and start your own path."}
-      </p>
+      {/* Bottom action as a strip, not a card: top + bottom are the
+          only two CTAs on the page (no middle repeat). */}
+      <div className="sample-plan-cta-bottom">
+        <button type="button" className="primary-btn guest-cta" onClick={onBuildOwn}>
+          {ctaLabel} <ArrowRight size={15} />
+        </button>
+        <p className="guest-note">
+          {hasSavedRoute
+            ? "Example only — your current route stays untouched until you start a new one."
+            : "Example only — nothing is saved until you build and start your own path."}
+        </p>
+      </div>
       <nav className="sample-plan-routes" aria-label="More example routes">
         <span className="sample-plan-routes-label">More example routes:</span>
         {PERSONA_ROUTES.filter((route) => route.id !== persona.id).map((route) => (
