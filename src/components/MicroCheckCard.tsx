@@ -14,7 +14,7 @@ import {
   type MicroCheckRating,
   type MicroCheckResult,
 } from "../lib/microCheck";
-import { resourceMetaLine } from "../lib/resourceLabels";
+import { ResourceMeta } from "./SkillActionBits";
 
 const RATING_OPTIONS: MicroCheckRating[] = ["got-it", "shaky", "revisit"];
 
@@ -187,15 +187,18 @@ export default function MicroCheckCard({
                     <b>{skill.title}</b>{" "}
                     <span>({MICRO_CHECK_RATING_LABELS[rating].toLowerCase()})</span>
                     {resource && (
-                      <a
-                        href={resource.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={() => markResourceOpened(skill.id)}
-                      >
-                        {resource.title} <ExternalLink size={12} />
-                        <span>{resourceMetaLine(resource, { includeHours: true })}</span>
-                      </a>
+                      <>
+                        <a
+                          className="resource-link"
+                          href={resource.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={() => markResourceOpened(skill.id)}
+                        >
+                          {resource.title} <ExternalLink size={12} />
+                        </a>
+                        <ResourceMeta resource={resource} options={{ includeHours: true }} />
+                      </>
                     )}
                   </li>
                 ))}

@@ -4,7 +4,7 @@ import type { Skill, SkillResource } from "../types";
 import { trackStuckUsed } from "../lib/analytics";
 import { markResourceOpened } from "../lib/learnerPathStorage";
 import { deriveStuckOptions } from "../lib/microCheck";
-import { resourceMetaLine } from "../lib/resourceLabels";
+import { ResourceMeta } from "./SkillActionBits";
 
 /**
  * "I'm stuck" smaller step (Week 2) for one Today focus skill: a
@@ -33,11 +33,12 @@ export default function StuckStep({
       <button
         type="button"
         className="stuck-toggle"
+        aria-label="I'm stuck — smaller step"
         aria-expanded={open}
         aria-controls={`stuck-${skill.id}`}
         onClick={toggle}
       >
-        <LifeBuoy size={13} /> I&rsquo;m stuck — smaller step
+        <LifeBuoy size={13} /> I&rsquo;m stuck
       </button>
       {open && (
         <div id={`stuck-${skill.id}`} className="stuck-body" role="note" aria-label={`Smaller steps for ${skill.title}`}>
@@ -57,15 +58,18 @@ export default function StuckStep({
                 </b>
                 <p>{option.detail}</p>
                 {option.resource && option.kind !== "slice" && (
-                  <a
-                    href={option.resource.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => markResourceOpened(skill.id)}
-                  >
-                    {option.resource.title} <ExternalLink size={12} />
-                    <span>{resourceMetaLine(option.resource, { includeHours: true })}</span>
-                  </a>
+                  <>
+                    <a
+                      className="resource-link"
+                      href={option.resource.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => markResourceOpened(skill.id)}
+                    >
+                      {option.resource.title} <ExternalLink size={12} />
+                    </a>
+                    <ResourceMeta resource={option.resource} options={{ includeHours: true }} />
+                  </>
                 )}
               </li>
             ))}
