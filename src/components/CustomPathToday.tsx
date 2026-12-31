@@ -478,7 +478,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                       <button
                         type="button"
                         className="today-more-options"
-                        aria-label={`More options (${item.alternatives.length}) for ${item.skill.title}`}
+                        aria-label={`More (${item.alternatives.length}) options for ${item.skill.title}`}
                         aria-expanded={expandedOptions.has(item.skill.id)}
                         aria-controls={`today-options-${item.skill.id}`}
                         onClick={() =>
