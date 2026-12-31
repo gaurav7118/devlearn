@@ -97,7 +97,9 @@ test("sample route: example-person wording, named proof projects", () => {
 test("sitemap: only indexable pages, no personal /mypath", () => {
   const sitemap = readFileSync(new URL("../public/sitemap.xml", import.meta.url), "utf8");
   assert.ok(!sitemap.includes("/mypath"));
-  for (const path of ["/", "/sample-route", "/privacy", "/terms"]) {
+  // Trailing-slash form: GitHub Pages redirects /page to /page/ and
+  // Google indexes the slash version, so the sitemap names it directly.
+  for (const path of ["/", "/sample-route/", "/privacy/", "/terms/"]) {
     assert.ok(sitemap.includes(`https://devlearner.co.in${path}<`), path);
   }
 });

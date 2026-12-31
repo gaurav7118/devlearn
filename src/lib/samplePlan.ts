@@ -63,10 +63,10 @@ export const PERSONA_ROUTES: PersonaRoute[] = [
     id: "sample-route",
     path: "/sample-route",
     linkLabel: "Backend developer → AI Engineer",
-    title: "Example AI Engineer route · DevLearner",
-    heading: "Example route: backend developer switching to AI",
+    title: "Backend developer to AI Engineer roadmap · DevLearner",
+    heading: "Backend developer to AI Engineer roadmap",
     description:
-      "A real DevLearner example route: backend developer switching to AI at 5 hrs/week — weeks, hours, skips and proof projects from the same engine that builds yours.",
+      "Backend developer switching to AI Engineer? This example route reuses your APIs, databases and Docker, skips what you know, and adds ML and LLM skills at 5 hrs/week — free resources, honest weeks.",
     personaLabel:
       "Backend developer · 5+ years · Python, SQL, Docker · 5 hrs/week on Mon, Wed, Sat",
     profile: baseProfile,
@@ -128,10 +128,10 @@ export const PERSONA_ROUTES: PersonaRoute[] = [
     id: "frontend-developer-to-ai-engineer-roadmap",
     path: "/frontend-developer-to-ai-engineer-roadmap",
     linkLabel: "Frontend developer → AI Engineer",
-    title: "Frontend developer to AI Engineer roadmap · DevLearner",
-    heading: "Frontend developer to AI Engineer roadmap",
+    title: "Frontend developer to AI Engineer roadmap: reuse React & TypeScript · DevLearner",
+    heading: "Frontend developer to AI Engineer roadmap: reuse what you know",
     description:
-      "React and TypeScript already in hand? This example route reuses your frontend strengths, adds Python and LLM skills in the right order, and skips what you already know.",
+      "For frontend developers anywhere: reuse React, TypeScript and API fluency, then add Python, ML foundations and LLM apps in the right order — skipping what you already know, free resources only.",
     personaLabel:
       "Frontend developer · 2–5 years · React, TypeScript · 5 hrs/week on Mon, Wed, Sat",
     profile: (nowIso) => ({
@@ -151,9 +151,9 @@ export const PERSONA_ROUTES: PersonaRoute[] = [
   {
     id: "frontend-to-ai-engineer-roadmap-india",
     path: "/frontend-to-ai-engineer-roadmap-india",
-    linkLabel: "Frontend → AI Engineer (India)",
-    title: "Frontend to AI Engineer roadmap for developers in India · DevLearner",
-    heading: "Frontend to AI Engineer roadmap (India)",
+    linkLabel: "Frontend → AI Engineer in India (Hindi/Hinglish)",
+    title: "Frontend to AI Engineer roadmap in India: Hindi/Hinglish resources · DevLearner",
+    heading: "Frontend to AI Engineer roadmap for India, with Hindi/Hinglish resources",
     description:
       "React and TypeScript transfer further than you think. This example route for a frontend developer in India adds Python, ML foundations and LLM skills in order, with free resources including Hindi and Hinglish alternatives from Indian creators.",
     personaLabel:

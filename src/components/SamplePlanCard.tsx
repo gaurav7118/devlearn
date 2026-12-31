@@ -106,7 +106,7 @@ export default function SamplePlanCard({
         {PERSONA_ROUTES.filter((route) => route.id !== persona.id).map((route, index) => (
           <span key={route.id}>
             {index > 0 ? " · " : ""}
-            <a href={route.path}>{route.linkLabel}</a>
+            <a href={`${route.path}/`}>{route.linkLabel}</a>
           </span>
         ))}
       </nav>
