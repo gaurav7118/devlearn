@@ -56,8 +56,19 @@ test("phase micro-check and I'm-stuck smaller step work without blocking progres
     }
   }
 
+  // Phase row expands to its skill list with week labels (clarity
+  // 2027-01-01), single-open, separate from Phase check.
+  const phaseToggle = page.getByRole("button", { name: /show skill list/i }).first();
+  await expect(phaseToggle).toBeVisible();
+  await phaseToggle.click();
+  const phaseSkills = page.locator(".phase-skill-list").first();
+  await expect(phaseSkills).toBeVisible();
+  await expect(phaseSkills.getByText(/Week \d+/).first()).toBeVisible();
+  await page.getByRole("button", { name: /hide skill list/i }).first().click();
+  await expect(page.locator(".phase-skill-list")).toHaveCount(0);
+
   // Micro-check from the phase list: rate all three prompts, see outcome.
-  const toggle = page.getByRole("button", { name: /Phase check · 3 explain-it-back prompts/i }).first();
+  const toggle = page.getByRole("button", { name: /Phase check · Quick check — 3 sample questions from this phase/i }).first();
   await expect(toggle).toBeVisible();
   await toggle.click();
   await expect(page.getByText(/never blocks your route/i)).toBeVisible();

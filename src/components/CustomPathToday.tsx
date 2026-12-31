@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { approxHours } from "../lib/formatHours";
+import { goToPrerequisiteLabel, skipSkillLabel } from "../lib/clarityLabels";
 import {
   ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, ExternalLink, Flame,
   FolderKanban, RefreshCw, Route, Sparkles,
@@ -244,7 +245,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
       missing.length > 0
         ? {
             warning: true,
-            action: { label: "Do that first", onClick: () => setPage("mypath") },
+            action: { label: goToPrerequisiteLabel(missing.map((skill) => skill.title)), onClick: () => setPage("mypath") },
           }
         : undefined,
     );
@@ -491,14 +492,6 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                         />
                       </button>
                     )}
-                    <button
-                      type="button"
-                      className="today-know"
-                      aria-label={`I know this — skip ${item.skill.title}`}
-                      onClick={() => markSkill(item.skill.id, item.skill.title, "known")}
-                    >
-                      I know this
-                    </button>
                     <StuckStep skill={item.skill} resource={item.resource} />
                   </div>
                   {item.alternatives.length > 0 && expandedOptions === item.skill.id && (
@@ -524,6 +517,15 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                       </ul>
                     </div>
                   )}
+                  <button
+                    type="button"
+                    className="today-know today-skip-skill"
+                    title={item.skill.title}
+                    aria-label={`Skip ${item.skill.title} — I already know it`}
+                    onClick={() => markSkill(item.skill.id, item.skill.title, "known")}
+                  >
+                    {skipSkillLabel(item.skill.title)}
+                  </button>
                 </div>
               </li>
             ))}

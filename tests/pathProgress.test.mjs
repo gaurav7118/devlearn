@@ -423,11 +423,11 @@ test("prerequisite note + undo copy: upfront heads-up, immediate action", () => 
   assert.equal(prerequisiteNoteText([]), "");
   assert.equal(
     prerequisiteNoteText(["Prompt design fundamentals"]),
-    "Builds on Prompt design fundamentals — isn't done yet.",
+    "Needs Prompt design fundamentals first — not done yet.",
   );
   assert.equal(
     prerequisiteNoteText(["A", "B"]),
-    "Builds on A, B — aren't done yet.",
+    "Needs A and B first — not done yet.",
   );
   assert.equal(skillUndoMessage("NumPy", "done"), "Marked done · NumPy");
   assert.equal(skillUndoMessage("NumPy", "known"), "Marked as known · NumPy");

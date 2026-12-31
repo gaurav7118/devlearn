@@ -9,6 +9,7 @@ import {
 import type { ProjectCompletions, SkillCompletions, SkillState } from "./learnerPathStorage";
 import { skillStateOf } from "./learnerPathStorage";
 import { presentedResources, roadmapWeeks, type PresentedResource } from "./pathPresentation";
+import { prerequisiteWarningText } from "./clarityLabels";
 
 /**
  * Progress logic for the dashboard "Today" home (Phase 2b).
@@ -632,11 +633,8 @@ export const incompletePrerequisites = (
  * expanded skill. A note, never a confirmation or block: tapping the
  * checkbox still marks the skill done.
  */
-export const prerequisiteNoteText = (missingTitles: string[]): string => {
-  if (missingTitles.length === 0) return "";
-  const verb = missingTitles.length === 1 ? "isn't" : "aren't";
-  return `Builds on ${missingTitles.join(", ")} — ${verb} done yet.`;
-};
+export const prerequisiteNoteText = (missingTitles: string[]): string =>
+  prerequisiteWarningText(missingTitles);
 
 /**
  * Compact prerequisite indicator for a collapsed skill row, visible
