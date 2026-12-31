@@ -918,3 +918,23 @@ test("chunk failure inside the reload guard shows manual reload, no loop", async
   await expect(page.getByRole("heading", { name: /A new version is ready/i })).toBeVisible();
 });
 });
+
+test("cancelling Google sign-in from Settings returns to Settings with popup reopened", async ({ page }) => {
+  // Simulate the OAuth cancel return: Supabase redirects to the site
+  // root with error=access_denied in the fragment, while sessionStorage
+  // remembers sign-in started on Settings. The learner must land back
+  // on Settings (not Home/Roadmap/Weekly) with the popup open and the
+  // Google button enabled.
+  await page.addInitScript(() => {
+    sessionStorage.setItem(
+      "devlearn.authReturn",
+      JSON.stringify({ page: "settings", startedAt: Date.now() }),
+    );
+  });
+  await page.goto("/#error=access_denied&error_code=access_denied");
+  await expect(page).toHaveURL(/\/settings$/);
+  const google = page.getByRole("button", { name: /Continue with Google/i });
+  await expect(google).toBeVisible();
+  await expect(google).toBeEnabled();
+  await expect(page.getByText(/Sign-in cancelled/i)).toBeVisible();
+});

@@ -17,6 +17,7 @@ import { useDailyQuote } from "../hooks/useDailyQuote";
 import { createBackupPayload, createNote, parseBackupPayload } from "../lib/workspaceActions";
 import { signInWithEmailMagicLink as runEmailSignIn, signInWithGitHub as runGitHubSignIn, signInWithGoogle as runGoogleSignIn, signOut as runSignOut } from "../lib/authActions";
 import SignInModal from "./SignInModal";
+import { clearAuthReturn, consumeAuthReturn, rememberAuthReturn } from "../lib/authReturn";
 import AccountSwitchPrompt from "./AccountSwitchPrompt";
 import { maybeTrackWeek2Return, trackSignedIn } from "../lib/analytics";
 import { CORE_STATE_APPLIED_EVENT, dispatchCoreStateApplied, dispatchCoreStateChanged, loadSavedPath, loadSavedProfile, updateProfileWeeklyHours, persistCoreStateLocal, readCoreStateLocal } from "../lib/learnerPathStorage";
@@ -61,8 +62,22 @@ export default function DevLearnWorkspace() {
   useEffect(()=>{const onUpdate=()=>setSwUpdateReady(true);window.addEventListener("devlearn:sw-update",onUpdate);return()=>window.removeEventListener("devlearn:sw-update",onUpdate);},[]);
   const applySwUpdate=async()=>{const registration=await navigator.serviceWorker?.getRegistration();registration?.waiting?.postMessage({type:"SKIP_WAITING"});};
   const authRedirect = () => window.location.origin+import.meta.env.BASE_URL;
-  const signInWithGoogle=async()=>runGoogleSignIn((await getSupabase()).auth, authRedirect());
-  const signInWithGitHub=async()=>runGitHubSignIn((await getSupabase()).auth, authRedirect());
+  // Remember where sign-in started: OAuth returns to the site root
+  // even when the learner closes the Google chooser, so the cancel
+  // path restores this page and reopens the popup (lib/authReturn).
+  const signInWithGoogle=async()=>{rememberAuthReturn(page);return runGoogleSignIn((await getSupabase()).auth, authRedirect());};
+  const signInWithGitHub=async()=>{rememberAuthReturn(page);return runGitHubSignIn((await getSupabase()).auth, authRedirect());};
+  useEffect(()=>{
+    const decision=consumeAuthReturn(window.location.search,window.location.hash);
+    if(decision.action!=="restore")return;
+    // Strip the auth error from the URL so refresh/share stays clean.
+    window.history.replaceState(null,"",window.location.pathname);
+    if(decision.page&&decision.page!==page)goToPage(decision.page);
+    setSignInOpen(true);
+    notify(decision.cancelled?"Sign-in cancelled — you're back where you started.":"Sign-in didn't complete. Please try again.");
+    // Run once on load: this inspects the OAuth return URL only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[]);
   const signInWithEmail=async(email:string)=>runEmailSignIn((await getSupabase()).auth, email, authRedirect());
   const openSignIn=()=>setSignInOpen(true);
   const signOut=async()=>{
@@ -182,7 +197,7 @@ export default function DevLearnWorkspace() {
     </main>
     {toast&&<div className="toast" role="status" aria-live="polite"><Check size={16}/>{toast}</div>}
     {swUpdateReady&&<div className="toast sw-update" role="status" aria-live="polite"><span>A new version of DevLearner is ready.</span><button type="button" className="toast-action" onClick={applySwUpdate}>Reload</button><button type="button" className="toast-action subtle" onClick={()=>setSwUpdateReady(false)}>Later</button></div>}
-    {signInOpen&&!session&&<SignInModal onClose={()=>setSignInOpen(false)} onGoogle={signInWithGoogle} onGitHub={signInWithGitHub} onEmailMagicLink={signInWithEmail}/>}
+    {signInOpen&&!session&&<SignInModal onClose={()=>{clearAuthReturn();setSignInOpen(false);}} onGoogle={signInWithGoogle} onGitHub={signInWithGitHub} onEmailMagicLink={signInWithEmail}/>}
     {ownerPromptUserId&&session&&<AccountSwitchPrompt accountLabel={session.user.email||"your account"} onChoose={resolveOwnerChoice} onExportBackup={exportData} onSignOut={signOut}/>}
     <WorkspaceModal
       modal={modal}
