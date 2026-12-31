@@ -30,12 +30,12 @@ test("home: no duplicate saved-on-device strip, quote is a strip", () => {
   assert.match(css, /\.daily-quote\{border:0;background:transparent/);
 });
 
-test("today: skip + stuck share one actions row, share in head", () => {
+test("today: stuck in actions row, named skip demoted below, share in head", () => {
   const today = read("src/components/CustomPathToday.tsx");
   const actions = today.indexOf("today-skill-actions");
-  const skip = today.indexOf("I know this — skip");
   const stuck = today.indexOf("<StuckStep");
-  assert.ok(actions > -1 && skip > actions && stuck > skip);
+  const skip = today.indexOf("skipSkillLabel(item.skill.title)");
+  assert.ok(actions > -1 && stuck > actions && skip > stuck);
   assert.ok(!today.includes("today-share"), "share must not own a row again");
   assert.ok(today.includes("today-head-actions"));
   const css = read("src/styles.css");

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Undo2, X } from "lucide-react";
 import { prerequisiteBadgeText, prerequisiteNoteText } from "../lib/pathProgress";
+import { goToPrerequisiteLabel, knowPrerequisiteLabel } from "../lib/clarityLabels";
 import type { Skill, SkillResource } from "../types";
 import { resourceMetaChips, type ResourceMetaOptions } from "../lib/resourceLabels";
 
@@ -21,17 +22,32 @@ export function PrerequisiteNote({
   onKnowToo: () => void;
 }) {
   if (missing.length === 0) return null;
+  const titles = missing.map((skill) => skill.title);
+  const fullNames = titles.join(", ");
   return (
-    <p className="prereq-note" role="note">
-      <span>{prerequisiteNoteText(missing.map((skill) => skill.title))}</span>{" "}
-      <button type="button" className="mypath-link" onClick={onDoFirst}>
-        Do {missing.length === 1 ? "that" : "those"} first
-      </button>{" "}
-      ·{" "}
-      <button type="button" className="mypath-link" onClick={onKnowToo}>
-        I know {missing.length === 1 ? "that" : "those"} too
-      </button>
-    </p>
+    <div className="prereq-note" role="note">
+      <span title={fullNames}>{prerequisiteNoteText(titles)}</span>
+      <span className="prereq-note-actions">
+        <button
+          type="button"
+          className="mypath-link"
+          title={fullNames}
+          aria-label={`Go to prerequisite: ${fullNames}`}
+          onClick={onDoFirst}
+        >
+          {goToPrerequisiteLabel(titles)}
+        </button>
+        <button
+          type="button"
+          className="mypath-link"
+          title={fullNames}
+          aria-label={`Mark prerequisite as already known: ${fullNames}`}
+          onClick={onKnowToo}
+        >
+          {knowPrerequisiteLabel(titles)}
+        </button>
+      </span>
+    </div>
   );
 }
 
@@ -87,7 +103,7 @@ export function useUndoToast<T>(restore: (previous: T) => void, timeoutMs = 6000
     clearTimer();
     setToast(null);
   };
-  /** Extra toast action (e.g. "Do that first"): marking stands, toast closes. */
+  /** Extra toast action (e.g. "Go to <prerequisite>"): marking stands, toast closes. */
   const runAction = () => {
     const action = toast?.action;
     dismiss();

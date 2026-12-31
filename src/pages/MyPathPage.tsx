@@ -7,6 +7,11 @@ import {
   toggleAccordionKey,
 } from "../lib/weekList";
 import {
+  goToPrerequisiteLabel,
+  phaseSkillWeeks,
+  skipSkillLabel,
+} from "../lib/clarityLabels";
+import {
   ArrowLeft, ArrowRight, CalendarDays, Check, ChevronDown, Clock3,
   ExternalLink, Flag, FolderKanban, Gauge, Route, Sparkles,
 } from "lucide-react";
@@ -999,6 +1004,8 @@ function PathView({
     saveInterviewPractice(next);
   };
   const [expandedOccurrence, setExpandedOccurrence] = useState<string | null>(null);
+  // Phase rows: single-open skill list, separate from Phase check.
+  const [expandedPhaseId, setExpandedPhaseId] = useState<string | null>(null);
   const undoToast = useUndoToast<SkillCompletions>((previous) => {
     setSkillCompletions(previous);
     saveSkillCompletions(previous);
@@ -1046,7 +1053,7 @@ function PathView({
         ? {
             warning: true,
             action: {
-              label: "Do that first",
+              label: goToPrerequisiteLabel(missing.map((skill) => skill.title)),
               onClick: () => scrollToSkill(missing[0].id),
             },
           }
@@ -1207,20 +1214,28 @@ function PathView({
             <span className="mypath-phase-num" aria-hidden="true">
               {phase.complete ? <Check size={13} /> : index + 1}
             </span>
-            <span className="mypath-phase-main">
+            <button
+              type="button"
+              className="mypath-phase-main"
+              aria-expanded={expandedPhaseId === phase.phaseId}
+              aria-controls={`phase-skills-${phase.phaseId}`}
+              onClick={() =>
+                setExpandedPhaseId((current) =>
+                  toggleAccordionKey(current, phase.phaseId),
+                )
+              }
+            >
               <b>{phase.title}</b>
               {phase.current && <em>Current phase</em>}
-              <span
-                className="mypath-phase-track"
-                role="progressbar"
-                aria-label={`${phase.title} progress`}
-                aria-valuenow={phase.percent}
-                aria-valuemin={0}
-                aria-valuemax={100}
-              >
+              <ChevronDown
+                size={14}
+                className={expandedPhaseId === phase.phaseId ? "rotated phase-chevron" : "phase-chevron"}
+                aria-hidden="true"
+              />
+              <span className="mypath-phase-track" aria-hidden="true">
                 <span style={{ width: `${phase.percent}%` }} />
               </span>
-            </span>
+            </button>
             <span className="mypath-phase-count">
               {saved
                 ? `${phase.resolved}/${phase.total} skill${phase.total === 1 ? "" : "s"}${phase.known > 0 ? ` · ${phase.known} known` : ""}`
@@ -1239,6 +1254,32 @@ function PathView({
                 nextPhaseTitle={livePhases[index + 1]?.title}
                 compact
               />
+            )}
+            {expandedPhaseId === phase.phaseId && (
+              <ul className="phase-skill-list" id={`phase-skills-${phase.phaseId}`}>
+                {phaseSkillWeeks(
+                  groupedWeeks,
+                  [...path.completedSkillIds, ...path.skillIds].filter(
+                    (id) => skillById.get(id)?.phase === phase.phaseId,
+                  ),
+                ).map(({ skillId, weekLabel }) => {
+                  const skill = skillById.get(skillId);
+                  if (!skill) return null;
+                  const state = saved ? skillState(path, skillCompletions, skillId) : "todo";
+                  return (
+                    <li key={skillId} className={state}>
+                      <span className="phase-skill-state" aria-hidden="true">
+                        {state === "done" ? <Check size={13} /> : state === "known" ? "Known" : "·"}
+                      </span>
+                      <span className="phase-skill-title">
+                        {skill.title}
+                        {state === "done" ? " · Done" : state === "known" ? " · Known" : ""}
+                      </span>
+                      <span className="phase-skill-week">{weekLabel || "—"}</span>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </li>
         ))}
@@ -1319,6 +1360,13 @@ function PathView({
                   : `from ${formatDate(week.startDate)} · ${week.hours}h planned`}
               </span>
             </header>
+            {saved && week.displayWeek > progress.currentWeek && progress.skillsLeftThisWeek > 0 && (
+              <p className="mypath-week-gate" role="note">
+                Week {progress.currentWeek} unfinished — {progress.skillsLeftThisWeek}{" "}
+                skill{progress.skillsLeftThisWeek === 1 ? "" : "s"} left. Finish or mark
+                known to move cleanly.
+              </p>
+            )}
             <ul>
               {items.map((item) =>
                 item.kind === "project" ? (
@@ -1399,7 +1447,7 @@ function PathView({
         !path.skillIds.some((id) => matchesSkillFilter(skillState(path, skillCompletions, id), skillFilter)) && (
           <p className="mypath-notice" role="status">
             Nothing here yet — {skillFilter === "known"
-              ? "use “I know this — skip” on a skill you already know."
+              ? "skip a skill you already know from its row in the week list."
               : skillFilter === "done"
                 ? "mark a skill done and it will appear here."
                 : "everything on this path is done or known."}
@@ -1721,38 +1769,6 @@ function SkillRow({
               onKnowToo={() => onKnowPrerequisitesToo?.()}
             />
           )}
-          {onChangeState && (
-            <div className="mypath-skill-actions">
-              {state === "todo" && (
-                <button
-                  type="button"
-                  className="today-know"
-                  onClick={() => onChangeState("known")}
-                >
-                  I know this — skip
-                </button>
-              )}
-              {state === "done" && (
-                <>
-                  <span>Done — resources stay here to revisit anytime.</span>
-                  <button type="button" className="today-know" onClick={() => onChangeState("todo")}>
-                    Move back to my path
-                  </button>
-                </>
-              )}
-              {state === "known" && (
-                <>
-                  <span>Skipped — you know this. Resources stay here to revisit anytime.</span>
-                  <button type="button" className="today-know" onClick={() => onChangeState("todo")}>
-                    Learn it anyway
-                  </button>
-                  <button type="button" className="today-know" onClick={() => onChangeState("done")}>
-                    Mark done instead
-                  </button>
-                </>
-              )}
-            </div>
-          )}
           {!continuation && showInterviewBrief && skill.interviewBrief && (
             <div className="mypath-brief interview-brief">
               <p><b>Interview prep — what they ask:</b> {skill.interviewBrief.asked}</p>
@@ -1845,6 +1861,40 @@ function SkillRow({
                 ))}
               </ul>
             </>
+          )}
+          {onChangeState && (
+            <div className="mypath-skill-actions">
+              {state === "todo" && (
+                <button
+                  type="button"
+                  className="today-know"
+                  title={skill.title}
+                  aria-label={`Skip ${skill.title} — I already know it`}
+                  onClick={() => onChangeState("known")}
+                >
+                  {skipSkillLabel(skill.title)}
+                </button>
+              )}
+              {state === "done" && (
+                <>
+                  <span>Done — resources stay here to revisit anytime.</span>
+                  <button type="button" className="today-know" onClick={() => onChangeState("todo")}>
+                    Move back to my path
+                  </button>
+                </>
+              )}
+              {state === "known" && (
+                <>
+                  <span>Skipped — you know this. Resources stay here to revisit anytime.</span>
+                  <button type="button" className="today-know" onClick={() => onChangeState("todo")}>
+                    Learn it anyway
+                  </button>
+                  <button type="button" className="today-know" onClick={() => onChangeState("done")}>
+                    Mark done instead
+                  </button>
+                </>
+              )}
+            </div>
           )}
         </>
       )}
