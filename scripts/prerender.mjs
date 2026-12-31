@@ -45,6 +45,49 @@ const { buildSamplePlan, PERSONA_ROUTES } = require(join(cache, "lib/samplePlan.
 const esc = (text) =>
   String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+
+// Brand/entity signals: tell Google this site IS "DevLearner" and
+// these profiles are the same brand, so brand searches stop being
+// autocorrected to lookalike names. One graph on every prerendered
+// page; persona pages keep their separate FAQPage script.
+const BRAND_SAME_AS = [
+  "https://www.youtube.com/@devlearnerin",
+  "https://www.instagram.com/devlearnerin/",
+  "https://x.com/devlearnerin",
+  "https://www.linkedin.com/company/devlearnerin",
+  "https://www.facebook.com/devlearnerin",
+  "https://dev.to/devlearnerin",
+  "https://devlearnerin.hashnode.dev",
+  "https://github.com/devlearnerin",
+];
+const BRAND_DESCRIPTION =
+  "Your route, not everyone's roadmap. DevLearner builds a personal, " +
+  "week-by-week learning roadmap for developers around their experience, " +
+  "stack, goal and weekly time — free resources only, honest timelines.";
+const brandJsonLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://devlearner.co.in/#organization",
+      name: "DevLearner",
+      url: "https://devlearner.co.in/",
+      logo: "https://devlearner.co.in/apple-touch-icon-v2.png",
+      description: BRAND_DESCRIPTION,
+      sameAs: BRAND_SAME_AS,
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://devlearner.co.in/#website",
+      name: "DevLearner",
+      url: "https://devlearner.co.in/",
+      description: BRAND_DESCRIPTION,
+      publisher: { "@id": "https://devlearner.co.in/#organization" },
+    },
+  ],
+}).replace(/</g, "\\u003c");
+const brandHead = `<script type="application/ld+json">${brandJsonLd}</script>`;
+
 const shell = readFileSync(join(dist, "index.html"), "utf8");
 
 const page = ({ path, title, description, body, noindex = false, extraHead = "" }) => {
@@ -60,9 +103,7 @@ const page = ({ path, title, description, body, noindex = false, extraHead = "" 
     .replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${url}$2`)
     .replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${esc(title)}$2`)
     .replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${esc(description)}$2`);
-  if (extraHead) {
-    html = html.replace(/<\/head>/, `${extraHead}</head>`);
-  }
+  html = html.replace(/<\/head>/, `${brandHead}${extraHead}</head>`);
   if (noindex) {
     html = html.replace(/<\/head>/, `<meta name="robots" content="noindex, nofollow" /></head>`);
   }
