@@ -7,7 +7,7 @@ import {
   type GeneratedPath,
 } from "./pathEngine";
 import type { ProjectCompletions, SkillCompletions, SkillState } from "./learnerPathStorage";
-import { skillStateOf } from "./learnerPathStorage";
+import { isPartialSkillCompletion, skillPartStateOf, skillStateOf } from "./learnerPathStorage";
 import { presentedResources, roadmapWeeks, type PresentedResource } from "./pathPresentation";
 import { prerequisiteWarningText } from "./clarityLabels";
 
@@ -122,15 +122,73 @@ const skillHoursInPath = (path: GeneratedPath): Map<string, number> => {
  * stay in the plan view with resources accessible — skipping never
  * deletes anything, it just moves the focus forward.
  */
+/** Every weekly occurrence of each skill in the current slicing. */
+export const skillOccurrences = (
+  path: GeneratedPath,
+): Map<string, { partIndex: number; partCount: number; hours: number; displayWeek: number }[]> => {
+  const bySkill = new Map<string, { partIndex: number; partCount: number; hours: number; displayWeek: number }[]>();
+  for (const week of roadmapWeeks(path)) {
+    for (const item of week.items) {
+      if (item.kind !== "skill") continue;
+      const list = bySkill.get(item.id) ?? [];
+      list.push({ partIndex: item.partIndex, partCount: item.partCount, hours: item.hours, displayWeek: week.displayWeek });
+      bySkill.set(item.id, list);
+    }
+  }
+  return bySkill;
+};
+
+/**
+ * State of one weekly occurrence. A part-wise record resolves only
+ * its ticked parts; known / legacy whole done / re-plan-pinned
+ * resolve every part.
+ */
+export const skillPartState = (
+  path: GeneratedPath,
+  skillCompletions: SkillCompletions,
+  skillId: string,
+  partIndex: number,
+): SkillState => {
+  const state = skillPartStateOf(skillCompletions, skillId, partIndex);
+  if (state !== "todo") return state;
+  if (isPartialSkillCompletion(skillCompletions, skillId)) return "todo";
+  return path.completedSkillIds.includes(skillId) ? "done" : "todo";
+};
+
+export const isSkillPartResolved = (
+  path: GeneratedPath,
+  skillCompletions: SkillCompletions,
+  skillId: string,
+  partIndex: number,
+): boolean => skillPartState(path, skillCompletions, skillId, partIndex) !== "todo";
+
 export const skillState = (
   path: GeneratedPath,
   skillCompletions: SkillCompletions,
   skillId: string,
 ): SkillState => {
-  const state = skillStateOf(skillCompletions, skillId);
-  if (state !== "todo") return state;
+  const recordState = skillStateOf(skillCompletions, skillId);
+  if (recordState === "known") return "known";
+  const occurrences = skillOccurrences(path).get(skillId) ?? [];
+  if (occurrences.length > 0) {
+    return occurrences.every((occurrence) =>
+      isSkillPartResolved(path, skillCompletions, skillId, occurrence.partIndex),
+    )
+      ? "done"
+      : "todo";
+  }
+  if (recordState !== "todo") return recordState;
   return path.completedSkillIds.includes(skillId) ? "done" : "todo";
 };
+
+/** Skills fully resolved (all parts done, or known) — safe to pin on re-plan. */
+export const resolvedSkillIds = (
+  path: GeneratedPath,
+  skillCompletions: SkillCompletions,
+): string[] =>
+  [...new Set([...path.completedSkillIds, ...path.skillIds])].filter(
+    (id) => skillState(path, skillCompletions, id) !== "todo",
+  );
 
 /** Done or known — either way the skill no longer needs scheduling. */
 export const isSkillResolved = (
@@ -179,24 +237,24 @@ export const softGateProgress = (
   skillCompletions: SkillCompletions,
 ): SoftGate => {
   const weeks = roadmapWeeks(path);
-  const firstWeekOf = new Map<string, number>();
   for (const week of weeks) {
-    for (const item of week.items) {
-      if (item.kind === "skill" && !firstWeekOf.has(item.id)) {
-        firstWeekOf.set(item.id, week.displayWeek);
-      }
-    }
-  }
-  for (const week of weeks) {
-    const skillIds = [...new Set(
-      week.items.filter((item) => item.kind === "skill").map((item) => item.id),
-    )];
-    const left = skillIds.filter((id) => !isSkillResolved(path, skillCompletions, id));
+    const left = week.items.filter(
+      (item) =>
+        item.kind === "skill" &&
+        !isSkillPartResolved(path, skillCompletions, item.id, item.partIndex),
+    );
     if (left.length > 0) {
-      const bankedAhead = [...firstWeekOf.entries()].filter(
-        ([id, firstWeek]) =>
-          firstWeek > week.displayWeek && isSkillResolved(path, skillCompletions, id),
-      ).length;
+      // Banked = resolved occurrences scheduled after this week
+      // (a future Part 2 ticked early counts; it just cannot advance
+      // the current week while Part 1 is open).
+      const bankedAhead = weeks
+        .filter((later) => later.displayWeek > week.displayWeek)
+        .flatMap((later) => later.items)
+        .filter(
+          (item) =>
+            item.kind === "skill" &&
+            isSkillPartResolved(path, skillCompletions, item.id, item.partIndex),
+        ).length;
       return {
         currentWeek: week.displayWeek,
         skillsLeftThisWeek: left.length,
@@ -243,13 +301,16 @@ export const pathProgress = (
     .reduce((sum, id) => sum + (projectById.get(id)?.estimatedHours ?? 0), 0);
   const hoursTotal = round1(path.totalHours + pinnedSkillHours + pinnedProjectHours);
   let hoursDone = round1(pinnedSkillHours + pinnedProjectHours);
-  for (const [key, hours] of inPathHours) {
-    const [kind, id] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
-    const itemDone =
-      kind === "skill"
-        ? isSkillDone(path, skillCompletions, id)
-        : isProjectDone(path, projectCompletions, id);
-    if (itemDone) hoursDone = round1(hoursDone + hours);
+  // Part-wise: each resolved occurrence contributes its own slice
+  // hours, so ticking Part 1 credits Part 1's hours only.
+  for (const week of roadmapWeeks(path)) {
+    for (const item of week.items) {
+      const itemDone =
+        item.kind === "skill"
+          ? isSkillPartResolved(path, skillCompletions, item.id, item.partIndex)
+          : isProjectDone(path, projectCompletions, item.id);
+      if (itemDone) hoursDone = round1(hoursDone + item.hours);
+    }
   }
 
   const displayTotalWeeks = Math.max(1, roadmapWeeks(path).length || path.totalWeeks);
@@ -345,8 +406,11 @@ export const phaseProgress = (
 
 export type TodayFocusItem = {
   skill: Skill;
-  /** Hours this skill takes in the plan (all its week slices). */
+  /** Remaining hours for this skill (unresolved week slices only). */
   hours: number;
+  /** Next open part when split across weeks (1-based; 1 when unsplit). */
+  partIndex: number;
+  partCount: number;
   /** Recommended primary resource for this learner, if any. */
   resource?: SkillResource;
   resourceLevelLabel: string;
@@ -383,24 +447,29 @@ export const todayFocus = (
 ): TodayFocus => {
   const skillById = new Map(graph.skills.map((skill) => [skill.id, skill]));
   const inPathHours = skillHoursInPath(path);
+  const occurrences = skillOccurrences(path);
   const items: TodayFocusItem[] = [];
   let focusHours = 0;
   for (const skillId of path.skillIds) {
     if (items.length >= 3) break;
+    if (isSkillDone(path, skillCompletions, skillId)) continue;
+    const skill = skillById.get(skillId);
+    if (!skill) continue;
+    // Part-wise: only unresolved slices are still "now" work.
+    const openParts = (occurrences.get(skillId) ?? []).filter(
+      (occurrence) => !isSkillPartResolved(path, skillCompletions, skillId, occurrence.partIndex),
+    );
+    const hours = openParts.length
+      ? round1(openParts.reduce((sum, occurrence) => sum + occurrence.hours, 0))
+      : inPathHours.get(`skill:${skillId}`) ?? skill.estimatedHours;
     // Never present more than one week's budget as "now" (strict
     // cap, no tolerance): the next skill waits until the
     // current focus is done. A single first skill larger than the
     // pace is shown alone with a spans-weeks hint in the UI.
-    const candidateHours =
-      inPathHours.get(`skill:${skillId}`) ?? skillById.get(skillId)?.estimatedHours ?? 0;
     if (
       items.length > 0 &&
-      focusHours + candidateHours > weekCapacityHours(path.weeklyHours)
+      focusHours + hours > weekCapacityHours(path.weeklyHours)
     ) break;
-    if (isSkillDone(path, skillCompletions, skillId)) continue;
-    const skill = skillById.get(skillId);
-    if (!skill) continue;
-    const hours = inPathHours.get(`skill:${skillId}`) ?? skill.estimatedHours;
     const context = {
       experienceBand: profile.experienceBand,
       rating: skill.ratingKey ? profile.ratings[skill.ratingKey] : undefined,
@@ -410,6 +479,8 @@ export const todayFocus = (
     items.push({
       skill,
       hours,
+      partIndex: openParts[0]?.partIndex ?? 1,
+      partCount: openParts[0]?.partCount ?? 1,
       resource: primary?.resource,
       resourceLevelLabel: primary?.levelLabel ?? "",
       speedTip: primary?.speedTip ?? "",
@@ -599,7 +670,7 @@ export const dynamicWeekDates = (
       week.items.reduce((sum, item) => {
         const resolved =
           item.kind === "skill"
-            ? isSkillResolved(path, skillCompletions, item.id)
+            ? isSkillPartResolved(path, skillCompletions, item.id, item.partIndex)
             : isProjectDone(path, projectCompletions, item.id);
         return resolved ? sum : sum + item.hours;
       }, 0),

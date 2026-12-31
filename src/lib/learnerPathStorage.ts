@@ -546,7 +546,7 @@ export type SkillState = "todo" | "done" | "known";
 
 export type SkillCompletion = {
   skillId: string;
-  /** ISO timestamp when marked done/known. */
+  /** ISO timestamp of the latest done/known action. */
   completedAt: string;
   /**
    * "done" = completed through learning; "known" = skipped because the
@@ -554,6 +554,18 @@ export type SkillCompletion = {
    * field existed — those are "done" (backward compatible).
    */
   state?: "done" | "known";
+  /**
+   * Part-wise completion for a skill split across weeks: part index
+   * (1-based, as a string key) -> ISO timestamp that part was ticked.
+   * Present only while SOME but not all parts are done. A "done"
+   * record WITHOUT parts is a whole-skill completion — every legacy
+   * record, Home ticks and the final part tick all mean all parts
+   * done, so old saved data needs no migration and loses nothing.
+   * "known" is always whole-skill and never carries parts.
+   */
+  parts?: Record<string, string>;
+  /** How many parts the skill had when parts were recorded. */
+  partCount?: number;
 };
 
 export type SkillCompletions = Record<string, SkillCompletion>;
@@ -572,23 +584,85 @@ export const parseSkillCompletions = (raw: string | null): SkillCompletions => {
     if (!isRecord(value) || skillId.length > 128) continue;
     if (!isTimestamp(value.completedAt)) continue;
     if (value.state !== undefined && value.state !== "done" && value.state !== "known") continue;
+    const state = value.state === "known" ? "known" : "done";
+    // Part-wise ticks: bounded part indexes with real timestamps.
+    // Junk entries are dropped, never guessed; an empty/absent map
+    // keeps the legacy whole-skill meaning. Known ignores parts.
+    let parts: Record<string, string> | undefined;
+    if (state === "done" && isRecord(value.parts)) {
+      const entries = Object.entries(value.parts)
+        .filter(([key, at]) => /^[1-9]\d{0,1}$/.test(key) && Number(key) <= 20 && isTimestamp(at))
+        .slice(0, 20);
+      if (entries.length > 0) parts = Object.fromEntries(entries) as Record<string, string>;
+    }
+    const partCount =
+      parts && Number.isInteger(value.partCount) && (value.partCount as number) >= 1 && (value.partCount as number) <= 20
+        ? (value.partCount as number)
+        : undefined;
     completions[skillId] = {
       skillId,
       completedAt: value.completedAt,
-      state: value.state === "known" ? "known" : "done",
+      state,
+      ...(parts ? { parts } : {}),
+      ...(partCount ? { partCount } : {}),
     };
   }
   return completions;
 };
 
-/** State of one skill from its record; no record = still to do. */
+/**
+ * Whole-skill state from its record alone. A part-wise record (some
+ * parts ticked, not all) is NOT done at skill level, so it reads
+ * "todo" here — path-aware callers use occurrence helpers below to
+ * see which parts are ticked. No record = still to do.
+ */
 export const skillStateOf = (
   completions: SkillCompletions,
   skillId: string,
 ): SkillState => {
   const record = completions[skillId];
   if (!record) return "todo";
-  return record.state === "known" ? "known" : "done";
+  if (record.state === "known") return "known";
+  return record.parts && Object.keys(record.parts).length > 0 ? "todo" : "done";
+};
+
+/** True when some but not all parts of a split skill are ticked. */
+export const isPartialSkillCompletion = (
+  completions: SkillCompletions,
+  skillId: string,
+): boolean => {
+  const record = completions[skillId];
+  return Boolean(
+    record && record.state !== "known" && record.parts && Object.keys(record.parts).length > 0,
+  );
+};
+
+/** Sorted 1-based part indexes ticked done (empty unless partial). */
+export const completedSkillParts = (
+  completions: SkillCompletions,
+  skillId: string,
+): number[] =>
+  Object.keys(completions[skillId]?.parts ?? {})
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n >= 1)
+    .sort((a, b) => a - b);
+
+/**
+ * State of ONE weekly occurrence (Part n of a split skill, or the
+ * only occurrence of an unsplit skill). Known and legacy/whole done
+ * resolve every occurrence; a part-wise record resolves only its
+ * ticked parts.
+ */
+export const skillPartStateOf = (
+  completions: SkillCompletions,
+  skillId: string,
+  partIndex: number,
+): SkillState => {
+  const record = completions[skillId];
+  if (!record) return "todo";
+  if (record.state === "known") return "known";
+  if (!record.parts || Object.keys(record.parts).length === 0) return "done";
+  return record.parts[String(partIndex)] ? "done" : "todo";
 };
 
 /**
@@ -614,7 +688,77 @@ export const toggleSkillCompletion = (
   skillId: string,
   now: string,
 ): SkillCompletions =>
-  setSkillState(completions, skillId, completions[skillId] ? "todo" : "done", now);
+  setSkillState(
+    completions,
+    skillId,
+    skillStateOf(completions, skillId) === "todo" && !isPartialSkillCompletion(completions, skillId)
+      ? "done"
+      : "todo",
+    now,
+  );
+
+/**
+ * Tick/untick ONE part of a split skill. Pure.
+ * - Ticking the last open part collapses to a whole-skill done
+ *   record (no parts), the same shape legacy data already has.
+ * - Unticking one part of a whole/legacy done expands it to the
+ *   remaining parts with the original timestamp, so no other part
+ *   loses its tick.
+ * - Unticking the only ticked part removes the record.
+ * Known is whole-skill: part ticks never apply to it (callers move
+ * known -> todo/done at skill level instead).
+ */
+export const setSkillPartDone = (
+  completions: SkillCompletions,
+  skillId: string,
+  partIndex: number,
+  partCount: number,
+  done: boolean,
+  now: string,
+): SkillCompletions => {
+  const record = completions[skillId];
+  if (record?.state === "known") return completions;
+  const count = Math.max(1, Math.min(20, Math.floor(partCount) || 1));
+  const index = Math.max(1, Math.min(count, Math.floor(partIndex) || 1));
+  const next = { ...completions };
+  if (done) {
+    if (record && !record.parts) return completions; // already whole done
+    const parts = { ...(record?.parts ?? {}), [String(index)]: now };
+    if (Object.keys(parts).length >= count) {
+      next[skillId] = { skillId, completedAt: now, state: "done" };
+    } else {
+      next[skillId] = { skillId, completedAt: now, state: "done", parts, partCount: count };
+    }
+    return next;
+  }
+  if (!record) return completions;
+  if (!record.parts) {
+    // Whole/legacy done: keep every other part ticked.
+    if (count <= 1) {
+      delete next[skillId];
+      return next;
+    }
+    const parts: Record<string, string> = {};
+    for (let part = 1; part <= count; part += 1) {
+      if (part !== index) parts[String(part)] = record.completedAt;
+    }
+    next[skillId] = { ...record, state: "done", parts, partCount: count };
+    return next;
+  }
+  const parts = { ...record.parts };
+  delete parts[String(index)];
+  if (Object.keys(parts).length === 0) {
+    delete next[skillId];
+  } else {
+    next[skillId] = {
+      ...record,
+      completedAt: Object.values(parts).sort()[Object.keys(parts).length - 1] ?? record.completedAt,
+      parts,
+      partCount: count,
+    };
+  }
+  return next;
+};
 
 // --- localStorage wrappers (guarded; storage may be unavailable) ---
 

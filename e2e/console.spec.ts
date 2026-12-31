@@ -26,9 +26,10 @@ const ALLOWLIST: { pattern: RegExp; why: string }[] = [
     // Plausible's script ignores events from localhost by design and
     // warns about it. CI serves the preview on 127.0.0.1, so this
     // fires on every page in e2e and never on devlearner.co.in.
-    // Verified verbatim in CI run 53037171601 (PR #147): it was the
+    // Verified verbatim in CI (PR #147, again PR #152 where the
+    // script location was a bundled asset URL): it was the
     // only console message on all six guest pages.
-    pattern: /^Ignoring Event: localhost \(https:\/\/plausible\.io\//,
+    pattern: /^Ignoring Event: localhost \(/,
     why: "Plausible ignores localhost events; CI-preview-only environment noise",
   },
 ];

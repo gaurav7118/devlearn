@@ -986,3 +986,29 @@ test("roadmap week list is a single-open accordion", async ({ page }) => {
     page.locator('.mypath-week .mypath-skill-head[aria-expanded="true"]'),
   ).toHaveCount(1);
 });
+
+// Part-wise done (1 Jan 2027): ticking Part 1 must not tick Part 2.
+test("ticking Part 1 leaves Part 2 open", async ({ page }) => {
+  await completeOnboarding(page);
+  const save = page.getByRole("button", { name: /Start this path/i }).first();
+  await expect(save).toBeVisible();
+  await save.click();
+  const part1 = page.getByRole("button", { name: /Mark .* Part 1 of \d+ done/ }).first();
+  await expect(part1).toBeVisible();
+  const label = await part1.getAttribute("aria-label");
+  const title = label!.replace(/^Mark /, "").replace(/ Part 1 of \d+ done$/, "");
+  await part1.click();
+  // Part 1 now offers move-back; Part 2 still offers mark-done.
+  await expect(
+    page.getByRole("button", { name: new RegExp(`Move ${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} Part 1 back`) }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: new RegExp(`Mark ${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} Part 2 of \\d+ done`) }),
+  ).toBeVisible();
+  // Storage holds a part-wise record, not a whole-skill done.
+  const stored = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("devlearn.skillCompletions.v1") ?? "{}"),
+  );
+  const records = Object.values(stored) as { parts?: Record<string, string> }[];
+  expect(records.some((record) => record.parts && record.parts["1"])).toBe(true);
+});
