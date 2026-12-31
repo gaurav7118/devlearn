@@ -143,3 +143,37 @@ test("long-tail SEO pages: pace table is engine-derived and honest", () => {
   assert.deepEqual(byId["sample-route"].paceVariants, []);
   assert.deepEqual(byId["sample-route"].seoSections, []);
 });
+
+test("seo phase 1 step 2: unique intro and FAQ per persona page", () => {
+  const intros = [];
+  const questions = [];
+  for (const route of PERSONA_ROUTES) {
+    assert.ok(route.intro.length >= 2 && route.intro.length <= 3, route.id);
+    assert.ok(route.faqs.length >= 4 && route.faqs.length <= 5, route.id);
+    for (const paragraph of route.intro) {
+      assert.ok(paragraph.length > 120, `${route.id} intro too thin`);
+      intros.push(paragraph);
+    }
+    for (const faq of route.faqs) {
+      assert.ok(faq.question.endsWith("?"), faq.question);
+      assert.ok(faq.answer.length > 80, faq.question);
+      questions.push(faq.question);
+    }
+    const text = [...route.intro, ...route.faqs.flatMap((f) => [f.question, f.answer])].join("\n");
+    // Copy-trust rules: no limit phrasing a stranger could misread,
+    // no job promises, no hand-written week counts.
+    assert.doesNotMatch(text, /no ai limit|guarantee|job-ready in \d+/i, route.id);
+    assert.match(text, /free/i, route.id);
+  }
+  // No duplicate boilerplate across pages.
+  assert.equal(new Set(intros).size, intros.length);
+  assert.equal(new Set(questions).size, questions.length);
+});
+
+test("seo phase 1 step 2: prerender emits intro, FAQ and matching JSON-LD", () => {
+  const prerender = readFileSync(new URL("../scripts/prerender.mjs", import.meta.url), "utf8");
+  assert.match(prerender, /persona\.intro/);
+  assert.match(prerender, /Common questions/);
+  assert.match(prerender, /FAQPage/);
+  assert.match(prerender, /acceptedAnswer/);
+});
