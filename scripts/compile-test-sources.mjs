@@ -32,6 +32,7 @@ const args = [
   "src/lib/localOwner.ts",
   "src/lib/sentryScrub.ts",
   "src/lib/errorQueue.ts",
+  "src/lib/chunkRecovery.ts",
   "src/data/skillGraph.ts",
   "src/data/unifiedCurriculum.ts",
   "src/lib/payloadValidation.ts",

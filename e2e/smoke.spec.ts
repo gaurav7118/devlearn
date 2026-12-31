@@ -828,3 +828,37 @@ test("flattening: sample article unboxed, stat strip, about unboxed", async ({ p
     expect(overflow, path).toBeLessThanOrEqual(0);
   }
 });
+
+test("stale lazy chunk after a deploy recovers with one automatic reload", async ({ page }) => {
+  // Simulate the 31 Dec Sentry error: the shell asks for a hashed
+  // MyPathPage chunk that the latest deploy deleted (first request
+  // fails), then the automatic reload fetches the fresh shell and
+  // the chunk loads normally.
+  let chunkRequests = 0;
+  await page.route("**/assets/MyPathPage-*.js", async (route) => {
+    chunkRequests += 1;
+    if (chunkRequests === 1) await route.abort();
+    else await route.continue();
+  });
+  await page.goto("/mypath");
+  // Recovered: onboarding renders instead of the crash screen.
+  await expect(page.getByRole("heading", { name: /Build your route|Your route/i }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Something went wrong/i })).toHaveCount(0);
+  expect(chunkRequests).toBeGreaterThanOrEqual(2);
+});
+
+test("chunk failure inside the reload guard shows manual reload, no loop", async ({ page }) => {
+  // Pretend we already auto-reloaded seconds ago and the chunk is
+  // still missing: the guard must stop a reload loop and show the
+  // friendly manual-reload screen.
+  await page.addInitScript(() => {
+    sessionStorage.setItem("devlearn:chunk-reload-at", String(Date.now()));
+  });
+  await page.route("**/assets/MyPathPage-*.js", (route) => route.abort());
+  await page.goto("/mypath");
+  await expect(page.getByRole("heading", { name: /A new version is ready/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Reload DevLearner/i })).toBeVisible();
+  // Still on the same screen after a beat: no reload loop.
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole("heading", { name: /A new version is ready/i })).toBeVisible();
+});
