@@ -346,7 +346,7 @@ test("long-tail SEO pages show pace table and honest sections", async ({ page })
 
   await page.goto("/frontend-to-ai-engineer-roadmap-india");
   await expect(
-    page.getByRole("heading", { name: /Frontend to AI Engineer roadmap \(India\)/i }),
+    page.getByRole("heading", { name: /Frontend to AI Engineer roadmap for India/i }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: /Free resources, including Indian creators/i })).toBeVisible();
   await expect(page.getByText(/Hindi alternative available|Hinglish alternative available/).first()).toBeVisible();
