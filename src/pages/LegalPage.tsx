@@ -11,7 +11,7 @@ export default function LegalPage({ kind, setPage }: { kind: "privacy" | "terms"
         title={title}
         subtitle="Written to match how DevLearner actually works today: local-first, optional sign-in sync, free resources, no payments."
       />
-      <article className="panel legal-page">
+      <article className="legal-page">
         {sections.map((section) => (
           <section key={section.heading}>
             <h2>{section.heading}</h2>

@@ -82,7 +82,7 @@ export default function AboutPage({
         )}
       </div>
 
-      <DifferenceDemo />
+      <DifferenceDemo hideReliability />
 
       <div className="about-section">
         <span className="eyebrow">HOW IT WORKS</span>

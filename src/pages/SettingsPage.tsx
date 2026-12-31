@@ -136,7 +136,6 @@ export default function SettingsPage(props: SettingsPageProps) {
           <button className={theme==="dark"?"theme-choice selected":"theme-choice"} onClick={()=>setTheme("dark")} aria-pressed={theme==="dark"}><Moon size={17}/><span><b>Dark</b><small>Deep navy · low glare</small></span>{theme==="dark"&&<Check size={16}/>}</button>
           <button className={theme==="light"?"theme-choice selected":"theme-choice"} onClick={()=>setTheme("light")} aria-pressed={theme==="light"}><Sun size={17}/><span><b>Light</b><small>Soft neutral · bright</small></span>{theme==="light"&&<Check size={16}/>}</button>
         </div>
-        <div className="setting-note">Use the theme button in the top bar to switch quickly at any time.</div>
       </section>
       <section className="panel settings-card">
         <div className="settings-symbol"><Target size={20}/></div><h3>Learning profile</h3>
@@ -202,7 +201,7 @@ export default function SettingsPage(props: SettingsPageProps) {
       </section>
       <section className="panel settings-card">
         <div className="settings-symbol"><Download size={20}/></div><h3>Data & backup</h3>
-        <p>Export all your progress, notes, projects and review as a JSON file, including your roadmap profile, generated path, and skill, project and interview-practice progress. Earlier roadmap progress is preserved in backups and sync even though the interface now uses one personal Roadmap.</p>
+        <p>Export your roadmap, progress, notes, projects and review as one JSON file.</p>
         <div className="backup-actions">
           <button className="primary-btn" onClick={exportData} disabled={!hasExportableData} title={hasExportableData ? "Export backup" : "Nothing to export yet"}><Download size={16}/> Export backup</button>
           <label className="secondary-btn backup-import"><Upload size={15}/> Import & merge backup
@@ -214,13 +213,13 @@ export default function SettingsPage(props: SettingsPageProps) {
           </label>
         </div>
         {!hasExportableData && <div className="setting-note">Nothing to export yet — build a roadmap or add a note first.</div>}
-        <div className="setting-note">Import merges valid backup data with your current workspace, including roadmap profile and progress; it does not delete existing notes, projects or progress. Keep a copy of your JSON backup outside this device.</div>
+        <div className="setting-note">Import merges with your current workspace — it deletes nothing. Keep a copy outside this device.</div>
       </section>
       <section className="panel settings-card danger-zone">
         <div className="settings-symbol"><Trash2 size={20}/></div><h3>Delete data &amp; account</h3>
         <p>Export a backup first if you may want your roadmap back — deletion cannot be undone.</p>
         <div className="backup-actions">
-          <button className="secondary-btn" onClick={exportData} disabled={!hasExportableData}><Download size={15}/> Export backup first</button>
+          <button className="text-btn settings-export-quiet" onClick={exportData} disabled={!hasExportableData}><Download size={15}/> Export backup first</button>
           <button className="secondary-btn danger-btn" onClick={onClearLocalData}><Trash2 size={15}/> Clear local data only</button>
         </div>
         {session ? <>

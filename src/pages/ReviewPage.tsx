@@ -42,7 +42,7 @@ export default function ReviewPage({ review, setReview, goal, setGoal, weeklyHou
           <div className="review-field"><label htmlFor="review-wins">What did you accomplish this week?</label><textarea id="review-wins" value={review.wins} onChange={(e) => setReview({ ...review, wins: e.target.value })} placeholder="Topics learned, tasks completed, things shipped..." /></div>
           <div className="review-field"><label htmlFor="review-blockers">What blocked or slowed you down?</label><textarea id="review-blockers" value={review.blockers} onChange={(e) => setReview({ ...review, blockers: e.target.value })} placeholder="Confusing concepts, time constraints, technical blockers..." /></div>
           <div className="review-field"><label htmlFor="review-next">What is your one priority for next week?</label><textarea id="review-next" value={review.next} onChange={(e) => setReview({ ...review, next: e.target.value })} placeholder="Be specific and realistic..." /></div>
-          <button className="primary-btn" onClick={onSave} disabled={!hasReviewText}>Save weekly review <Check size={15} /></button>
+          <div className="review-save-row"><button className="primary-btn" onClick={onSave} disabled={!hasReviewText} aria-describedby={!hasReviewText ? "review-save-hint" : undefined}>Save weekly review <Check size={15} /></button>{!hasReviewText&&<span id="review-save-hint" className="review-save-hint">Write a line in any box to save.</span>}</div>
         </section>
         <aside className="panel review-side">
           <div className="review-icon"><CalendarDays size={20} /></div>
