@@ -12,6 +12,7 @@ const {
   pathProgress,
   phaseProgress,
   scheduleStatus,
+  softGateProgress,
   todayFocus,
   weekStartOf,
   weeklyStreak,
@@ -178,7 +179,11 @@ test("progress counts skills+projects, hours, week and phase", () => {
   assert.equal(progress.percent, 20);
   assert.equal(progress.hoursDone, 3);
   assert.equal(progress.hoursTotal, 20);
-  assert.equal(progress.currentWeek, 2);
+  // Soft gate: a done but b (split Week 1-2) unfinished, so still
+  // Week 1 on 16 Dec — calendar passing never advances the week.
+  assert.equal(progress.currentWeek, 1);
+  assert.equal(progress.skillsLeftThisWeek, 1);
+  assert.equal(progress.bankedAhead, 0);
   assert.equal(progress.currentPhaseId, "foundations");
   assert.equal(progress.allDone, false);
 });
@@ -480,4 +485,44 @@ test("phase progress is live: done/known/total, percent, complete, current", () 
     ["foundations", 2, 2, true, false],
     ["build", 0, 2, false, true],
   ]);
+});
+
+test("soft gate: random future done banks ahead, does not advance", () => {
+  // d is Week 4; finishing it first leaves current week at 1.
+  const gate = softGateProgress(path, done("d", "2026-12-07T10:00:00.000Z"));
+  assert.equal(gate.currentWeek, 1);
+  assert.equal(gate.skillsLeftThisWeek, 2); // a + b (b split, counted once)
+  assert.equal(gate.bankedAhead, 1);
+  const progress = pathProgress(path, done("d", "2026-12-07T10:00:00.000Z"), {}, graph, "2026-12-07");
+  assert.equal(dynamicTimeline(path, progress, "2026-12-07").effectiveWeek, 1);
+});
+
+test("soft gate: advance skips fully-banked weeks, known counts complete", () => {
+  // c+d done ahead; a done, b known -> Week 1 resolves, Week 2 (b,c)
+  // and Week 3 (c) fully banked, land on Week 4 with d done... d is
+  // resolved too, so every skill resolved.
+  const all = {
+    ...done("a", "2026-12-07T10:00:00.000Z"),
+    ...known("b", "2026-12-07T10:05:00.000Z"),
+    ...done("c", "2026-12-07T10:10:00.000Z"),
+    ...done("d", "2026-12-07T10:15:00.000Z"),
+  };
+  const gate = softGateProgress(path, all);
+  assert.equal(gate.allSkillsResolved, true);
+  assert.equal(gate.skillsLeftThisWeek, 0);
+  assert.equal(gate.bankedAhead, 0);
+  // Without d: advance from Week 1 straight to Week 4 (2 and 3 banked).
+  const { d: _d, ...withoutD } = all;
+  const gate2 = softGateProgress(path, withoutD);
+  assert.equal(gate2.currentWeek, 4);
+  assert.equal(gate2.skillsLeftThisWeek, 1);
+  assert.equal(gate2.bankedAhead, 0);
+});
+
+test("soft gate: calendar passing alone never advances", () => {
+  const early = pathProgress(path, {}, {}, graph, "2026-12-07");
+  const late = pathProgress(path, {}, {}, graph, "2027-03-01");
+  assert.equal(early.currentWeek, 1);
+  assert.equal(late.currentWeek, 1);
+  assert.equal(dynamicTimeline(path, late, "2027-03-01").effectiveWeek, 1);
 });

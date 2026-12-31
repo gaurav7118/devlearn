@@ -288,6 +288,14 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
               ? ` · ${phaseTitle.get(progress.currentPhaseId) ?? progress.currentPhaseId}`
               : ""}
           </h2>
+          {!progress.allDone && progress.skillsLeftThisWeek > 0 && (
+            <p className="today-week-gate">
+              {progress.skillsLeftThisWeek} skill{progress.skillsLeftThisWeek === 1 ? "" : "s"} left this week
+              {progress.bankedAhead > 0
+                ? ` · ${progress.bankedAhead} skill${progress.bankedAhead === 1 ? "" : "s"} banked ahead`
+                : ""}
+            </p>
+          )}
         </div>
         <div className="today-head-actions">
           <ProofCardShare card={proofCard} buttonClassName="text-btn share-quiet-btn" />

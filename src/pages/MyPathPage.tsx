@@ -1219,7 +1219,7 @@ function PathView({
               className="mypath-phase-main"
               aria-expanded={expandedPhaseId === phase.phaseId}
               aria-controls={`phase-skills-${phase.phaseId}`}
-              aria-label={`${phase.title}: ${phase.total} skill${phase.total === 1 ? "" : "s"} — ${expandedPhaseId === phase.phaseId ? "hide" : "show"} skill list`}
+              aria-label={`${phase.title}: ${phase.resolved} of ${phase.total} skills done or known — ${expandedPhaseId === phase.phaseId ? "hide" : "show"} skill list`}
               onClick={() =>
                 setExpandedPhaseId((current) =>
                   toggleAccordionKey(current, phase.phaseId),
@@ -1233,14 +1233,7 @@ function PathView({
                 className={expandedPhaseId === phase.phaseId ? "rotated phase-chevron" : "phase-chevron"}
                 aria-hidden="true"
               />
-              <span
-                className="mypath-phase-track"
-                role="progressbar"
-                aria-label={`${phase.title} progress`}
-                aria-valuenow={phase.percent}
-                aria-valuemin={0}
-                aria-valuemax={100}
-              >
+              <span className="mypath-phase-track" aria-hidden="true">
                 <span style={{ width: `${phase.percent}%` }} />
               </span>
             </button>
@@ -1368,6 +1361,13 @@ function PathView({
                   : `from ${formatDate(week.startDate)} · ${week.hours}h planned`}
               </span>
             </header>
+            {saved && week.displayWeek > progress.currentWeek && progress.skillsLeftThisWeek > 0 && (
+              <p className="mypath-week-gate" role="note">
+                Week {progress.currentWeek} unfinished — {progress.skillsLeftThisWeek}{" "}
+                skill{progress.skillsLeftThisWeek === 1 ? "" : "s"} left. Finish or mark
+                known to move cleanly.
+              </p>
+            )}
             <ul>
               {items.map((item) =>
                 item.kind === "project" ? (

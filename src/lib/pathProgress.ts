@@ -92,8 +92,14 @@ export type PathProgress = {
   percent: number;
   hoursDone: number;
   hoursTotal: number;
-  /** 1-based week the learner is in by the calendar, clamped to the plan. */
+  /** Soft-gate current week: earliest week with unfinished required
+      skills (done/known complete). Calendar passing never advances
+      it; random future completions are banked, not advancement. */
   currentWeek: number;
+  /** Unfinished required skills occurring in the current week. */
+  skillsLeftThisWeek: number;
+  /** Resolved skills first scheduled after the current week. */
+  bankedAhead: number;
   totalWeeks: number;
   /** Phase id of the next incomplete skill (last phase when finished). */
   currentPhaseId: string;
@@ -151,6 +157,62 @@ export const isProjectDone = (
   Boolean(projectCompletions[projectId]?.completedAt) ||
   path.completedProjectIds.includes(projectId);
 
+export type SoftGate = {
+  /** Display week (1-based) of the earliest unfinished-skill week. */
+  currentWeek: number;
+  skillsLeftThisWeek: number;
+  bankedAhead: number;
+  allSkillsResolved: boolean;
+};
+
+/**
+ * Soft-gate tracking (no hard lock): current week is the earliest
+ * week containing an unfinished required skill; done/known both
+ * count complete. Future completions bank ahead without advancing
+ * the current week; when it fully resolves, advancement skips
+ * fully-banked weeks. Dates play no part. A split skill is one
+ * skill: it blocks every week it occurs in until resolved at skill
+ * level, and counts once in skills-left/banked tallies.
+ */
+export const softGateProgress = (
+  path: GeneratedPath,
+  skillCompletions: SkillCompletions,
+): SoftGate => {
+  const weeks = roadmapWeeks(path);
+  const firstWeekOf = new Map<string, number>();
+  for (const week of weeks) {
+    for (const item of week.items) {
+      if (item.kind === "skill" && !firstWeekOf.has(item.id)) {
+        firstWeekOf.set(item.id, week.displayWeek);
+      }
+    }
+  }
+  for (const week of weeks) {
+    const skillIds = [...new Set(
+      week.items.filter((item) => item.kind === "skill").map((item) => item.id),
+    )];
+    const left = skillIds.filter((id) => !isSkillResolved(path, skillCompletions, id));
+    if (left.length > 0) {
+      const bankedAhead = [...firstWeekOf.entries()].filter(
+        ([id, firstWeek]) =>
+          firstWeek > week.displayWeek && isSkillResolved(path, skillCompletions, id),
+      ).length;
+      return {
+        currentWeek: week.displayWeek,
+        skillsLeftThisWeek: left.length,
+        bankedAhead,
+        allSkillsResolved: false,
+      };
+    }
+  }
+  return {
+    currentWeek: Math.max(1, weeks.length),
+    skillsLeftThisWeek: 0,
+    bankedAhead: 0,
+    allSkillsResolved: true,
+  };
+};
+
 export const pathProgress = (
   path: GeneratedPath,
   skillCompletions: SkillCompletions,
@@ -190,13 +252,10 @@ export const pathProgress = (
     if (itemDone) hoursDone = round1(hoursDone + hours);
   }
 
-  const alignedStart = alignToStudyDay(path.startDate, path.profileSnapshot?.studyDays);
-  const elapsedDays = Math.floor((parseDay(today) - parseDay(alignedStart)) / dayMs);
-  const calendarWeek = Number.isNaN(elapsedDays) || elapsedDays < 0
-    ? 1
-    : Math.floor(elapsedDays / 7) + 1;
   const displayTotalWeeks = Math.max(1, roadmapWeeks(path).length || path.totalWeeks);
-  const currentWeek = Math.min(Math.max(1, calendarWeek), displayTotalWeeks);
+  // Soft gate, not calendar: passing dates never advance the week.
+  const gate = softGateProgress(path, skillCompletions);
+  const currentWeek = Math.min(gate.currentWeek, displayTotalWeeks);
 
   const nextSkillId = path.skillIds.find((id) => !isSkillDone(path, skillCompletions, id));
   const lastSkillId = skillIds[skillIds.length - 1];
@@ -213,6 +272,8 @@ export const pathProgress = (
     hoursDone,
     hoursTotal,
     currentWeek,
+    skillsLeftThisWeek: gate.skillsLeftThisWeek,
+    bankedAhead: gate.bankedAhead,
     totalWeeks: displayTotalWeeks,
     currentPhaseId,
     allDone: total > 0 && done === total,
@@ -405,7 +466,7 @@ export type DynamicTimeline = {
   /** Positive = ahead of the original plan, negative = behind (in weeks). */
   paceWeeks: number;
   pace: "ahead" | "on-track" | "behind";
-  /** Week position implied by work actually done/known, 1-based. */
+  /** Soft-gate current week (earliest unfinished-skill week), 1-based. */
   effectiveWeek: number;
 };
 
@@ -498,12 +559,9 @@ export const dynamicTimeline = (
     plannedFinishDate,
     paceWeeks,
     pace,
-    // Week position from work actually done/known: a pace change
-    // with nothing done stays Week 1 instead of jumping forward.
-    effectiveWeek: Math.min(
-      Math.max(1, Math.floor(progress.hoursDone / weeklyHours) + 1),
-      totalWeeks,
-    ),
+    // Soft gate: earliest week with unfinished required skills.
+    // Random future completions bank ahead; they do not advance it.
+    effectiveWeek: Math.min(Math.max(1, progress.currentWeek), totalWeeks),
   };
 };
 
