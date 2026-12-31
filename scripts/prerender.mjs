@@ -48,7 +48,9 @@ const esc = (text) =>
 const shell = readFileSync(join(dist, "index.html"), "utf8");
 
 const page = ({ path, title, description, body, noindex = false }) => {
-  const url = `https://devlearner.co.in${path}`;
+  // GitHub Pages redirects /page to /page/, and Google indexes the
+  // slash version — canonical/OG must name that exact URL.
+  const url = path === "/" ? "https://devlearner.co.in/" : `https://devlearner.co.in${path}/`;
   let html = shell
     .replace(/<title>.*?<\/title>/, `<title>${esc(title)}</title>`)
     .replace(/(<meta name="description" content=")[^"]*(")/, `$1${esc(description)}$2`)
@@ -65,8 +67,8 @@ const page = ({ path, title, description, body, noindex = false }) => {
     `<main class="prerender" style="max-width:760px;margin:0 auto;padding:32px 20px;font-family:system-ui,sans-serif;line-height:1.6">` +
     body +
     `<p><a href="/">DevLearner home</a> · ` +
-    PERSONA_ROUTES.map((route) => `<a href="${route.path}">${esc(route.linkLabel)}</a>`).join(" · ") +
-    ` · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a></p></main>`;
+    PERSONA_ROUTES.map((route) => `<a href="${route.path}/">${esc(route.linkLabel)}</a>`).join(" · ") +
+    ` · <a href="/privacy/">Privacy Policy</a> · <a href="/terms/">Terms of Service</a></p></main>`;
   html = html.replace('<div id="root"></div>', `<div id="root">${staticBody}</div>`);
   const outDir = path === "/" ? dist : join(dist, path.slice(1));
   mkdirSync(outDir, { recursive: true });
@@ -100,10 +102,10 @@ page({
     `<li>Get your personal route — skills you know are skipped; honest dates, no overwhelm.</li>` +
     `<li>Learn with free resources — video-first, level-aware, quality-checked.</li>` +
     `<li>Prove it with projects — build, check the definition of done, ship evidence.</li></ol>` +
-    `<h2>Example route</h2>${sampleSummary}` +
+    `<h2>Backend developer to AI Engineer roadmap</h2>${sampleSummary}` +
     `<h2>Example routes by starting point</h2><ul>` +
     PERSONA_ROUTES.map(
-      (route) => `<li><a href="${route.path}">${esc(route.linkLabel)}</a></li>`,
+      (route) => `<li><a href="${route.path}/">${esc(route.linkLabel)}</a></li>`,
     ).join("") +
     `</ul>` +
     `<p>A route that knows where you're starting from — ready in seconds, re-plans when life happens.</p>` +
@@ -170,7 +172,7 @@ const personaBody = (persona, plan) => {
     .map((title) => `<li>${esc(title)}</li>`)
     .join("");
   const otherRoutes = PERSONA_ROUTES.filter((route) => route.id !== persona.id)
-    .map((route) => `<li><a href="${route.path}">${esc(route.linkLabel)}</a></li>`)
+    .map((route) => `<li><a href="${route.path}/">${esc(route.linkLabel)}</a></li>`)
     .join("");
   const seoSections = plan.seoSections
     .map(

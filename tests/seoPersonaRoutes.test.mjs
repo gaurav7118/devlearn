@@ -25,6 +25,27 @@ test("persona routes: unique paths, titles and headings", () => {
   assert.equal(PERSONA_ROUTES[0].path, "/sample-route");
 });
 
+test("seo phase 1: backend identity and frontend differentiation", () => {
+  const byId = Object.fromEntries(PERSONA_ROUTES.map((route) => [route.id, route]));
+  // /sample-route keeps its indexed URL but names the backend search.
+  assert.match(byId["sample-route"].title, /^Backend developer to AI Engineer roadmap/);
+  assert.equal(byId["sample-route"].heading, "Backend developer to AI Engineer roadmap");
+  // The two frontend pages target different searches, not each other.
+  const global = byId["frontend-developer-to-ai-engineer-roadmap"];
+  const india = byId["frontend-to-ai-engineer-roadmap-india"];
+  assert.doesNotMatch(global.title + global.heading, /India|Hindi/i);
+  assert.match(india.title, /India/);
+  assert.match(india.heading, /India/);
+  assert.match(india.description, /Hindi|Hinglish/);
+});
+
+test("seo phase 1: every sitemap URL uses the trailing-slash form Google indexes", () => {
+  const sitemap = readFileSync(new URL("../public/sitemap.xml", import.meta.url), "utf8");
+  const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  assert.ok(locs.length >= 11);
+  for (const loc of locs) assert.ok(loc.endsWith("/"), loc);
+});
+
 test("persona routes: navigation resolves every persona page", () => {
   assert.deepEqual(
     [...PERSONA_PAGE_IDS].sort(),
@@ -40,7 +61,7 @@ test("persona routes: sitemap lists every persona page, no personal pages", () =
   const sitemap = readFileSync(new URL("../public/sitemap.xml", import.meta.url), "utf8");
   assert.ok(!sitemap.includes("/mypath"));
   for (const route of PERSONA_ROUTES) {
-    assert.ok(sitemap.includes(`https://devlearner.co.in${route.path}<`), route.path);
+    assert.ok(sitemap.includes(`https://devlearner.co.in${route.path}/<`), route.path);
   }
 });
 
