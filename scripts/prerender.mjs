@@ -47,7 +47,7 @@ const esc = (text) =>
 
 const shell = readFileSync(join(dist, "index.html"), "utf8");
 
-const page = ({ path, title, description, body, noindex = false }) => {
+const page = ({ path, title, description, body, noindex = false, extraHead = "" }) => {
   // GitHub Pages redirects /page to /page/, and Google indexes the
   // slash version — canonical/OG must name that exact URL.
   const url = path === "/" ? "https://devlearner.co.in/" : `https://devlearner.co.in${path}/`;
@@ -60,6 +60,9 @@ const page = ({ path, title, description, body, noindex = false }) => {
     .replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${url}$2`)
     .replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${esc(title)}$2`)
     .replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${esc(description)}$2`);
+  if (extraHead) {
+    html = html.replace(/<\/head>/, `${extraHead}</head>`);
+  }
   if (noindex) {
     html = html.replace(/<\/head>/, `<meta name="robots" content="noindex, nofollow" /></head>`);
   }
@@ -184,8 +187,15 @@ const personaBody = (persona, plan) => {
           : ""),
     )
     .join("");
+  const intro = persona.intro.map((paragraph) => `<p>${esc(paragraph)}</p>`).join("");
+  const faq =
+    `<h2>Common questions</h2>` +
+    persona.faqs
+      .map((item) => `<h3>${esc(item.question)}</h3><p>${esc(item.answer)}</p>`)
+      .join("");
   return (
     `<h1>${esc(persona.heading)}</h1>${summaryFor(persona, plan)}` +
+    intro +
     seoSections +
     (plan.whyLines.length
       ? `<h2>Why this route fits</h2><ul>${plan.whyLines.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>`
@@ -195,6 +205,7 @@ const personaBody = (persona, plan) => {
     (plan.skippedTitles.length
       ? `<h2>Skipped as already known</h2><ul>${plan.skippedTitles.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
       : "") +
+    faq +
     `<h2>Other example routes</h2><ul>${otherRoutes}</ul>` +
     `<p>Your answers change the skips, weeks and dates. <a href="/mypath">Build my route — 6 questions</a>. Free · No sign-up needed.</p>`
   );
@@ -202,7 +213,18 @@ const personaBody = (persona, plan) => {
 
 for (const persona of PERSONA_ROUTES) {
   const plan = buildSamplePlan(SKILL_GRAPH, SAMPLE_START, persona);
+  // FAQ structured data mirrors the visible questions exactly.
+  const faqJsonLd = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: persona.faqs.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  }).replace(/</g, "\\u003c");
   page({
+    extraHead: `<script type="application/ld+json">${faqJsonLd}</script>`,
     path: persona.path,
     title: persona.title,
     description:

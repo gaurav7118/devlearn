@@ -35,6 +35,10 @@ export default function SamplePlanCard({
           yours — your answers will change the skips, weeks and dates.
         </p>
       </div>
+      {personaId &&
+        persona.intro.map((paragraph) => (
+          <p className="sample-plan-intro" key={paragraph}>{paragraph}</p>
+        ))}
       <div className="sample-plan-stats" role="list" aria-label="Example route summary">
         <div role="listitem"><b>{path.totalWeeks} weeks</b><span>{path.totalHours}h at {sample.profile.weeklyHours} hrs/week</span></div>
         <div role="listitem"><b>{path.skillIds.length} skills</b><span>{sample.phaseTitles.length} phases</span></div>
@@ -87,6 +91,17 @@ export default function SamplePlanCard({
           )}
         </div>
       ))}
+      {personaId && (
+        <div className="sample-plan-seo sample-plan-faq">
+          <h3>Common questions</h3>
+          {persona.faqs.map((faq) => (
+            <div key={faq.question}>
+              <h4>{faq.question}</h4>
+              <p>{faq.answer}</p>
+            </div>
+          ))}
+        </div>
+      )}
       {sample.projectTitles.length > 0 && (
         <p className="sample-plan-phases">
           Proof projects: {sample.projectTitles.join(" · ")}.

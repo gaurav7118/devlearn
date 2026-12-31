@@ -32,6 +32,11 @@ export type PersonaRoute = {
   paceTable?: boolean;
   /** Extra honest content sections for the long-tail SEO pages. */
   seoAngle?: "working-developers" | "frontend-india";
+  /** Unique opening paragraphs for this persona page (SEO Phase 1). */
+  intro: string[];
+  /** Persona-specific questions, answered in plain words. The same
+   *  text is rendered visibly and as FAQ structured data. */
+  faqs: { question: string; answer: string }[];
   profile: (nowIso: string) => LearnerProfile;
 };
 
@@ -69,6 +74,17 @@ export const PERSONA_ROUTES: PersonaRoute[] = [
       "Backend developer switching to AI Engineer? This example route reuses your APIs, databases and Docker, skips what you know, and adds ML and LLM skills at 5 hrs/week — free resources, honest weeks.",
     personaLabel:
       "Backend developer · 5+ years · Python, SQL, Docker · 5 hrs/week on Mon, Wed, Sat",
+    intro: [
+      "If you already build APIs, model databases and ship services with Docker, you are closer to AI engineering than a generic roadmap admits. Those skills carry straight into LLM apps: an AI feature is still an API with auth, rate limits, logging and a database behind it. What you are missing is narrower — ML foundations, how LLMs actually behave, retrieval, agents and evaluation.",
+      "This example route is sized for a backend developer with 5+ years of experience learning 5 hours a week. It skips the engineering you already know and spends those hours on the AI-specific gaps, in an order where each skill is used by the next project. Your own route will differ: answer six questions and the skips, weeks and dates are recalculated around your stack and weekly time.",
+    ],
+    faqs: [
+      { question: "Do I need a machine learning degree to become an AI Engineer?", answer: "No. Most AI Engineer roles build products on top of existing models rather than training new ones. You need working ML foundations — enough to judge data, embeddings and evaluation results — not a research degree. This route teaches that layer and spends the saved time on shipping LLM features." },
+      { question: "How much maths do I need before starting?", answer: "Less than most roadmaps suggest. Comfort with basic statistics and vectors helps when you reach embeddings, and the route introduces those ideas when you need them instead of front-loading months of linear algebra. If a concept feels shaky, the micro-checks on your route will surface it early." },
+      { question: "I write Java or Go, not Python. Does this route still fit?", answer: "Yes, with a different starting point. Python is where most AI tooling lives, so some Python learning is unavoidable, but your API and database experience still transfers and still gets skipped. Tell DevLearner your real stack and the route inserts Python at the right depth instead of assuming it." },
+      { question: "How long does the switch take at 5 hours a week?", answer: "The example above shows the honest estimate for this profile: total weeks, total hours and the projects included. Your number moves with what you already know and how many hours you can protect each week. Miss a week and the finish date moves — there is no catching-up debt." },
+      { question: "Are the resources really free?", answer: "Yes. Every resource on the route is free, level-labelled and chosen for quality, with video-first picks where a good one exists. DevLearner has no course to sell you, so nothing on the route is a teaser for a paid upsell." },
+    ],
     profile: baseProfile,
   },
   {
@@ -83,6 +99,17 @@ export const PERSONA_ROUTES: PersonaRoute[] = [
       "Working backend developer · 2–5 years · Python, SQL · 5 hrs/week on Mon, Wed, Sat",
     paceTable: true,
     seoAngle: "working-developers",
+    intro: [
+      "Learning AI alongside a full-time job fails on schedule, not intelligence. A roadmap that assumes free evenings every day collapses the first week production breaks. This route assumes the opposite: 5 hours a week, three sessions, and a job that occasionally eats all of them.",
+      "It is built for a working backend developer with 2–5 years of experience, so known engineering is skipped and the scarce hours go to ML foundations and LLM skills. When a week goes missing, the route re-plans quietly and the finish date moves — consistency over months beats intensity for a fortnight.",
+    ],
+    faqs: [
+      { question: "Is 5 hours a week actually enough to learn AI engineering?", answer: "Enough to make steady, compounding progress, yes — the pace table on this page shows the same learner at 3, 5 and 8 hours a week so you can see the trade-off in weeks. What 5 hours cannot do is compress the calendar; anyone promising that is selling something." },
+      { question: "What if I am too tired after office to study?", answer: "Then the plan should shrink, not break. DevLearner shows one session at a time, sized to your weekly hours, and the stuck button breaks a hard step into a smaller one. A 40-minute session you finish beats a 3-hour session you keep postponing." },
+      { question: "Can I do all my learning on weekends?", answer: "You can choose your study days when you build your route, including weekends only. Spreading sessions across the week usually sticks better for retention, but a weekend rhythm you actually keep is better than a weekday plan you abandon." },
+      { question: "What happens when I miss a week or two?", answer: "The route re-plans. Remaining skills are rescheduled from where you stopped, the finish date moves honestly, and there is no red overdue list waiting for you. Forgiving re-planning is the point — working developers miss weeks; plans that punish that get deleted." },
+      { question: "Do I need a paid course to switch into AI?", answer: "No. This route uses free resources only, labelled by level and source so you can judge quality before you click. Paid courses can add structure for some people, but the skills and proof projects here do not depend on one." },
+    ],
     profile: (nowIso) => ({
       ...baseProfile(nowIso),
       experienceBand: "2-5",
@@ -106,6 +133,17 @@ export const PERSONA_ROUTES: PersonaRoute[] = [
     description:
       "Starting from zero? This example route takes a fresher to job-ready AI Engineer skills — Python first, then ML foundations, LLM apps, RAG and agents — with free resources and honest weekly hours.",
     personaLabel: "Fresher · no prior stack · 8 hrs/week on weekdays",
+    intro: [
+      "Starting from zero is slower, but it has one advantage: no bad sequencing to unlearn. This route takes a fresher with no prior stack through Python first, then the ML foundations that make LLM tools make sense, then building real AI applications with retrieval and agents.",
+      "The example assumes 8 hours a week on weekdays — a student or recent graduate's pace, not a working professional's. Nothing is skipped, because nothing is assumed. Every phase ends in a proof project, so by the end you have things to show, not just a list of videos watched.",
+    ],
+    faqs: [
+      { question: "I have never coded. Where does this roadmap start?", answer: "With Python fundamentals, at basics level, before any AI content. Trying to learn programming and machine learning at the same time is how freshers drown. The route sequences them: code comfortably first, then the maths and ML ideas that build on it." },
+      { question: "How much maths does a fresher need for AI?", answer: "Working maths, not olympiad maths: statistics, probability basics and vectors, introduced when a topic needs them. You will use these ideas inside projects rather than proving theorems. If your maths is rusty, the basics-labelled resources rebuild it gently." },
+      { question: "How long will it take me to become an AI Engineer?", answer: "The example above gives the honest weeks and hours for 8 hours a week with nothing skipped — it is measured in months, and anyone promising weeks is not being straight with you. Your pace, consistency and starting point move the date; the route recalculates as you go." },
+      { question: "Do certificates matter more than projects for fresher jobs?", answer: "For AI roles, demonstrable projects usually carry more weight than completion certificates. Each phase here ends in a proof project with a definition of done, so your portfolio shows retrieval, agents and evaluation working — evidence an interviewer can actually probe." },
+      { question: "Can I really learn all of this from free resources?", answer: "Yes — every resource on this route is free and level-labelled, with video-first picks where quality allows. Free does not mean random: picks are checked for freshness and duplicates so your limited hours are not wasted on stale material." },
+    ],
     profile: (nowIso) => ({
       ...baseProfile(nowIso),
       experienceBand: "student",
@@ -134,6 +172,17 @@ export const PERSONA_ROUTES: PersonaRoute[] = [
       "For frontend developers anywhere: reuse React, TypeScript and API fluency, then add Python, ML foundations and LLM apps in the right order — skipping what you already know, free resources only.",
     personaLabel:
       "Frontend developer · 2–5 years · React, TypeScript · 5 hrs/week on Mon, Wed, Sat",
+    intro: [
+      "Frontend developers underestimate how much of AI engineering they already do. You consume APIs, handle streaming responses, manage state around slow network calls and build the interface every AI demo eventually needs. React and TypeScript do not become useless in an AI role — they become your edge.",
+      "The gaps are real but specific: Python, ML foundations, and then LLM application skills like retrieval, agents and evaluation. This example route, for a frontend developer with 2–5 years of experience at 5 hours a week, skips what transfers and teaches the rest in dependency order.",
+    ],
+    faqs: [
+      { question: "Do I have to learn Python, or can I build AI apps in TypeScript?", answer: "You can build plenty in TypeScript, and this route keeps that strength. But ML tooling, data work and most AI libraries are Python-first, so working Python is close to non-negotiable for AI Engineer roles. The route teaches Python as a tool you will use daily, not as a second career." },
+      { question: "How much backend do I need to learn?", answer: "Enough to ship an AI feature safely: APIs, authentication, databases and basic deployment. You do not need to become a backend specialist. Your existing API fluency already covers part of this, which is why the route skips ahead where it can." },
+      { question: "Is my React experience wasted if I switch to AI?", answer: "The opposite. Most AI products fail on experience, not model quality, and teams need engineers who can build trustworthy interfaces around uncertain model output. A frontend background plus LLM skills is a genuinely scarce combination." },
+      { question: "How long does the frontend-to-AI switch take at 5 hours a week?", answer: "See the example route above for this profile's weeks and hours. Your own estimate depends on how much Python and maths you bring; answer the six questions and DevLearner recalculates the skips and dates around your answers." },
+      { question: "Are the learning resources free?", answer: "Yes, free resources only, labelled by level, source and language. Where a topic has a strong video explanation it is offered first, because watching a good build often beats reading about one." },
+    ],
     profile: (nowIso) => ({
       ...baseProfile(nowIso),
       experienceBand: "2-5",
@@ -160,6 +209,17 @@ export const PERSONA_ROUTES: PersonaRoute[] = [
       "Frontend developer in India · 2–5 years · React, TypeScript · 5 hrs/week on Tue, Thu, Sat",
     paceTable: true,
     seoAngle: "frontend-india",
+    intro: [
+      "For a frontend developer in India, the switch to AI engineering has a practical wrinkle generic roadmaps ignore: the best explanation of a hard topic might be in Hindi or Hinglish, from a creator who teaches the way Indian developers actually learn. This route treats that as a feature, not a compromise.",
+      "The example learner has 2–5 years of React and TypeScript experience and 5 hours a week. API skills transfer, Python and ML foundations are the gaps, and where a good Hindi or Hinglish alternative from Indian creators exists it sits alongside the English pick — you choose the explanation that lands.",
+    ],
+    faqs: [
+      { question: "Are Hindi and Hinglish resources available for every topic?", answer: "Not every topic, and the route is honest about that. Where a quality Hindi or Hinglish alternative exists it is labelled and offered; where it does not, you get the best free English resource instead of a weak translation. Coverage grows as good material is found." },
+      { question: "Will learning in Hindi hurt me in interviews?", answer: "No — interviews test whether you understand retrieval, agents and evaluation, not which language you learned them in. Technical vocabulary is largely English everywhere, and the route's project work builds the English explanation skills interviews actually probe." },
+      { question: "I know React well. How much of this route can I skip?", answer: "Your API fluency and product UI skills transfer directly, and the example above shows what gets skipped for this profile. Python, ML foundations and LLM application skills are the real work. Your own skips depend on your answers when you build your route." },
+      { question: "How long does it take at 5 hours a week?", answer: "The pace section on this page runs the same learner at 3, 5 and 8 hours a week with real engine numbers. Pick the pace your job and life allow; missing a week moves the date, it does not break the plan." },
+      { question: "Is everything on this route free?", answer: "Yes. Free resources only, including the Indian creator alternatives, each labelled by level and language. There is no paid course waiting at the end of the route." },
+    ],
     profile: (nowIso) => ({
       ...baseProfile(nowIso),
       experienceBand: "2-5",
@@ -188,6 +248,17 @@ export const PERSONA_ROUTES: PersonaRoute[] = [
       "Not switching jobs — adding GenAI to the one you have. This example route focuses on shipping one real feature first: LLM APIs, prompts, structured outputs, evals and guardrails.",
     personaLabel:
       "Full-stack developer · 2–5 years · Python, React · 5 hrs/week on Mon, Wed, Sat",
+    intro: [
+      "This route is not about changing jobs. It is about being the developer who ships the first useful GenAI feature in the product you already work on — a summariser, a support copilot, search that understands questions — and can defend its quality with evaluations, not vibes.",
+      "The example learner is a full-stack developer with 2–5 years of experience and 5 hours a week over a short horizon. It prioritises LLM APIs, prompt design, structured outputs, retrieval, guardrails and evals, in the order you need them to put something real in front of users.",
+    ],
+    faqs: [
+      { question: "Do I need to train my own model to use GenAI at work?", answer: "Almost never. Most workplace GenAI features call an existing model through an API and invest the effort in prompts, retrieval over your own data, structured outputs and evaluation. Training is a specialist path; shipping is the skill this route builds." },
+      { question: "What should my first GenAI feature be?", answer: "Something narrow, measurable and forgiving of mistakes: summarising internal documents, drafting replies a human approves, or semantic search over help content. The route's proof projects build exactly this judgement — start where a wrong answer is cheap and visible." },
+      { question: "Are the resources free, and what about model API costs?", answer: "Learning resources on the route are free. Running a commercial model API in your own experiments can cost money depending on the provider, so the route favours approaches you can prototype cheaply and evaluate before anyone commits a budget. Check your employer's policy before using company data with any external model." },
+      { question: "How do I convince my manager the feature works?", answer: "With evaluations, not demos. The route teaches building a small test set, measuring answer quality and watching failure cases — the evidence that turns a hackathon demo into a feature a team can maintain." },
+      { question: "How long until I can ship something?", answer: "The example above shows the weeks at 5 hours a week for this profile, with projects along the way rather than one big reveal at the end. Your timeline depends on your starting stack; build your own route for dates based on your answers." },
+    ],
     profile: (nowIso) => ({
       ...baseProfile(nowIso),
       experienceBand: "2-5",
@@ -214,6 +285,17 @@ export const PERSONA_ROUTES: PersonaRoute[] = [
       "Interviews in weeks, not months. This example sprint weights DSA, ML/LLM theory, system design and project deep-dives, with targeted revision of RAG, agents and evals.",
     personaLabel:
       "Backend developer · 5+ years · interviews in 6 weeks · 8 hrs/week",
+    intro: [
+      "Interview prep is a different sport from learning AI. You may already build LLM features, yet still freeze on a DSA round or explain retrieval loosely under pressure. This sprint route assumes a backend developer with 5+ years of experience, interviews in about six weeks, and 8 hours a week to spend.",
+      "It weights the rounds you will actually face — DSA, ML and LLM theory, system design, project deep-dives and behavioural answers — and revises RAG, agents and evals to interview depth. Weakest rounds get more weight, because prep time is the scarcest resource you have.",
+    ],
+    faqs: [
+      { question: "How much DSA do AI Engineer interviews really ask?", answer: "It varies by company, but product companies commonly include at least one DSA round even for AI roles. This route includes targeted DSA practice sized to your weeks available, rather than a six-month grind that crowds out the AI-specific rounds." },
+      { question: "What LLM topics should I revise before interviews?", answer: "How retrieval works end to end, chunking and embedding choices, agent patterns and their failure modes, evaluation methods, and cost and latency trade-offs. The route revises these to explanation depth — being able to defend a design choice out loud, not just having used a library." },
+      { question: "How do I prepare for AI system design rounds?", answer: "Practice designing the systems you have built, at whiteboard depth: data flow, retrieval layer, caching, guardrails, observability and what breaks at scale. The route structures this around your own projects so your answers sound like experience, not memorised diagrams." },
+      { question: "My interview is sooner than six weeks. Can the route shrink?", answer: "Yes. Tell DevLearner your real weeks and weekly hours and the sprint re-weights toward your weakest rounds and the highest-yield topics. A shorter runway means triage, and the route is honest about what gets cut." },
+      { question: "Are the prep resources free?", answer: "Yes, free resources only, labelled by level so revision material does not waste your limited weeks. The scarce thing in interview prep is time, and the route is built to protect it." },
+    ],
     profile: (nowIso) => ({
       ...baseProfile(nowIso),
       goal: "ai-interview-prep",
