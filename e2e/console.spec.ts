@@ -22,7 +22,15 @@ type Problem = { kind: string; detail: string };
  * the message is not an app bug. Keep this list empty if possible.
  */
 const ALLOWLIST: { pattern: RegExp; why: string }[] = [
-  // (intentionally empty — add entries only with a written justification)
+  {
+    // Plausible's script ignores events from localhost by design and
+    // warns about it. CI serves the preview on 127.0.0.1, so this
+    // fires on every page in e2e and never on devlearner.co.in.
+    // Verified verbatim in CI run 53037171601 (PR #147): it was the
+    // only console message on all six guest pages.
+    pattern: /^Ignoring Event: localhost \(https:\/\/plausible\.io\//,
+    why: "Plausible ignores localhost events; CI-preview-only environment noise",
+  },
 ];
 
 function isAllowlisted(detail: string): boolean {
