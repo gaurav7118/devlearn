@@ -110,7 +110,7 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
               stats will appear here as you make progress.
             </p>
           )}
-          {viewer.showStats && stats.hasAny && (
+          {viewer.showStats && profile && stats.hasAny && (
             <div className="dashboard-strips">
               {stats.projectsTile && (
                 <button

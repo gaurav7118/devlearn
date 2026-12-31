@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { approxHours } from "../lib/formatHours";
 import {
   isContinuationPart,
@@ -253,6 +253,25 @@ export default function MyPathPage({ signedIn, onPathSaved }: Props) {
     if (mode === "reveal") trackFunnelEventOnce("onboarding_completed");
   }, [mode, savedProfile]);
 
+  // Moving between questions (next/back/adjust/reveal) starts at the
+  // top of the new step, first option visible, instead of leaving the
+  // learner mid-page where the Continue button was. Focus moves to the
+  // step heading for keyboard/screen-reader users; instant scroll
+  // respects reduced-motion preferences.
+  const prevStepRef = useRef<string | null>(null);
+  useEffect(() => {
+    const key = `${mode}:${answers.step}`;
+    if (prevStepRef.current === null) { prevStepRef.current = key; return; }
+    if (prevStepRef.current === key) return;
+    prevStepRef.current = key;
+    if (mode === "saved" || mode === "preview") return;
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: "auto" });
+      document.querySelector(".main")?.scrollTo({ top: 0, behavior: "auto" });
+      document.querySelector<HTMLElement>("[data-step-focus]")?.focus({ preventScroll: true });
+    });
+  }, [mode, answers.step]);
+
   // Dashboard "Active projects" lands on the projects section.
   useEffect(() => {
     if (mode !== "saved") return;
@@ -452,7 +471,7 @@ export default function MyPathPage({ signedIn, onPathSaved }: Props) {
   return (
     <section className="mypath" aria-label="Build your roadmap">
       <div className="eyebrow">YOUR ROADMAP</div>
-      <h1 className="mypath-title">Build your roadmap</h1>
+      <h1 className="mypath-title" tabIndex={-1} data-step-focus>Build your roadmap</h1>
       <p className="mypath-sub">
         Six quick questions, under two minutes. No account needed — see your plan first,
         sign in later only if you want it synced.
@@ -1089,7 +1108,7 @@ function PathView({
   return (
     <section className="mypath" aria-label="Your roadmap">
       <div className="eyebrow">{saved ? "ROADMAP" : "YOUR ROADMAP"}</div>
-      <h1 className="mypath-title">{heading}</h1>
+      <h1 className="mypath-title" tabIndex={-1} data-step-focus>{heading}</h1>
       <p className="mypath-sub">
         {goal?.title ?? path.goalId} · {path.depthPreference === "depth" ? "Deep understanding" : "Job-ready core"}
       </p>
@@ -1723,6 +1742,7 @@ function SkillRow({
   return (
     <div className={`mypath-skill ${state}`}>
       <div className="mypath-skill-row">
+        {!onChangeState && <span className="skill-check-spacer" aria-hidden="true" />}
         {onChangeState && (
           <button
             type="button"

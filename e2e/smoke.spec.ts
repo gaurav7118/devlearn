@@ -292,6 +292,18 @@ test("onboarding happy path reaches a personal roadmap and a skill can be ticked
   }
 });
 
+test("onboarding next step scrolls back to top", async ({ page }) => {
+  await page.getByRole("button", { name: /Start — 6 questions/i }).click();
+  const buildOwn = page.getByRole("button", { name: /Build my route — 6 questions/i }).first();
+  await expect(buildOwn).toBeVisible();
+  await buildOwn.click();
+  await page.getByRole("button", { name: /AI Engineer job/i }).click();
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await page.getByRole("button", { name: /^Continue$/i }).click();
+  await expect(page.getByText(/Question 2 of/i)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(50);
+});
+
 test("privacy and terms pages render", async ({ page }) => {
   await page.goto("/privacy");
   await expect(page.getByRole("heading", { name: /Privacy Policy/i }).first()).toBeVisible();

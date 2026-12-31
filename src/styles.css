@@ -1995,3 +1995,30 @@ button.mypath-phase-main:focus-visible{outline:2px solid var(--dl-accent);outlin
 /* Soft-gate tracking display: quiet, never a lock. */
 .today-week-gate{margin:2px 0 0;font-size:12.5px;color:var(--dl-muted)}
 .mypath-week-gate{margin:0 0 8px;padding:8px 11px;border:1px solid var(--dl-border);border-left:3px solid var(--dl-warning);border-radius:9px;background:var(--dl-surface-raised);font-size:12px;line-height:1.5;color:var(--dl-muted)}
+
+/* Onboarding scroll + Start + indent grid 2027-01-01. */
+/* No-roadmap banner: compact, Start full-width aligned with text
+   (was floating centre under left-aligned copy on phones). */
+.custom-path-banner{flex-wrap:wrap;padding:14px 16px;gap:10px 14px}
+.custom-path-banner>div{flex:1 1 220px;min-width:0}
+.custom-path-cta{flex:1 1 100%;margin-left:0;justify-content:center;min-height:48px;font-size:13px}
+/* One indent system for skill rows: 44px checkbox column + 2px gap
+   = 46px title edge. Preview rows reserve the same column with a
+   spacer so title/meta/resources/chips/Why/skip/prereq share one
+   left edge in preview and started states, phone and desktop.
+   (Phone previously reset expanded margin to 0, flush under the
+   checkbox while the title sat 46px in.) */
+:root{--skill-indent:46px}
+.skill-check-spacer{flex:0 0 44px;width:44px}
+.mypath-skill .mypath-resources,
+.mypath-skill .mypath-pickone,
+.mypath-skill .mypath-skill-actions,
+.mypath-skill .mypath-continuation,
+.mypath-skill .prereq-note,
+.mypath-skill .mypath-brief{margin-left:var(--skill-indent)}
+.mypath-resources{padding-left:0}
+/* Home today cards: content column already sits after the checkbox,
+   so alternatives must not add the week-list indent again. */
+.today-focus .mypath-resources.today-alternatives,
+.today-focus .mypath-pickone{margin-left:0}
+.mypath-title:focus{outline:none}
