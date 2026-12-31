@@ -1219,7 +1219,6 @@ function PathView({
               className="mypath-phase-main"
               aria-expanded={expandedPhaseId === phase.phaseId}
               aria-controls={`phase-skills-${phase.phaseId}`}
-              aria-label={`${phase.title}${phase.current ? " Current phase" : ""}: ${phase.resolved} of ${phase.total} skills done or known — ${expandedPhaseId === phase.phaseId ? "hide" : "show"} skill list`}
               onClick={() =>
                 setExpandedPhaseId((current) =>
                   toggleAccordionKey(current, phase.phaseId),

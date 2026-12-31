@@ -94,11 +94,11 @@ export default function MicroCheckCard({
         aria-controls={`micro-check-${phaseId}`}
         aria-label={
           compact
-            ? `Phase check · ${microCheckSampleLabel(prompts.length)} (~5 min)${
+            ? `Phase check${
                 result && !justCompleted
-                  ? ` · last time: ${MICRO_CHECK_RATING_LABELS[result.overall]}`
+                  ? ` · ${MICRO_CHECK_RATING_LABELS[result.overall]}`
                   : ""
-              }`
+              } · ${microCheckSampleLabel(prompts.length)} (~5 min)`
             : undefined
         }
         onClick={() => setOpen((current) => !current)}
