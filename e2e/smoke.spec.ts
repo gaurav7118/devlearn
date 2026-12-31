@@ -427,12 +427,18 @@ test("returning learner: no zero stats, brand reaches About, route untouched", a
   await expect(page.getByText(/today's first session below is the whole job/i)).toBeVisible();
   await expect(page.getByText(/^0%$/)).toHaveCount(0);
   await expect(page.getByText(/0 done/)).toHaveCount(0);
-  // Weekly target is the only tile: it spans the row, no dead half.
-  const weeklyTile = page.locator(".stats-grid .stat-card").first();
-  await expect(weeklyTile).toContainText("Weekly target");
-  const tileBox = await weeklyTile.boundingBox();
-  expect(tileBox).not.toBeNull();
-  expect(tileBox!.width).toBeGreaterThan(320);
+  // Density pass: no big Weekly target card. On phone (no sidebar)
+  // the fact survives as a compact one-line strip, not a tile.
+  await expect(page.locator(".stats-grid .stat-card")).toHaveCount(0);
+  const weeklyStrip = page.locator(".weekly-target-strip");
+  await expect(weeklyStrip).toBeVisible();
+  await expect(weeklyStrip).toContainText("Weekly target");
+  const stripBox = await weeklyStrip.boundingBox();
+  expect(stripBox).not.toBeNull();
+  expect(stripBox!.width).toBeGreaterThan(320);
+  expect(stripBox!.height).toBeLessThanOrEqual(56);
+  // No duplicate "Saved on this device" strip; header carries sync.
+  await expect(page.locator(".local-notice")).toHaveCount(0);
   // Export left the topbar (30 Dec 2026); it lives in Settings.
   await expect(page.locator(".topbar .export-btn")).toHaveCount(0);
   // Overview keeps the full wordmark; brand tap reaches the landing
@@ -723,4 +729,57 @@ test("guidelines: top CTA, trust strip and 44px targets on sample route", async 
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("density: Home/Roadmap strips and compact rows on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await completeOnboarding(page);
+  const save = page.getByRole("button", { name: /Start this path/i }).first();
+  await expect(save).toBeVisible();
+  await save.click();
+
+  // Roadmap: one stat strip (~48-64px), compact closed phase rows,
+  // and only the header carries "Sign in to sync".
+  const headline = page.locator(".mypath-headline");
+  await expect(headline).toBeVisible();
+  const headlineBox = await headline.boundingBox();
+  expect(headlineBox!.height).toBeLessThanOrEqual(72);
+  const phaseRow = page.locator(".mypath-phases > li").first();
+  await expect(phaseRow).toBeVisible();
+  const phaseBox = await phaseRow.boundingBox();
+  expect(phaseBox!.height).toBeLessThanOrEqual(76);
+  await expect(page.getByRole("button", { name: /Sign in to sync/i })).toHaveCount(1);
+
+  // Home: weekly target lives in the sidebar goal row only; the
+  // phone strip and the old stat tiles are gone at desktop width.
+  await page.getByRole("button", { name: /^Home$/i }).filter({ visible: true }).first().click();
+  await expect(page.locator(".goal-card")).toContainText("Weekly learning goal");
+  await expect(page.locator(".weekly-target-strip")).toBeHidden();
+  await expect(page.locator(".stats-grid")).toHaveCount(0);
+  await expect(page.locator(".local-notice")).toHaveCount(0);
+  // Quote is a strip: no border, short.
+  const quote = page.locator(".daily-quote");
+  await expect(quote).toBeVisible();
+  const quoteStyle = await quote.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { borderTopWidth: style.borderTopWidth, height: el.getBoundingClientRect().height };
+  });
+  expect(quoteStyle.borderTopWidth).toBe("0px");
+  expect(quoteStyle.height).toBeLessThanOrEqual(64);
+  // Skill card: skip + stuck share one actions row, targets >=44px.
+  const actions = page.locator(".today-skill-actions").first();
+  await expect(actions).toBeVisible();
+  const actionBoxes = await actions.evaluate((el) => {
+    const skip = el.querySelector(".today-know")?.getBoundingClientRect();
+    const stuck = el.querySelector(".stuck-toggle")?.getBoundingClientRect();
+    const card = el.closest(".today-focus > li")?.getBoundingClientRect();
+    return skip && stuck && card
+      ? { skipY: skip.y, stuckY: stuck.y, skipH: skip.height, stuckH: stuck.height, cardH: card.height }
+      : null;
+  });
+  expect(actionBoxes).not.toBeNull();
+  expect(Math.abs(actionBoxes!.skipY - actionBoxes!.stuckY)).toBeLessThanOrEqual(2);
+  expect(actionBoxes!.skipH).toBeGreaterThanOrEqual(44);
+  expect(actionBoxes!.stuckH).toBeGreaterThanOrEqual(44);
+  expect(actionBoxes!.cardH).toBeLessThanOrEqual(220);
 });

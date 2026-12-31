@@ -87,7 +87,6 @@ import type { CurrentRole, ExperienceBand, InterviewCompanyType, InterviewProfil
 
 type Props = {
   signedIn: boolean;
-  onSignIn: () => void;
   onPathSaved: () => void;
 };
 
@@ -207,7 +206,7 @@ const sliceLabel = (
   return `Part ${item.partIndex} of ${item.partCount} · ${item.totalHours}h total`;
 };
 
-export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
+export default function MyPathPage({ signedIn, onPathSaved }: Props) {
   const [savedProfile, setSavedProfile] = useState<LearnerProfile | null>(() => loadSavedProfile());
   const [savedPath, setSavedPath] = useState<GeneratedPath | null>(() => loadSavedPath());
   // Returning learner asked for a fresh route (example-page CTA):
@@ -394,7 +393,6 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
         saved
         notice={notice}
         signedIn={signedIn}
-        onSignIn={onSignIn}
         onAdjust={adjustAnswers}
         onRegenerate={regenerate}
         onStartFresh={startFreshRoute}
@@ -412,7 +410,6 @@ export default function MyPathPage({ signedIn, onSignIn, onPathSaved }: Props) {
         interview={preview.profile.interview}
         notice={notice}
         signedIn={signedIn}
-        onSignIn={onSignIn}
         onStart={startPath}
         onAdjust={() => {
           setMode("onboarding");
@@ -894,7 +891,6 @@ function PathView({
   saved = false,
   notice,
   signedIn,
-  onSignIn,
   onStart,
   onAdjust,
   onRegenerate,
@@ -909,7 +905,6 @@ function PathView({
   saved?: boolean;
   notice: string;
   signedIn: boolean;
-  onSignIn: () => void;
   onStart?: () => void;
   onAdjust: () => void;
   onRegenerate?: () => void;
@@ -1179,12 +1174,10 @@ function PathView({
         )}
       </div>
       {!signedIn && (
+        /* Offline fact only: the header already carries the one
+           sync sign-in CTA for this screen (density pass). */
         <p className="mypath-signin">
-          Your path is saved on this device, so your plan and progress are available offline once the app has loaded; resources themselves need a connection.{" "}
-          <button type="button" className="mypath-link" onClick={onSignIn}>
-            Sign in to sync
-          </button>{" "}
-          when you want it on your other devices.
+          Your path is saved on this device, so your plan and progress are available offline once the app has loaded; resources themselves need a connection.
         </p>
       )}
 
@@ -1229,6 +1222,7 @@ function PathView({
                       Boolean(skill) && skill?.phase === phase.phaseId,
                   )}
                 nextPhaseTitle={livePhases[index + 1]?.title}
+                compact
               />
             )}
           </li>
