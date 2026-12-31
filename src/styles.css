@@ -2022,3 +2022,15 @@ button.mypath-phase-main:focus-visible{outline:2px solid var(--dl-accent);outlin
 .today-focus .mypath-resources.today-alternatives,
 .today-focus .mypath-pickone{margin-left:0}
 .mypath-title:focus{outline:none}
+/* Responsive audit 2027-01-01 (iPhone 15 + Android Galaxy/Pixel):
+   dvh so Chrome Android dynamic toolbar / iOS Safari chrome does
+   not resize-jump the shell; 16px form text on touch widths stops
+   iOS focus-zoom and Android font-scaling blowouts. Safe-area
+   padding already on topbar/bottom-nav/main/modal/toast. */
+.app-shell{min-height:100dvh}
+.sidebar{min-height:100dvh}
+@media(max-width:760px){
+  .modal input,.modal select,.modal textarea,
+  .review-field textarea,.search-box input,.goal-setting select,
+  input,select,textarea{font-size:16px}
+}
