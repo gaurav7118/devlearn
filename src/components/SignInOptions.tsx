@@ -1,6 +1,11 @@
-import { useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import type { FormEvent } from "react";
 import { Mail } from "lucide-react";
+import {
+  SIGN_IN_PENDING_TIMEOUT_MS,
+  signInPendingReducer,
+  type SignInMethod,
+} from "../lib/signInPending";
 
 export type SignInOptionsProps = {
   onGoogle: () => Promise<string | null> | string | null;
@@ -35,30 +40,66 @@ const GitHubIcon = () => (
  */
 export default function SignInOptions({ onGoogle, onGitHub, onEmailMagicLink, compact }: SignInOptionsProps) {
   const [email, setEmail] = useState("");
-  const [busy, setBusy] = useState<"google" | "github" | "email" | null>(null);
+  const [pending, dispatchPending] = useReducer(signInPendingReducer, null);
+  const busy: SignInMethod | null = pending?.method ?? null;
   const [message, setMessage] = useState("");
   const [sentTo, setSentTo] = useState("");
 
+  // OAuth success redirects away, but closing the provider sheet (common
+  // in the iOS PWA) returns here with no redirect. Reset the busy state
+  // when the page regains focus/visibility after having lost it, on a
+  // back-forward-cache restore, or after a safety timeout — otherwise
+  // the button stays disabled on "Opening Google…" until the popup is
+  // closed and reopened. See lib/signInPending.ts for the state machine.
+  useEffect(() => {
+    if (!pending) return;
+    const leftPage = () => dispatchPending({ type: "left-page" });
+    const returned = () => dispatchPending({ type: "returned-to-page" });
+    const onVisibility = () =>
+      document.visibilityState === "hidden" ? leftPage() : returned();
+    const onPageShow = (event: PageTransitionEvent) =>
+      dispatchPending({ type: "returned-to-page", restoredFromCache: event.persisted });
+    const timer = window.setTimeout(
+      () => dispatchPending({ type: "timeout" }),
+      SIGN_IN_PENDING_TIMEOUT_MS,
+    );
+    window.addEventListener("blur", leftPage);
+    window.addEventListener("pagehide", leftPage);
+    window.addEventListener("focus", returned);
+    window.addEventListener("pageshow", onPageShow);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("blur", leftPage);
+      window.removeEventListener("pagehide", leftPage);
+      window.removeEventListener("focus", returned);
+      window.removeEventListener("pageshow", onPageShow);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [pending]);
+
   const runOAuth = async (method: "google" | "github", action: SignInOptionsProps["onGoogle"]) => {
-    setBusy(method);
+    if (busy) return;
+    dispatchPending({ type: "start", method });
     setMessage("");
     setSentTo("");
     const error = await action();
     if (error) {
       setMessage(error);
-      setBusy(null);
+      dispatchPending({ type: "finished", method });
     }
-    // On success the browser redirects to the provider; keep busy state.
+    // On success the browser redirects to the provider; keep busy state
+    // until redirect, sheet-close return, or the safety timeout above.
   };
 
   const submitEmail = async (event: FormEvent) => {
     event.preventDefault();
     if (!email.trim() || busy) return;
-    setBusy("email");
+    dispatchPending({ type: "start", method: "email" });
     setMessage("");
     setSentTo("");
     const error = await onEmailMagicLink(email);
-    setBusy(null);
+    dispatchPending({ type: "finished", method: "email" });
     if (error) setMessage(error);
     else setSentTo(email.trim());
   };
