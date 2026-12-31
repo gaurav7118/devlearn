@@ -5,11 +5,11 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { signInWithGoogle, signOut } = require("../node_modules/.cache/devlearn-tests/lib/authActions.js");
 
-test("Google sign-in sends the configured redirect URL", async () => {
+test("Google sign-in sends redirect URL and always shows the account chooser", async () => {
   let received;
   const auth = { signInWithOAuth: async (options) => { received = options; return { error: null }; }, signOut: async () => ({ error: null }) };
   assert.equal(await signInWithGoogle(auth, "https://example.com/devlearn/"), null);
-  assert.deepEqual(received, { provider: "google", options: { redirectTo: "https://example.com/devlearn/" } });
+  assert.deepEqual(received, { provider: "google", options: { redirectTo: "https://example.com/devlearn/", queryParams: { prompt: "select_account" } } });
 });
 
 test("Google sign-in returns provider errors and catches rejected requests", async () => {
