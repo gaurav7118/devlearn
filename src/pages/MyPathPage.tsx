@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { approxHours } from "../lib/formatHours";
 import {
+  isContinuationPart,
+  partialResourceGuidance,
+  skillOccurrenceKey,
+  toggleAccordionKey,
+} from "../lib/weekList";
+import {
   ArrowLeft, ArrowRight, CalendarDays, Check, ChevronDown, Clock3,
   ExternalLink, Flag, FolderKanban, Gauge, Route, Sparkles,
 } from "lucide-react";
@@ -992,7 +998,7 @@ function PathView({
     setInterviewPractice(next);
     saveInterviewPractice(next);
   };
-  const [expandedSkillId, setExpandedSkillId] = useState<string | null>(null);
+  const [expandedOccurrence, setExpandedOccurrence] = useState<string | null>(null);
   const undoToast = useUndoToast<SkillCompletions>((previous) => {
     setSkillCompletions(previous);
     saveSkillCompletions(previous);
@@ -1050,10 +1056,19 @@ function PathView({
 
   const scrollToSkill = (skillId: string) => {
     setSkillFilter("all");
-    setExpandedSkillId(skillId);
+    // Open the first occurrence of the skill (Part 1 when split).
+    let targetKey: string | null = null;
+    for (const week of groupedWeeks) {
+      const item = week.items.find((entry) => entry.kind === "skill" && entry.id === skillId);
+      if (item) {
+        targetKey = skillOccurrenceKey(week.weekIndex, item.id, item.partIndex);
+        break;
+      }
+    }
+    if (targetKey) setExpandedOccurrence(targetKey);
     requestAnimationFrame(() => {
       document
-        .getElementById(`roadmap-skill-${skillId}`)
+        .getElementById(targetKey ? `roadmap-skill-${targetKey}` : `roadmap-skill-${skillId}`)
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
     });
   };
@@ -1318,18 +1333,33 @@ function PathView({
                     />
                   </li>
                 ) : (
-                  <li key={`s-${item.id}-${week.weekIndex}`} id={`roadmap-skill-${item.id}`}>
+                  <li
+                    key={`s-${skillOccurrenceKey(week.weekIndex, item.id, item.partIndex)}`}
+                    id={`roadmap-skill-${skillOccurrenceKey(week.weekIndex, item.id, item.partIndex)}`}
+                  >
                     <SkillRow
                       skillId={item.id}
                       hours={item.hours}
+                      totalHours={item.totalHours}
+                      partIndex={item.partIndex}
+                      partCount={item.partCount}
                       paceText={sliceLabel(item, path.weeklyHours)}
                       learningStyle={learningStyle}
                       learner={learner}
                       state={saved ? skillState(path, skillCompletions, item.id) : "todo"}
-                      expanded={expandedSkillId === item.id ? true : undefined}
-                      onToggleExpanded={(open) =>
-                        setExpandedSkillId(open ? item.id : null)
+                      expanded={
+                        expandedOccurrence ===
+                        skillOccurrenceKey(week.weekIndex, item.id, item.partIndex)
                       }
+                      onToggleExpanded={() =>
+                        setExpandedOccurrence((current) =>
+                          toggleAccordionKey(
+                            current,
+                            skillOccurrenceKey(week.weekIndex, item.id, item.partIndex),
+                          ),
+                        )
+                      }
+                      onShowPartOne={() => scrollToSkill(item.id)}
                       incompletePrerequisites={
                         saved
                           ? incompletePrerequisites(path, skillCompletions, SKILL_GRAPH, item.id)
@@ -1586,12 +1616,16 @@ function ProjectCard({
 function SkillRow({
   skillId,
   hours,
+  totalHours,
+  partIndex = 1,
+  partCount = 1,
   paceText,
   learningStyle,
   learner,
   state = "todo",
   expanded,
   onToggleExpanded,
+  onShowPartOne,
   incompletePrerequisites: missingPrerequisites = [],
   onChangeState,
   onKnowPrerequisitesToo,
@@ -1603,12 +1637,16 @@ function SkillRow({
 }: {
   skillId: string;
   hours: number;
+  totalHours?: number;
+  partIndex?: number;
+  partCount?: number;
   paceText: string;
   learningStyle: LearningStyle;
   learner: { experienceBand: ExperienceBand; ratings: Record<string, SkillRating> };
   state?: SkillState;
   expanded?: boolean;
-  onToggleExpanded?: (open: boolean) => void;
+  onToggleExpanded?: () => void;
+  onShowPartOne?: () => void;
   incompletePrerequisites?: Skill[];
   onChangeState?: (state: SkillState) => void;
   onKnowPrerequisitesToo?: () => void;
@@ -1621,9 +1659,11 @@ function SkillRow({
   const [localOpen, setLocalOpen] = useState(false);
   const open = expanded ?? localOpen;
   const setOpen = (value: boolean) => {
-    setLocalOpen(value);
-    onToggleExpanded?.(value);
+    // Controlled (week list): parent owns single-open accordion state.
+    if (expanded === undefined) setLocalOpen(value);
+    onToggleExpanded?.();
   };
+  const continuation = isContinuationPart(partIndex, partCount);
   const skill = skillById.get(skillId);
   if (!skill) return <span>{skillId}</span>;
   const context: LearnerContext = {
@@ -1713,7 +1753,7 @@ function SkillRow({
               )}
             </div>
           )}
-          {showInterviewBrief && skill.interviewBrief && (
+          {!continuation && showInterviewBrief && skill.interviewBrief && (
             <div className="mypath-brief interview-brief">
               <p><b>Interview prep — what they ask:</b> {skill.interviewBrief.asked}</p>
               <p><b>Example questions:</b></p>
@@ -1739,31 +1779,73 @@ function SkillRow({
               <p><b>Self-check:</b> {skill.interviewBrief.selfValidation}</p>
             </div>
           )}
-          <p className="mypath-pickone">Pick one — options, not a checklist. All free.</p>
-          <ul className="mypath-resources">
-            {resources.map((resource, index) => (
-              <li key={resource.url}>
+          {continuation ? (
+            <div className="mypath-continuation">
+              <p>
+                Continue the same resource — Part {partIndex} of {partCount},{" "}
+                {hours}h this week. Pick up where you left off in Part 1; no
+                need to restart or re-pick.
+              </p>
+              {resources[0] && (
                 <a
                   className="resource-link"
-                  href={resource.url}
+                  href={resources[0].url}
                   target="_blank"
                   rel="noreferrer"
                   onClick={onResourceOpened}
                 >
-                  {resource.title} <ExternalLink size={12} />
+                  {resources[0].title} <ExternalLink size={12} />
                 </a>
-                <ResourceMeta
-                  resource={resource}
-                  options={{
-                    recommended: index === 0,
-                    levelLabel: levelLabel(resource, context),
-                    speedTip: speedTipFor(resource, context),
-                    includeHours: index === 0,
-                  }}
-                />
-              </li>
-            ))}
-          </ul>
+              )}
+              {onShowPartOne && (
+                <button type="button" className="today-know" onClick={onShowPartOne}>
+                  See all options in Part 1
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              <p className="mypath-pickone">Pick one — options, not a checklist. All free.</p>
+              <ul className="mypath-resources">
+                {resources.map((resource, index) => (
+                  <li key={resource.url}>
+                    <a
+                      className="resource-link"
+                      href={resource.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={onResourceOpened}
+                    >
+                      {resource.title} <ExternalLink size={12} />
+                    </a>
+                    <ResourceMeta
+                      resource={resource}
+                      options={{
+                        recommended: index === 0,
+                        levelLabel: levelLabel(resource, context),
+                        speedTip: speedTipFor(resource, context),
+                        includeHours: index === 0,
+                      }}
+                    />
+                    {index === 0 &&
+                      partialResourceGuidance(
+                        resource.hours,
+                        totalHours ?? hours,
+                        resource.kind,
+                      ) && (
+                        <p className="resource-partial-note">
+                          {partialResourceGuidance(
+                            resource.hours,
+                            totalHours ?? hours,
+                            resource.kind,
+                          )}
+                        </p>
+                      )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </>
       )}
     </div>

@@ -94,7 +94,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
   });
   // Alternatives stay collapsed by default — Today shows one clear
   // recommendation; the full pick-one list is one quiet tap away.
-  const [expandedOptions, setExpandedOptions] = useState<ReadonlySet<string>>(new Set());
+  const [expandedOptions, setExpandedOptions] = useState<string | null>(null);
   const [sessionChecks, setSessionChecks] = useState<ReadonlySet<number>>(new Set());
 
   const today = todayKey();
@@ -480,21 +480,14 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                         type="button"
                         className="today-more-options"
                         aria-label={`More (${item.alternatives.length}) options for ${item.skill.title}`}
-                        aria-expanded={expandedOptions.has(item.skill.id)}
+                        aria-expanded={expandedOptions === item.skill.id}
                         aria-controls={`today-options-${item.skill.id}`}
-                        onClick={() =>
-                          setExpandedOptions((current) => {
-                            const next = new Set(current);
-                            if (next.has(item.skill.id)) next.delete(item.skill.id);
-                            else next.add(item.skill.id);
-                            return next;
-                          })
-                        }
+                        onClick={() => setExpandedOptions((current) => current === item.skill.id ? null : item.skill.id)}
                       >
                         More ({item.alternatives.length})
                         <ChevronDown
                           size={13}
-                          className={expandedOptions.has(item.skill.id) ? "rotated" : ""}
+                          className={expandedOptions === item.skill.id ? "rotated" : ""}
                         />
                       </button>
                     )}
@@ -508,7 +501,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                     </button>
                     <StuckStep skill={item.skill} resource={item.resource} />
                   </div>
-                  {item.alternatives.length > 0 && expandedOptions.has(item.skill.id) && (
+                  {item.alternatives.length > 0 && expandedOptions === item.skill.id && (
                     <div id={`today-options-${item.skill.id}`}>
                       <p className="mypath-pickone">
                         Pick one — options, not a checklist. All free.

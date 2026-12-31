@@ -941,3 +941,23 @@ test("cancelling Google sign-in from Settings returns to Settings with popup reo
   await expect(google).toBeVisible();
   await expect(google).toBeEnabled();
 });
+
+// Week-list accordion (1 Jan 2027): opening a skill collapses the
+// previously open one; split Part 1/Part 2 occurrences are independent.
+test("roadmap week list is a single-open accordion", async ({ page }) => {
+  await completeOnboarding(page);
+  const save = page.getByRole("button", { name: /Start this path/i }).first();
+  await expect(save).toBeVisible();
+  await save.click();
+  const heads = page.locator(".mypath-week .mypath-skill-head");
+  await expect(heads.first()).toBeVisible();
+  await heads.nth(0).click();
+  await expect(heads.nth(0)).toHaveAttribute("aria-expanded", "true");
+  await heads.nth(1).click();
+  await expect(heads.nth(1)).toHaveAttribute("aria-expanded", "true");
+  await expect(heads.nth(0)).toHaveAttribute("aria-expanded", "false");
+  // Exactly one expanded skill row in the whole week list.
+  await expect(
+    page.locator('.mypath-week .mypath-skill-head[aria-expanded="true"]'),
+  ).toHaveCount(1);
+});

@@ -1949,3 +1949,23 @@ html,.main{scroll-padding-top:96px;scroll-padding-bottom:calc(88px + env(safe-ar
 .modal select{min-height:44px;height:44px}
 /* Footer links consistent: Feedback is an <a>, others <button>. */
 .footer-link{text-decoration:none}
+
+/* Week-list fixes 2027-01-01: toast width, skip gap, continuation. */
+/* left:50% shrink-to-fit capped toast at half the viewport, wrapping
+   warning text one word per line. Give it an explicit width. */
+.undo-toast{width:min(92vw,480px);box-sizing:border-box}
+.undo-toast.warning{width:min(92vw,560px);flex-wrap:wrap}
+.undo-toast.warning>span{flex:1 1 240px}
+@media(max-width:560px){
+  .undo-toast.warning>span{flex:1 1 100%}
+  .undo-toast.warning .undo-toast-action{margin-right:auto}
+}
+/* .today-know margin-top:8px (legacy) was not reset in week rows,
+   stacking with the 44px target to make a large visual gap. */
+.mypath-skill-actions{margin-top:-4px}
+.mypath-skill-actions .today-know{margin-top:0}
+.mypath-continuation{margin:4px 0 8px 46px;font-size:12.5px;color:var(--dl-muted);line-height:1.55}
+.mypath-continuation p{margin:0 0 6px}
+.mypath-continuation .today-know{display:inline-flex;margin-top:2px}
+.resource-partial-note{margin:4px 0 0;font-size:11.5px;color:var(--dl-muted);line-height:1.45}
+@media(max-width:560px){.mypath-continuation{margin-left:0}}
