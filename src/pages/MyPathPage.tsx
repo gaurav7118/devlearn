@@ -1,6 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { approxHours } from "../lib/formatHours";
 import {
+  isContinuationPart,
+  partialResourceGuidance,
+  skillOccurrenceKey,
+  toggleAccordionKey,
+} from "../lib/weekList";
+import {
+  goToPrerequisiteLabel,
+  phaseSkillWeeks,
+  skipSkillLabel,
+} from "../lib/clarityLabels";
+import {
   ArrowLeft, ArrowRight, CalendarDays, Check, ChevronDown, Clock3,
   ExternalLink, Flag, FolderKanban, Gauge, Route, Sparkles,
 } from "lucide-react";
@@ -992,7 +1003,9 @@ function PathView({
     setInterviewPractice(next);
     saveInterviewPractice(next);
   };
-  const [expandedSkillId, setExpandedSkillId] = useState<string | null>(null);
+  const [expandedOccurrence, setExpandedOccurrence] = useState<string | null>(null);
+  // Phase rows: single-open skill list, separate from Phase check.
+  const [expandedPhaseId, setExpandedPhaseId] = useState<string | null>(null);
   const undoToast = useUndoToast<SkillCompletions>((previous) => {
     setSkillCompletions(previous);
     saveSkillCompletions(previous);
@@ -1040,7 +1053,7 @@ function PathView({
         ? {
             warning: true,
             action: {
-              label: "Do that first",
+              label: goToPrerequisiteLabel(missing.map((skill) => skill.title)),
               onClick: () => scrollToSkill(missing[0].id),
             },
           }
@@ -1050,10 +1063,19 @@ function PathView({
 
   const scrollToSkill = (skillId: string) => {
     setSkillFilter("all");
-    setExpandedSkillId(skillId);
+    // Open the first occurrence of the skill (Part 1 when split).
+    let targetKey: string | null = null;
+    for (const week of groupedWeeks) {
+      const item = week.items.find((entry) => entry.kind === "skill" && entry.id === skillId);
+      if (item) {
+        targetKey = skillOccurrenceKey(week.weekIndex, item.id, item.partIndex);
+        break;
+      }
+    }
+    if (targetKey) setExpandedOccurrence(targetKey);
     requestAnimationFrame(() => {
       document
-        .getElementById(`roadmap-skill-${skillId}`)
+        .getElementById(targetKey ? `roadmap-skill-${targetKey}` : `roadmap-skill-${skillId}`)
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
     });
   };
@@ -1192,20 +1214,28 @@ function PathView({
             <span className="mypath-phase-num" aria-hidden="true">
               {phase.complete ? <Check size={13} /> : index + 1}
             </span>
-            <span className="mypath-phase-main">
+            <button
+              type="button"
+              className="mypath-phase-main"
+              aria-expanded={expandedPhaseId === phase.phaseId}
+              aria-controls={`phase-skills-${phase.phaseId}`}
+              onClick={() =>
+                setExpandedPhaseId((current) =>
+                  toggleAccordionKey(current, phase.phaseId),
+                )
+              }
+            >
               <b>{phase.title}</b>
               {phase.current && <em>Current phase</em>}
-              <span
-                className="mypath-phase-track"
-                role="progressbar"
-                aria-label={`${phase.title} progress`}
-                aria-valuenow={phase.percent}
-                aria-valuemin={0}
-                aria-valuemax={100}
-              >
+              <ChevronDown
+                size={14}
+                className={expandedPhaseId === phase.phaseId ? "rotated phase-chevron" : "phase-chevron"}
+                aria-hidden="true"
+              />
+              <span className="mypath-phase-track" aria-hidden="true">
                 <span style={{ width: `${phase.percent}%` }} />
               </span>
-            </span>
+            </button>
             <span className="mypath-phase-count">
               {saved
                 ? `${phase.resolved}/${phase.total} skill${phase.total === 1 ? "" : "s"}${phase.known > 0 ? ` · ${phase.known} known` : ""}`
@@ -1224,6 +1254,32 @@ function PathView({
                 nextPhaseTitle={livePhases[index + 1]?.title}
                 compact
               />
+            )}
+            {expandedPhaseId === phase.phaseId && (
+              <ul className="phase-skill-list" id={`phase-skills-${phase.phaseId}`}>
+                {phaseSkillWeeks(
+                  groupedWeeks,
+                  [...path.completedSkillIds, ...path.skillIds].filter(
+                    (id) => skillById.get(id)?.phase === phase.phaseId,
+                  ),
+                ).map(({ skillId, weekLabel }) => {
+                  const skill = skillById.get(skillId);
+                  if (!skill) return null;
+                  const state = saved ? skillState(path, skillCompletions, skillId) : "todo";
+                  return (
+                    <li key={skillId} className={state}>
+                      <span className="phase-skill-state" aria-hidden="true">
+                        {state === "done" ? <Check size={13} /> : state === "known" ? "Known" : "·"}
+                      </span>
+                      <span className="phase-skill-title">
+                        {skill.title}
+                        {state === "done" ? " · Done" : state === "known" ? " · Known" : ""}
+                      </span>
+                      <span className="phase-skill-week">{weekLabel || "—"}</span>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </li>
         ))}
@@ -1304,6 +1360,13 @@ function PathView({
                   : `from ${formatDate(week.startDate)} · ${week.hours}h planned`}
               </span>
             </header>
+            {saved && week.displayWeek > progress.currentWeek && progress.skillsLeftThisWeek > 0 && (
+              <p className="mypath-week-gate" role="note">
+                Week {progress.currentWeek} unfinished — {progress.skillsLeftThisWeek}{" "}
+                skill{progress.skillsLeftThisWeek === 1 ? "" : "s"} left. Finish or mark
+                known to move cleanly.
+              </p>
+            )}
             <ul>
               {items.map((item) =>
                 item.kind === "project" ? (
@@ -1318,18 +1381,33 @@ function PathView({
                     />
                   </li>
                 ) : (
-                  <li key={`s-${item.id}-${week.weekIndex}`} id={`roadmap-skill-${item.id}`}>
+                  <li
+                    key={`s-${skillOccurrenceKey(week.weekIndex, item.id, item.partIndex)}`}
+                    id={`roadmap-skill-${skillOccurrenceKey(week.weekIndex, item.id, item.partIndex)}`}
+                  >
                     <SkillRow
                       skillId={item.id}
                       hours={item.hours}
+                      totalHours={item.totalHours}
+                      partIndex={item.partIndex}
+                      partCount={item.partCount}
                       paceText={sliceLabel(item, path.weeklyHours)}
                       learningStyle={learningStyle}
                       learner={learner}
                       state={saved ? skillState(path, skillCompletions, item.id) : "todo"}
-                      expanded={expandedSkillId === item.id ? true : undefined}
-                      onToggleExpanded={(open) =>
-                        setExpandedSkillId(open ? item.id : null)
+                      expanded={
+                        expandedOccurrence ===
+                        skillOccurrenceKey(week.weekIndex, item.id, item.partIndex)
                       }
+                      onToggleExpanded={() =>
+                        setExpandedOccurrence((current) =>
+                          toggleAccordionKey(
+                            current,
+                            skillOccurrenceKey(week.weekIndex, item.id, item.partIndex),
+                          ),
+                        )
+                      }
+                      onShowPartOne={() => scrollToSkill(item.id)}
                       incompletePrerequisites={
                         saved
                           ? incompletePrerequisites(path, skillCompletions, SKILL_GRAPH, item.id)
@@ -1369,7 +1447,7 @@ function PathView({
         !path.skillIds.some((id) => matchesSkillFilter(skillState(path, skillCompletions, id), skillFilter)) && (
           <p className="mypath-notice" role="status">
             Nothing here yet — {skillFilter === "known"
-              ? "use “I know this — skip” on a skill you already know."
+              ? "skip a skill you already know from its row in the week list."
               : skillFilter === "done"
                 ? "mark a skill done and it will appear here."
                 : "everything on this path is done or known."}
@@ -1586,12 +1664,16 @@ function ProjectCard({
 function SkillRow({
   skillId,
   hours,
+  totalHours,
+  partIndex = 1,
+  partCount = 1,
   paceText,
   learningStyle,
   learner,
   state = "todo",
   expanded,
   onToggleExpanded,
+  onShowPartOne,
   incompletePrerequisites: missingPrerequisites = [],
   onChangeState,
   onKnowPrerequisitesToo,
@@ -1603,12 +1685,16 @@ function SkillRow({
 }: {
   skillId: string;
   hours: number;
+  totalHours?: number;
+  partIndex?: number;
+  partCount?: number;
   paceText: string;
   learningStyle: LearningStyle;
   learner: { experienceBand: ExperienceBand; ratings: Record<string, SkillRating> };
   state?: SkillState;
   expanded?: boolean;
-  onToggleExpanded?: (open: boolean) => void;
+  onToggleExpanded?: () => void;
+  onShowPartOne?: () => void;
   incompletePrerequisites?: Skill[];
   onChangeState?: (state: SkillState) => void;
   onKnowPrerequisitesToo?: () => void;
@@ -1621,9 +1707,11 @@ function SkillRow({
   const [localOpen, setLocalOpen] = useState(false);
   const open = expanded ?? localOpen;
   const setOpen = (value: boolean) => {
-    setLocalOpen(value);
-    onToggleExpanded?.(value);
+    // Controlled (week list): parent owns single-open accordion state.
+    if (expanded === undefined) setLocalOpen(value);
+    onToggleExpanded?.();
   };
+  const continuation = isContinuationPart(partIndex, partCount);
   const skill = skillById.get(skillId);
   if (!skill) return <span>{skillId}</span>;
   const context: LearnerContext = {
@@ -1681,39 +1769,7 @@ function SkillRow({
               onKnowToo={() => onKnowPrerequisitesToo?.()}
             />
           )}
-          {onChangeState && (
-            <div className="mypath-skill-actions">
-              {state === "todo" && (
-                <button
-                  type="button"
-                  className="today-know"
-                  onClick={() => onChangeState("known")}
-                >
-                  I know this — skip
-                </button>
-              )}
-              {state === "done" && (
-                <>
-                  <span>Done — resources stay here to revisit anytime.</span>
-                  <button type="button" className="today-know" onClick={() => onChangeState("todo")}>
-                    Move back to my path
-                  </button>
-                </>
-              )}
-              {state === "known" && (
-                <>
-                  <span>Skipped — you know this. Resources stay here to revisit anytime.</span>
-                  <button type="button" className="today-know" onClick={() => onChangeState("todo")}>
-                    Learn it anyway
-                  </button>
-                  <button type="button" className="today-know" onClick={() => onChangeState("done")}>
-                    Mark done instead
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-          {showInterviewBrief && skill.interviewBrief && (
+          {!continuation && showInterviewBrief && skill.interviewBrief && (
             <div className="mypath-brief interview-brief">
               <p><b>Interview prep — what they ask:</b> {skill.interviewBrief.asked}</p>
               <p><b>Example questions:</b></p>
@@ -1739,31 +1795,107 @@ function SkillRow({
               <p><b>Self-check:</b> {skill.interviewBrief.selfValidation}</p>
             </div>
           )}
-          <p className="mypath-pickone">Pick one — options, not a checklist. All free.</p>
-          <ul className="mypath-resources">
-            {resources.map((resource, index) => (
-              <li key={resource.url}>
+          {continuation ? (
+            <div className="mypath-continuation">
+              <p>
+                Continue the same resource — Part {partIndex} of {partCount},{" "}
+                {hours}h this week. Pick up where you left off in Part 1; no
+                need to restart or re-pick.
+              </p>
+              {resources[0] && (
                 <a
                   className="resource-link"
-                  href={resource.url}
+                  href={resources[0].url}
                   target="_blank"
                   rel="noreferrer"
                   onClick={onResourceOpened}
                 >
-                  {resource.title} <ExternalLink size={12} />
+                  {resources[0].title} <ExternalLink size={12} />
                 </a>
-                <ResourceMeta
-                  resource={resource}
-                  options={{
-                    recommended: index === 0,
-                    levelLabel: levelLabel(resource, context),
-                    speedTip: speedTipFor(resource, context),
-                    includeHours: index === 0,
-                  }}
-                />
-              </li>
-            ))}
-          </ul>
+              )}
+              {onShowPartOne && (
+                <button type="button" className="today-know" onClick={onShowPartOne}>
+                  See all options in Part 1
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              <p className="mypath-pickone">Pick one — options, not a checklist. All free.</p>
+              <ul className="mypath-resources">
+                {resources.map((resource, index) => (
+                  <li key={resource.url}>
+                    <a
+                      className="resource-link"
+                      href={resource.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={onResourceOpened}
+                    >
+                      {resource.title} <ExternalLink size={12} />
+                    </a>
+                    <ResourceMeta
+                      resource={resource}
+                      options={{
+                        recommended: index === 0,
+                        levelLabel: levelLabel(resource, context),
+                        speedTip: speedTipFor(resource, context),
+                        includeHours: index === 0,
+                      }}
+                    />
+                    {index === 0 &&
+                      partialResourceGuidance(
+                        resource.hours,
+                        totalHours ?? hours,
+                        resource.kind,
+                      ) && (
+                        <p className="resource-partial-note">
+                          {partialResourceGuidance(
+                            resource.hours,
+                            totalHours ?? hours,
+                            resource.kind,
+                          )}
+                        </p>
+                      )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {onChangeState && (
+            <div className="mypath-skill-actions">
+              {state === "todo" && (
+                <button
+                  type="button"
+                  className="today-know"
+                  title={skill.title}
+                  aria-label={`Skip ${skill.title} — I already know it`}
+                  onClick={() => onChangeState("known")}
+                >
+                  {skipSkillLabel(skill.title)}
+                </button>
+              )}
+              {state === "done" && (
+                <>
+                  <span>Done — resources stay here to revisit anytime.</span>
+                  <button type="button" className="today-know" onClick={() => onChangeState("todo")}>
+                    Move back to my path
+                  </button>
+                </>
+              )}
+              {state === "known" && (
+                <>
+                  <span>Skipped — you know this. Resources stay here to revisit anytime.</span>
+                  <button type="button" className="today-know" onClick={() => onChangeState("todo")}>
+                    Learn it anyway
+                  </button>
+                  <button type="button" className="today-know" onClick={() => onChangeState("done")}>
+                    Mark done instead
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </>
       )}
     </div>

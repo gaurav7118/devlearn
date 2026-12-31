@@ -43,13 +43,13 @@ test("resource meta chips carry the same facts as the old grey wall", () => {
   assert.ok(!today.includes("resourceMetaLine"));
 });
 
-test("today: More + skip + stuck share one actions row", () => {
+test("today: More + stuck share one actions row, named skip demoted below", () => {
   const today = read("src/components/CustomPathToday.tsx");
   const actions = today.indexOf("today-skill-actions");
   const more = today.indexOf("today-more-options");
-  const skip = today.indexOf("I know this — skip");
   const stuck = today.indexOf("<StuckStep");
-  assert.ok(actions > -1 && more > actions && skip > more && stuck > skip);
+  const skip = today.indexOf("skipSkillLabel(item.skill.title)");
+  assert.ok(actions > -1 && more > actions && stuck > more && skip > stuck);
   // No duplicate roadmap link: Full roadmap in Today head only.
   const dashboard = read("src/components/DashboardPage.tsx");
   assert.ok(!dashboard.includes("View roadmap"));

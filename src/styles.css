@@ -1949,3 +1949,49 @@ html,.main{scroll-padding-top:96px;scroll-padding-bottom:calc(88px + env(safe-ar
 .modal select{min-height:44px;height:44px}
 /* Footer links consistent: Feedback is an <a>, others <button>. */
 .footer-link{text-decoration:none}
+
+/* Week-list fixes 2027-01-01: toast width, skip gap, continuation. */
+/* left:50% shrink-to-fit capped toast at half the viewport, wrapping
+   warning text one word per line. Give it an explicit width. */
+.undo-toast{width:min(92vw,480px);box-sizing:border-box}
+.undo-toast.warning{width:min(92vw,560px);flex-wrap:wrap}
+.undo-toast.warning>span{flex:1 1 240px}
+@media(max-width:560px){
+  .undo-toast.warning>span{flex:1 1 100%}
+  .undo-toast.warning .undo-toast-action{margin-right:auto}
+}
+/* .today-know margin-top:8px (legacy) was not reset in week rows,
+   stacking with the 44px target to make a large visual gap. */
+.mypath-skill-actions{margin-top:-4px}
+.mypath-skill-actions .today-know{margin-top:0}
+.mypath-continuation{margin:4px 0 8px 46px;font-size:12.5px;color:var(--dl-muted);line-height:1.55}
+.mypath-continuation p{margin:0 0 6px}
+.mypath-continuation .today-know{display:inline-flex;margin-top:2px}
+.resource-partial-note{margin:4px 0 0;font-size:11.5px;color:var(--dl-muted);line-height:1.45}
+@media(max-width:560px){.mypath-continuation{margin-left:0}}
+
+/* Clarity labels 2027-01-01: named actions, phase skill list. */
+/* Prerequisite note: warning line, then named actions on their own
+   row — inline 44px buttons inside the sentence made a weird
+   mid-sentence gap and hid which skill each action targeted. */
+.prereq-note{display:grid;gap:2px}
+.prereq-note-actions{display:flex;flex-wrap:wrap;gap:0 18px}
+.prereq-note-actions .mypath-link{text-align:left}
+/* Phase row title is the skill-list toggle (Phase check stays its
+   own toggle); compact row height preserved when closed. */
+button.mypath-phase-main{border:0;padding:0;font:inherit;text-align:left;cursor:pointer;min-height:44px}
+button.mypath-phase-main:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px;border-radius:6px}
+.mypath-phase-main .phase-chevron{display:inline-block;vertical-align:-2px;margin-left:6px;color:var(--dl-muted);transition:transform .15s}
+.mypath-phase-main .phase-chevron.rotated{transform:rotate(180deg)}
+.phase-skill-list{grid-column:1/-1;list-style:none;margin:2px 0 6px;padding:8px 0 2px;border-top:1px solid var(--dl-border);display:grid;gap:2px;font-weight:400}
+.phase-skill-list>li{display:flex;align-items:baseline;gap:10px;padding:5px 2px;font-size:12.5px;color:var(--dl-text)}
+.phase-skill-state{flex:0 0 34px;color:var(--dl-teal);font-size:11px;font-weight:700;text-align:center}
+.phase-skill-list>li.known .phase-skill-state{color:var(--dl-muted)}
+.phase-skill-title{flex:1;min-width:0;overflow-wrap:anywhere}
+.phase-skill-list>li.done .phase-skill-title,.phase-skill-list>li.known .phase-skill-title{color:var(--dl-muted)}
+.phase-skill-week{flex:0 0 auto;color:var(--dl-muted);font-size:11.5px;font-weight:700;white-space:nowrap}
+/* Home skip demoted below resources/alternatives, named object. */
+.today-skip-skill{margin-top:2px;text-align:left}
+/* Soft-gate tracking display: quiet, never a lock. */
+.today-week-gate{margin:2px 0 0;font-size:12.5px;color:var(--dl-muted)}
+.mypath-week-gate{margin:0 0 8px;padding:8px 11px;border:1px solid var(--dl-border);border-left:3px solid var(--dl-warning);border-radius:9px;background:var(--dl-surface-raised);font-size:12px;line-height:1.5;color:var(--dl-muted)}

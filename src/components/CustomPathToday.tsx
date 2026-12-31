@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { approxHours } from "../lib/formatHours";
+import { goToPrerequisiteLabel, skipSkillLabel } from "../lib/clarityLabels";
 import {
   ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, ExternalLink, Flame,
   FolderKanban, RefreshCw, Route, Sparkles,
@@ -94,7 +95,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
   });
   // Alternatives stay collapsed by default — Today shows one clear
   // recommendation; the full pick-one list is one quiet tap away.
-  const [expandedOptions, setExpandedOptions] = useState<ReadonlySet<string>>(new Set());
+  const [expandedOptions, setExpandedOptions] = useState<string | null>(null);
   const [sessionChecks, setSessionChecks] = useState<ReadonlySet<number>>(new Set());
 
   const today = todayKey();
@@ -244,7 +245,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
       missing.length > 0
         ? {
             warning: true,
-            action: { label: "Do that first", onClick: () => setPage("mypath") },
+            action: { label: goToPrerequisiteLabel(missing.map((skill) => skill.title)), onClick: () => setPage("mypath") },
           }
         : undefined,
     );
@@ -287,6 +288,14 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
               ? ` · ${phaseTitle.get(progress.currentPhaseId) ?? progress.currentPhaseId}`
               : ""}
           </h2>
+          {!progress.allDone && progress.skillsLeftThisWeek > 0 && (
+            <p className="today-week-gate">
+              {progress.skillsLeftThisWeek} skill{progress.skillsLeftThisWeek === 1 ? "" : "s"} left this week
+              {progress.bankedAhead > 0
+                ? ` · ${progress.bankedAhead} skill${progress.bankedAhead === 1 ? "" : "s"} banked ahead`
+                : ""}
+            </p>
+          )}
         </div>
         <div className="today-head-actions">
           <ProofCardShare card={proofCard} buttonClassName="text-btn share-quiet-btn" />
@@ -480,35 +489,20 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                         type="button"
                         className="today-more-options"
                         aria-label={`More (${item.alternatives.length}) options for ${item.skill.title}`}
-                        aria-expanded={expandedOptions.has(item.skill.id)}
+                        aria-expanded={expandedOptions === item.skill.id}
                         aria-controls={`today-options-${item.skill.id}`}
-                        onClick={() =>
-                          setExpandedOptions((current) => {
-                            const next = new Set(current);
-                            if (next.has(item.skill.id)) next.delete(item.skill.id);
-                            else next.add(item.skill.id);
-                            return next;
-                          })
-                        }
+                        onClick={() => setExpandedOptions((current) => current === item.skill.id ? null : item.skill.id)}
                       >
                         More ({item.alternatives.length})
                         <ChevronDown
                           size={13}
-                          className={expandedOptions.has(item.skill.id) ? "rotated" : ""}
+                          className={expandedOptions === item.skill.id ? "rotated" : ""}
                         />
                       </button>
                     )}
-                    <button
-                      type="button"
-                      className="today-know"
-                      aria-label={`I know this — skip ${item.skill.title}`}
-                      onClick={() => markSkill(item.skill.id, item.skill.title, "known")}
-                    >
-                      I know this
-                    </button>
                     <StuckStep skill={item.skill} resource={item.resource} />
                   </div>
-                  {item.alternatives.length > 0 && expandedOptions.has(item.skill.id) && (
+                  {item.alternatives.length > 0 && expandedOptions === item.skill.id && (
                     <div id={`today-options-${item.skill.id}`}>
                       <p className="mypath-pickone">
                         Pick one — options, not a checklist. All free.
@@ -531,6 +525,15 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                       </ul>
                     </div>
                   )}
+                  <button
+                    type="button"
+                    className="today-know today-skip-skill"
+                    title={item.skill.title}
+                    aria-label={`Skip ${item.skill.title} — I already know it`}
+                    onClick={() => markSkill(item.skill.id, item.skill.title, "known")}
+                  >
+                    {skipSkillLabel(item.skill.title)}
+                  </button>
                 </div>
               </li>
             ))}

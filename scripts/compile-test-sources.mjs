@@ -14,6 +14,8 @@ const args = [
   "src/lib/authActions.ts",
   "src/lib/signInPending.ts",
   "src/lib/authReturn.ts",
+  "src/lib/weekList.ts",
+  "src/lib/clarityLabels.ts",
   "src/types.ts",
   "src/data/legacyWeeks.ts",
   "src/data/seedData.ts",

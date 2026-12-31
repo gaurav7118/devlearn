@@ -320,8 +320,8 @@ export const personalisationSummary = (
   if (firstSkill && !firstSkill.ratingKey) {
     lines.push(
       sample
-        ? `Starts with ${firstSkill.title} because it wasn't rated in onboarding — core for this route, and they can skip it in one tap with "I know this" if it is already familiar.`
-        : `Starts with ${firstSkill.title} because it wasn't rated in onboarding — core for this route, and one tap to skip with "I know this" if it's already familiar.`,
+        ? `Starts with ${firstSkill.title} because it wasn't rated in onboarding — core for this route, and they can skip it in one tap if it is already familiar.`
+        : `Starts with ${firstSkill.title} because it wasn't rated in onboarding — core for this route, and one tap to skip it if it's already familiar.`,
     );
   }
 

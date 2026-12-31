@@ -15,6 +15,7 @@ import {
   type MicroCheckResult,
 } from "../lib/microCheck";
 import { ResourceMeta } from "./SkillActionBits";
+import { microCheckSampleLabel } from "../lib/clarityLabels";
 
 const RATING_OPTIONS: MicroCheckRating[] = ["got-it", "shaky", "revisit"];
 
@@ -93,17 +94,17 @@ export default function MicroCheckCard({
         aria-controls={`micro-check-${phaseId}`}
         aria-label={
           compact
-            ? `Phase check · 3 explain-it-back prompts (~5 min)${
+            ? `Phase check${
                 result && !justCompleted
-                  ? ` · last time: ${MICRO_CHECK_RATING_LABELS[result.overall]}`
+                  ? ` · ${MICRO_CHECK_RATING_LABELS[result.overall]}`
                   : ""
-              }`
+              } · ${microCheckSampleLabel(prompts.length)} (~5 min)`
             : undefined
         }
         onClick={() => setOpen((current) => !current)}
       >
         <span>
-          {compact ? "Phase check" : "Phase check · 3 explain-it-back prompts (~5 min)"}
+          {compact ? "Phase check" : `Phase check · ${microCheckSampleLabel(prompts.length)} (~5 min)`}
           {result && !justCompleted
             ? compact
               ? ` · ${MICRO_CHECK_RATING_LABELS[result.overall]}`
@@ -115,7 +116,7 @@ export default function MicroCheckCard({
       {open && (
         <div id={`micro-check-${phaseId}`} className="micro-check-body">
           <p className="micro-check-intro">
-            Say each answer out loud or in your head, then rate yourself honestly.
+            <b>{microCheckSampleLabel(prompts.length)}.</b> Say each answer out loud or in your head, then rate yourself honestly.
             This never blocks your route — it just shows where a quick revisit
             would help. Results stay on this device.
           </p>
