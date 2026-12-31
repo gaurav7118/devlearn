@@ -931,7 +931,9 @@ test("cancelling Google sign-in from Settings returns to Settings with popup reo
       JSON.stringify({ page: "settings", startedAt: Date.now() }),
     );
   });
-  await page.goto("/#error=access_denied&error_code=access_denied");
+  // Query marker forces a real document load: a hash-only goto from
+  // the beforeEach Home load would not reload or rerun the effect.
+  await page.goto("/?auth-return=1#error=access_denied&error_code=access_denied");
   await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByText(/Sign-in cancelled/i)).toBeVisible();
   // Scope to the dialog: Settings also renders inline sign-in options.
