@@ -1876,6 +1876,12 @@ html,.main{scroll-padding-top:96px;scroll-padding-bottom:calc(88px + env(safe-ar
 .settings-export-quiet{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:10px 4px}
 .settings-export-quiet:disabled{color:var(--dl-muted);cursor:not-allowed}
 .danger-zone{border-color:color-mix(in srgb,var(--dl-danger) 45%,var(--dl-border))}
+/* Delete card: text under Clear-local-data button keeps the same
+   14px rhythm as other card gaps (p has no top margin by default). */
+.danger-zone .backup-actions+p{margin-top:14px}
+/* Roadmap pace line: 14px below before Honest check, matching the
+   stat strip gap above (today-pace alone has no bottom margin). */
+.mypath-pace{margin:0 0 14px}
 /* Knowledge: compact empty state, no blank-page feel. */
 .empty-state{padding:26px 20px}
 .empty-state p{margin:0 0 12px;font-size:13px}

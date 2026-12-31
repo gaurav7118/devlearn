@@ -1094,7 +1094,7 @@ function PathView({
       </div>
 
       {saved && !progress.allDone && timeline.pace !== "on-track" && (
-        <p className="today-pace" role="status">
+        <p className="today-pace mypath-pace" role="status">
           {timeline.pace === "ahead"
             ? `You're ~${Math.abs(timeline.paceWeeks)} ${Math.abs(timeline.paceWeeks) === 1 ? "week" : "weeks"} ahead — remaining weeks below have pulled forward automatically.`
             : `Dates below have shifted with your pace — finish ~${formatDate(timeline.projectedFinishDate)}. No catching-up debt; re-plan from the dashboard anytime to repack the weeks.`}
