@@ -116,9 +116,11 @@ export default function WorkspaceNavigation({
         <div className="sidebar-bottom">
           {viewer.showStats && (<div className="goal-card">
             <div className="goal-icon" title={`Weekly learning goal: ${goal}`}><Target size={17} /></div>
-            <b>Weekly learning goal</b>
-            <strong>{goal}</strong>
-            <span>{goal === "Not set yet" ? "Set it in Weekly review or your roadmap answers." : "Small consistent steps add up."}</span>
+            <div className="goal-text">
+              <b>Weekly learning goal</b>
+              <strong>{goal}</strong>
+              <span>{goal === "Not set yet" ? "Set it in Weekly review or your roadmap answers." : "Small consistent steps add up · no daily guilt."}</span>
+            </div>
           </div>)}
         </div>
       </aside>
