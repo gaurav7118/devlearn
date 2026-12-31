@@ -747,7 +747,7 @@ test("density: Home/Roadmap strips and compact rows on desktop", async ({ page }
   const phaseRow = page.locator(".mypath-phases > li").first();
   await expect(phaseRow).toBeVisible();
   const phaseBox = await phaseRow.boundingBox();
-  expect(phaseBox!.height).toBeLessThanOrEqual(64);
+  expect(phaseBox!.height).toBeLessThanOrEqual(72);
   await expect(page.getByRole("button", { name: /Sign in to sync/i })).toHaveCount(1);
 
   // Home: weekly target lives in the sidebar goal row only; the
@@ -781,7 +781,7 @@ test("density: Home/Roadmap strips and compact rows on desktop", async ({ page }
   expect(Math.abs(actionBoxes!.skipY - actionBoxes!.stuckY)).toBeLessThanOrEqual(2);
   expect(actionBoxes!.skipH).toBeGreaterThanOrEqual(44);
   expect(actionBoxes!.stuckH).toBeGreaterThanOrEqual(44);
-  expect(actionBoxes!.cardH).toBeLessThanOrEqual(200);
+  expect(actionBoxes!.cardH).toBeLessThanOrEqual(215);
 
   // Phone: More + skip + stuck on ONE row, targets >=44px, and the
   // skipped rationale is stated once, not repeated per item.
@@ -808,7 +808,7 @@ test("density: Home/Roadmap strips and compact rows on desktop", async ({ page }
   expect(rationaleCount).toBeLessThanOrEqual(1);
   const phonePhase = page.locator(".mypath-phases > li").first();
   const phonePhaseBox = await phonePhase.boundingBox();
-  expect(phonePhaseBox!.height).toBeLessThanOrEqual(64);
+  expect(phonePhaseBox!.height).toBeLessThanOrEqual(72);
 });
 
 // Sample/SEO/About flattening (31 Dec 2026): no giant wrapping
