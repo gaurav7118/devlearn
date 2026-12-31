@@ -933,8 +933,9 @@ test("cancelling Google sign-in from Settings returns to Settings with popup reo
   });
   await page.goto("/#error=access_denied&error_code=access_denied");
   await expect(page).toHaveURL(/\/settings$/);
-  const google = page.getByRole("button", { name: /Continue with Google/i });
+  await expect(page.getByText(/Sign-in cancelled/i)).toBeVisible();
+  // Scope to the dialog: Settings also renders inline sign-in options.
+  const google = page.getByRole("dialog").getByRole("button", { name: /Continue with Google/i });
   await expect(google).toBeVisible();
   await expect(google).toBeEnabled();
-  await expect(page.getByText(/Sign-in cancelled/i)).toBeVisible();
 });
