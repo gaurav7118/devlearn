@@ -829,6 +829,13 @@ test("flattening: sample article unboxed, stat strip, about unboxed", async ({ p
   }
 });
 
+// Block the service worker for these two tests: once it controls the
+// page it fetches hashed assets itself, so page.route() never sees
+// the chunk request (chunkRequests stayed 0 in CI). Blocking it
+// simulates the real failure — chunk absent from cache, import 404s.
+test.describe("chunk-load recovery", () => {
+  test.use({ serviceWorkers: "block" });
+
 test("stale lazy chunk after a deploy recovers with one automatic reload", async ({ page }) => {
   // Simulate the 31 Dec Sentry error: the shell asks for a hashed
   // MyPathPage chunk that the latest deploy deleted (first request
@@ -861,4 +868,5 @@ test("chunk failure inside the reload guard shows manual reload, no loop", async
   // Still on the same screen after a beat: no reload loop.
   await page.waitForTimeout(1500);
   await expect(page.getByRole("heading", { name: /A new version is ready/i })).toBeVisible();
+});
 });
