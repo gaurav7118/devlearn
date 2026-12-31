@@ -2016,7 +2016,7 @@ button.mypath-phase-main:focus-visible{outline:2px solid var(--dl-accent);outlin
 .mypath-skill .mypath-continuation,
 .mypath-skill .prereq-note,
 .mypath-skill .mypath-brief{margin-left:var(--skill-indent)}
-.mypath-resources{padding-left:0}
+.mypath-skill .mypath-resources{margin-left:calc(var(--skill-indent) - 4px);padding-left:4px}
 /* Home today cards: content column already sits after the checkbox,
    so alternatives must not add the week-list indent again. */
 .today-focus .mypath-resources.today-alternatives,
