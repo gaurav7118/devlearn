@@ -1856,3 +1856,5 @@ html,.main{scroll-padding-top:96px;scroll-padding-bottom:calc(88px + env(safe-ar
   .today-skill-actions button{font-size:12.5px;white-space:nowrap}
   .mypath-phase-main b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+
+.mypath-resources{padding-left:4px}
