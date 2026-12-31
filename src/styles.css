@@ -1925,3 +1925,21 @@ html,.main{scroll-padding-top:96px;scroll-padding-bottom:calc(88px + env(safe-ar
   .settings-card,.review-form,.review-side{padding:14px}
   .about-hero{padding:14px 4px 4px}
 }
+
+/* Phone polish (1 Jan 2027): screenshot-review fixes. */
+/* Card descriptions clear the floated icon instead of wrapping
+   around it (first line looked indented, rest flush left). */
+.settings-card>p,.review-side>p{clear:left}
+/* Bottom nav fully opaque in both themes: the light-theme rule
+   above out-specified the opaque rule, so text bled through. */
+.mobile-bottom-nav,.app-shell[data-theme="light"] .mobile-bottom-nav{
+  background:var(--dl-surface);backdrop-filter:none}
+/* Danger button disabled = muted in both themes (light danger
+   rule out-specified the disabled rule, so it looked enabled);
+   red returns only once DELETE is typed and it enables. */
+.secondary-btn.danger-btn:disabled,.app-shell[data-theme="light"] .secondary-btn.danger-btn:disabled{
+  background:var(--dl-surface-raised);border-color:var(--dl-border);color:var(--dl-muted)}
+/* Note-modal category select: explicit 44px tap target. */
+.modal select{min-height:44px;height:44px}
+/* Footer links consistent: Feedback is an <a>, others <button>. */
+.footer-link{text-decoration:none}

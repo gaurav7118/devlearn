@@ -1105,7 +1105,7 @@ function PathView({
         <div className="mypath-honest" role="note">
           <Gauge size={16} />
           <p>
-            <b>Honest check:</b> {path.totalHours}h at {path.weeklyHours} hrs/week ={" "}
+            <b>Honest check:</b> {approxHours(path.totalHours)} at {path.weeklyHours} hrs/week ={" "}
             {progress.totalWeeks} weeks (until {formatDate(timeline.plannedFinishDate)}),
             longer than your {path.profileSnapshot.timelineMonths}-month timeline. Hitting
             that date needs ~{path.requiredWeeklyHours} hrs/week — or keep this pace and

@@ -137,9 +137,10 @@ export default function WorkspaceNavigation({
           </button>
         ))}
         <button
-          className={mobileMoreOpen ? "mobile-nav-item active" : "mobile-nav-item"}
+          className={mobileMoreOpen || secondaryNavigation.some((item) => item.id === page) || page === "about" ? "mobile-nav-item active" : "mobile-nav-item"}
           onClick={() => setMobileMoreOpen((open) => !open)}
           aria-expanded={mobileMoreOpen}
+          aria-current={!mobileMoreOpen && (secondaryNavigation.some((item) => item.id === page) || page === "about") ? "page" : undefined}
         >
           <Menu /><span>More</span>
         </button>
