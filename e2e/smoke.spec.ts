@@ -842,7 +842,7 @@ test("stale lazy chunk after a deploy recovers with one automatic reload", async
   });
   await page.goto("/mypath");
   // Recovered: onboarding renders instead of the crash screen.
-  await expect(page.getByRole("heading", { name: /Build your route|Your route/i }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Build your roadmap|Your route/i }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: /Something went wrong/i })).toHaveCount(0);
   expect(chunkRequests).toBeGreaterThanOrEqual(2);
 });
