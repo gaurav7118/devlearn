@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Undo2, X } from "lucide-react";
 import { prerequisiteBadgeText, prerequisiteNoteText } from "../lib/pathProgress";
-import type { Skill } from "../types";
+import type { Skill, SkillResource } from "../types";
+import { resourceMetaChips, type ResourceMetaOptions } from "../lib/resourceLabels";
 
 /**
  * Upfront prerequisite heads-up, shown in the expanded skill before any
@@ -134,5 +135,29 @@ export function UndoToast({
         <X size={13} />
       </button>
     </div>
+  );
+}
+
+/**
+ * Resource meta as scannable chips + short why (density Phase 1).
+ * Same facts as the old one-line grey wall; full why in title.
+ */
+export function ResourceMeta({
+  resource,
+  options,
+}: {
+  resource: SkillResource;
+  options?: ResourceMetaOptions;
+}) {
+  const { chips, why, whyFull } = resourceMetaChips(resource, options);
+  return (
+    <span className="resource-meta">
+      <span className="resource-chips">
+        {chips.map((chip) => (
+          <span className="resource-chip" key={chip}>{chip}</span>
+        ))}
+      </span>
+      <span className="resource-why" title={whyFull}>Why: {why}</span>
+    </span>
   );
 }

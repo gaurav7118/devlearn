@@ -1732,3 +1732,196 @@ html,.main{scroll-padding-top:96px;scroll-padding-bottom:calc(88px + env(safe-ar
   .guest-steps{gap:14px}
 }
 .guest-step-btn:hover b{color:var(--dl-link)}
+
+/* Density Phase 1 (31 Dec 2026 night screenshots + desktop audit):
+   Home + Roadmap. Skill cards, preambles, phase rows, honest check,
+   skipped/deferred, disabled contrast. 44px targets and #129
+   contrast/colour tokens preserved; visual chrome shrinks, hit
+   areas do not. */
+/* Resource meta chips replace the grey wall; external icon inline. */
+.resource-link{display:block;margin-top:4px;color:var(--dl-link);font-size:12.5px;font-weight:600;text-decoration:none;line-height:1.45}
+.resource-link:hover{text-decoration:underline}
+.resource-link svg{display:inline-block;vertical-align:-2px;margin-left:2px}
+.resource-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:5px}
+.resource-chips{display:inline-flex;flex-wrap:wrap;gap:4px}
+.resource-chip{padding:2px 7px;border:1px solid var(--dl-border);border-radius:99px;background:var(--dl-surface-raised);color:var(--dl-muted);font-size:11px;font-weight:600;line-height:1.5;white-space:nowrap}
+.resource-why{font-size:11.5px;color:var(--dl-muted)}
+.mypath-resources li{display:block}
+.mypath-resources .resource-link{margin-top:0}
+.micro-check-revisit .resource-meta,.stuck-options .resource-meta{margin-top:4px}
+/* Skill cards: 44px checkbox hit area, ~20px visual box. */
+.today-check{width:44px;height:44px;border:0;background:transparent;border-radius:10px}
+.today-check:hover{border-color:transparent;background:var(--dl-surface-raised)}
+.empty-check{width:20px;height:20px;border:1.5px solid var(--dl-muted);border-radius:6px}
+.today-check.done,.today-check.known{background:transparent;border:0}
+.today-check.done svg{background:var(--dl-teal);border-radius:6px;padding:3px;box-sizing:content-box}
+.today-check.known svg{background:var(--dl-accent-soft);border:1.5px solid var(--dl-accent);border-radius:6px;padding:2px;box-sizing:content-box;color:var(--dl-accent)}
+.today-focus>li{padding:8px 12px 4px;gap:6px}
+.today-focus{gap:8px}
+.today-skill-actions{gap:0 18px;margin-top:0}
+.today-more-options{min-height:44px;padding:8px 2px;margin-top:0}
+.mypath-skill-row{gap:2px}
+.mypath-skill-head{padding:6px 4px}
+.mypath-week{padding:12px 14px}
+.mypath-week>ul{gap:2px}
+.mypath-skill-actions{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;margin:0 0 2px 46px}
+.mypath-resources{margin:2px 0 6px 46px;padding:0;gap:9px}
+.mypath-pickone{margin:4px 0 6px 46px}
+@media(max-width:560px){
+  .mypath-skill-actions,.mypath-resources,.mypath-pickone{margin-left:0}
+  .today-focus>li{padding:8px 10px 4px}
+}
+/* Home preamble: quote + hero step back, Today starts higher.
+   Refresh keeps 44px target, loses the big bordered box. */
+.daily-quote{margin:0 0 8px;gap:6px;align-items:center}
+.quote-refresh{flex-basis:44px;width:44px;height:44px;border:0;background:transparent;color:var(--dl-muted)}
+.quote-refresh:hover{background:var(--dl-surface-raised);color:var(--dl-link)}
+.app-shell[data-theme="light"] .quote-refresh{background:transparent;border:0;color:var(--dl-muted)}
+.quote-content blockquote{font-size:12.5px}
+.welcome-row{margin-bottom:10px;align-items:center}
+.welcome-row h1{font-size:24px;margin:4px 0 3px}
+.today-head h2{font-size:17px}
+.share-quiet-btn{color:var(--dl-muted);font-size:12.5px;font-weight:600;padding:8px 4px}
+.today-head-actions{gap:4px 10px}
+.today-next-step{margin-top:8px}
+.today-focus-label{margin:10px 0 7px}
+/* First-session card: tighter checklist rhythm. */
+.guided-session{margin:10px 0;padding:12px 14px}
+.guided-session h4{margin:4px 0 6px;font-size:15px}
+.guided-session p{margin:0 0 7px;line-height:1.55}
+.guided-checklist{gap:2px;margin:0 0 8px}
+.guided-checklist label{padding:3px 0}
+@media(max-width:760px){
+  .welcome-row h1{font-size:21px}
+  .daily-quote{margin-bottom:6px}
+  .quote-content{gap:1px 8px}
+}
+/* Roadmap preamble: stats/why/actions tighter, unequal weights.
+   Adjust/Regenerate keep secondary chrome; Share quieter; Start
+   fresh separated to the end as the destructive-ish action. */
+.mypath-title{margin:6px 0 4px}
+.mypath-sub{margin:0 0 14px}
+.mypath-headline{margin-bottom:10px}
+.mypath-section{margin:20px 0 9px;font-size:15px}
+.mypath-reasons{gap:5px}
+.mypath-actions.top{margin-top:14px;gap:8px;align-items:center}
+.mypath-actions.top .mypath-secondary{padding:10px 14px}
+.mypath-action-quiet{background:transparent;border-color:transparent;color:var(--dl-muted)}
+.mypath-action-quiet:hover{border-color:var(--dl-border);color:var(--dl-text)}
+.mypath-action-fresh{margin-left:auto;background:transparent;border-color:transparent;color:var(--dl-muted);text-decoration:underline;text-underline-offset:3px}
+.mypath-action-fresh:hover{color:var(--dl-danger);border-color:transparent}
+.mypath-signin{font-size:12px;margin-top:8px}
+@media(max-width:560px){
+  .mypath-action-fresh{margin-left:0}
+}
+/* Honest check: calm muted-amber tint, no saturated orange border. */
+:root{--dl-warning:#d9a441;--dl-warning-soft:rgba(217,164,65,.10)}
+.app-shell[data-theme="light"],:root[data-theme="light"]{--dl-warning:#8a5a00;--dl-warning-soft:rgba(138,90,0,.07)}
+.mypath-honest{padding:11px 14px;margin-bottom:12px;border:1px solid var(--dl-border);border-left:3px solid var(--dl-warning);background:var(--dl-warning-soft)}
+.mypath-honest svg{color:var(--dl-warning)}
+.mypath-honest p{font-size:12.5px;line-height:1.55}
+/* Phase rows: closed ~52px, no empty bottom; track visible at 0%. */
+.mypath-phases{gap:5px}
+.mypath-phases>li{grid-template-columns:28px minmax(0,1fr) auto auto;gap:4px 10px;padding:4px 12px;min-height:52px;align-items:center}
+.mypath-phase-main{display:block}
+.mypath-phase-main b{font-size:13px}
+.mypath-phase-main em{display:inline;margin-left:8px;font-size:10.5px}
+.mypath-phase-track{margin-top:5px;height:6px;background:color-mix(in srgb,var(--dl-muted) 38%,transparent)}
+.mypath-phases .micro-check{grid-column:auto}
+.mypath-phases .micro-check:has(.micro-check-body){grid-column:1/-1}
+.mypath-phases .micro-check-toggle{min-height:44px;padding:6px 2px}
+@media(max-width:560px){
+  .mypath-phases>li{grid-template-columns:26px minmax(0,1fr) auto auto;padding:4px 10px;gap:4px 8px}
+  .mypath-phases .micro-check{grid-column:auto}
+  .mypath-phases .micro-check:has(.micro-check-body){grid-column:1/-1}
+  .mypath-phase-count{font-size:11.5px}
+  .mypath-phase-main em{display:none}
+}
+/* Skipped/deferred: rationale once, compact rows with short tag. */
+.mypath-section-note{margin:-3px 0 9px;font-size:12.5px;line-height:1.55;color:var(--dl-muted)}
+.mypath-reasons.compact{gap:3px}
+.mypath-reasons.compact li{align-items:center;padding:5px 0;border-bottom:1px solid var(--dl-border);line-height:1.45}
+.mypath-reasons.compact li:last-child{border-bottom:0}
+.mypath-reasons.compact svg{margin-top:0}
+.mypath-reason-tag{margin-left:auto;flex:0 0 auto;padding:2px 8px;border:1px solid var(--dl-border);border-radius:99px;background:var(--dl-surface-raised);font-size:11px;font-weight:600;color:var(--dl-muted);white-space:nowrap}
+/* Disabled buttons: legible muted state, obviously disabled.
+   Was opacity:.35 (white-on-pale / grey-on-blue, looked broken). */
+.primary-btn:disabled,.secondary-btn:disabled,.mypath-primary:disabled,
+.micro-check-submit:disabled,.mypath-complete-btn:disabled{
+  opacity:1;background:var(--dl-surface-raised);border:1px solid var(--dl-border);
+  color:var(--dl-muted);box-shadow:none;cursor:not-allowed;transform:none;filter:none}
+
+@media(max-width:560px){
+  .today-skill-actions{gap:0 12px}
+  .today-skill-actions button{font-size:12.5px;white-space:nowrap}
+  .mypath-phase-main b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+
+.mypath-resources{padding-left:4px}
+
+/* Density Phase 2 (1 Jan 2027): Settings/Knowledge/Weekly/About/
+   sample/legal/shell/footer. Same rules: visual chrome shrinks,
+   44px hit areas and #129 tokens/contrast stay. */
+/* Settings: icon inline with title, tighter cards, no equal-height
+   dead space or lonely half-width card on desktop. */
+.settings-grid{align-items:start}
+.settings-card{padding:16px 18px}
+.settings-card .settings-symbol{float:left;width:32px;height:32px;margin:0 10px 6px 0;border-radius:9px}
+.settings-card h3{font-size:15px;line-height:32px;margin:0 0 4px}
+.settings-card>p{margin:0 0 12px;line-height:1.6}
+.settings-card .setting-note{margin-top:10px}
+.setting-row{padding:7px 0}
+.theme-choice-row{gap:8px}
+@media(min-width:761px){.settings-grid>.settings-card:last-child{grid-column:1/-1}}
+.settings-export-quiet{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:10px 4px}
+.settings-export-quiet:disabled{color:var(--dl-muted);cursor:not-allowed}
+.danger-zone{border-color:color-mix(in srgb,var(--dl-danger) 45%,var(--dl-border))}
+/* Knowledge: compact empty state, no blank-page feel. */
+.empty-state{padding:26px 20px}
+.empty-state p{margin:0 0 12px;font-size:13px}
+.search-box{margin-bottom:12px}
+/* Weekly: tighter fields, commitment icon inline, save hint. */
+.review-layout{align-items:start}
+.review-form{gap:12px;padding:16px 18px}
+.review-field textarea{min-height:64px}
+.review-field label{margin-bottom:5px}
+.review-side{padding:16px 18px}
+.review-side .review-icon{float:left;width:32px;height:32px;margin:0 10px 6px 0;border-radius:9px}
+.review-side h3{font-size:15px;line-height:32px;margin:0 0 4px}
+.review-side>p{margin:0 0 12px;line-height:1.6}
+.review-save-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.review-save-hint{font-size:12.5px;color:var(--dl-muted)}
+/* About/sample: hero and intro step back, consistent alignment. */
+.about-hero{padding:20px 16px 6px;margin-bottom:14px;text-align:center}
+.about-hero .guest-lede{margin-left:auto;margin-right:auto;margin-bottom:16px}
+.about-promise{margin:0 auto 10px}
+.about-section{margin-top:24px}
+.about-section h2{margin:8px 0 14px}
+.difference-demo-head{text-align:left}
+.sample-plan-head p{margin-bottom:10px}
+.sample-plan-intro{margin-bottom:8px}
+/* Legal: unboxed readable column like About, no giant card. */
+.legal-page{max-width:760px;margin:0 auto;padding:4px 2px 8px;background:transparent;border:0}
+.legal-page section{padding:12px 0}
+.legal-page h2{font-size:15px;margin:0 0 6px;color:var(--dl-text)}
+.legal-page p{font-size:13.5px;line-height:1.7;color:var(--dl-muted);max-width:68ch}
+/* Shell: brand row never overlaps toggle; collapsed rail labels
+   via title/aria already, keep icons centred with clear spacing. */
+.brand{gap:8px;min-width:0}
+.brand-home{min-width:0;flex:1}
+.brand-text strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-toggle{flex:0 0 44px}
+@media(min-width:761px){
+  .sidebar.collapsed .brand{align-items:center}
+  .sidebar.collapsed .brand-home{flex:0 0 auto}
+  .sidebar.collapsed .nav-item{min-height:44px}
+}
+/* Footer: visually larger links, brand one line where it fits. */
+.footer{align-items:center;font-size:12.5px}
+.footer-brand{white-space:nowrap}
+.footer-link{font-size:13px;font-weight:600;padding:10px 10px}
+@media(max-width:760px){
+  .footer-brand{white-space:normal}
+  .settings-card,.review-form,.review-side{padding:14px}
+  .about-hero{padding:14px 4px 4px}
+}

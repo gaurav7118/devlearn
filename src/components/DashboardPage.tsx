@@ -99,9 +99,6 @@ export default function DashboardPage({ dailyQuote, refreshQuote, goal, projects
               <h1>Build your next level.</h1>
               <p>Your route, not everyone&apos;s roadmap — one focused step at a time.</p>
             </div>
-            <button className="date-chip" onClick={() => setPage("mypath")}>
-              <CalendarDays size={16} /> View roadmap <ArrowUpRight size={14} />
-            </button>
           </div>
           {/* No "Saved on this device" strip here: the header sync
               indicator + "Sign in to sync" already carry that state

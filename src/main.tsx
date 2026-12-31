@@ -5,6 +5,7 @@ import { BrowserRouter } from "react-router-dom";
 import { legacyHashRedirect, pagesFallbackRedirect } from "./lib/navigation";
 import App from "./App";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { attemptChunkReloadInBrowser } from "./lib/chunkRecovery";
 import "@fontsource/dm-sans/latin-400.css";
 import "@fontsource/dm-sans/latin-500.css";
 import "@fontsource/dm-sans/latin-600.css";
@@ -29,6 +30,16 @@ if (cleanUrl && cleanUrl !== `${window.location.pathname}${window.location.searc
   window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
 }
 
+// Vite fires vite:preloadError when a lazy chunk (or its CSS) fails
+// to preload — the stale-shell-after-deploy case. Reload once to
+// fetch the fresh shell; the sessionStorage guard in chunkRecovery
+// stops loops, and when it blocks, we deliberately do not
+// preventDefault so the error reaches the ErrorBoundary's friendly
+// manual-reload screen instead of hanging.
+window.addEventListener("vite:preloadError", (event) => {
+  if (attemptChunkReloadInBrowser()) event.preventDefault();
+});
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <ErrorBoundary><BrowserRouter><App /></BrowserRouter></ErrorBoundary>
@@ -52,6 +63,21 @@ if ("serviceWorker" in navigator && window.location.hostname !== "localhost") {
           }
         };
         notifyUpdate();
+        // A tab left open across a deploy only learns about the new
+        // worker on the next navigation otherwise — by which time a
+        // lazy chunk may already 404. Check for updates when the
+        // learner returns to the tab (throttled), so the update
+        // toast appears before they navigate. The toast flow itself
+        // is unchanged: no skipWaiting without their Reload tap.
+        let lastUpdateCheck = Date.now();
+        const checkForUpdate = () => {
+          if (document.visibilityState !== "visible") return;
+          if (Date.now() - lastUpdateCheck < 5 * 60_000) return;
+          lastUpdateCheck = Date.now();
+          void registration.update().catch(() => {});
+        };
+        window.addEventListener("focus", checkForUpdate);
+        document.addEventListener("visibilitychange", checkForUpdate);
         registration.addEventListener("updatefound", () => {
           const worker = registration.installing;
           if (!worker) return;

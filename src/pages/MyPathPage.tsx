@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { approxHours } from "../lib/formatHours";
 import {
   ArrowLeft, ArrowRight, CalendarDays, Check, ChevronDown, Clock3,
   ExternalLink, Flag, FolderKanban, Gauge, Route, Sparkles,
@@ -11,7 +12,6 @@ import MicroCheckCard from "../components/MicroCheckCard";
 import ProofCardShare from "../components/ProofCardShare";
 import { deriveProofCard } from "../lib/proofCard";
 import { consumeFreshRouteRequest } from "../lib/navigation";
-import { resourceMetaLine } from "../lib/resourceLabels";
 import { trackFunnelEventOnce } from "../lib/analytics";
 import { generatePath, interviewCountdownWeeks, replanPath, type GeneratedPath } from "../lib/pathEngine";
 import {
@@ -30,6 +30,7 @@ import {
 import {
   PrerequisiteBadge,
   PrerequisiteNote,
+  ResourceMeta,
   UndoToast,
   useUndoToast,
   type ToastAction,
@@ -1087,7 +1088,7 @@ function PathView({
 
       <div className="mypath-headline" role="list" aria-label="Path summary">
         <div role="listitem"><CalendarDays size={16} /><b>{saved && !progress.allDone ? `~${timeline.remainingWeeks} weeks left` : `${progress.totalWeeks} weeks`}</b><span>{saved && !progress.allDone ? `finish ~${formatDate(timeline.projectedFinishDate)}${timeline.projectedFinishDate !== timeline.plannedFinishDate ? ` (planned ${formatDate(timeline.plannedFinishDate)})` : ""}` : `until ${formatDate(timeline.plannedFinishDate)}`}</span></div>
-        <div role="listitem"><Clock3 size={16} /><b>{path.weeklyHours} hrs/week</b><span>{saved ? `${timeline.remainingHours}h left of ${progress.hoursTotal}h` : `${path.totalHours} hours total`}</span></div>
+        <div role="listitem"><Clock3 size={16} /><b>{path.weeklyHours} hrs/week</b><span>{saved ? `${approxHours(timeline.remainingHours)} left of ${approxHours(progress.hoursTotal)}` : `${approxHours(path.totalHours)} total`}</span></div>
         <div role="listitem"><Route size={16} /><b>{progress.skillsTotal} skills</b><span>{saved ? `${progress.skillsDone} done${progress.skillsKnown > 0 ? ` · ${progress.skillsKnown} known` : ""} · ${progress.percent}% of path` : `${phases.length} phases`}</span></div>
         <div role="listitem"><FolderKanban size={16} /><b>{progress.projectsTotal} projects</b><span>{saved ? `${completedProjects} of ${progress.projectsTotal} complete` : "proof of skill"}</span></div>
       </div>
@@ -1104,12 +1105,11 @@ function PathView({
         <div className="mypath-honest" role="note">
           <Gauge size={16} />
           <p>
-            Honest check: {path.totalHours}h at {path.weeklyHours} hrs/week takes{" "}
+            <b>Honest check:</b> {path.totalHours}h at {path.weeklyHours} hrs/week ={" "}
             {progress.totalWeeks} weeks (until {formatDate(timeline.plannedFinishDate)}),
-            longer than your {path.profileSnapshot.timelineMonths}-month timeline. To hit
-            that date you would need about {path.requiredWeeklyHours} hrs/week — or keep
-            this pace and let the date move. Nothing was silently compressed, and no
-            week plans more than {path.weeklyHours}h.
+            longer than your {path.profileSnapshot.timelineMonths}-month timeline. Hitting
+            that date needs ~{path.requiredWeeklyHours} hrs/week — or keep this pace and
+            let the date move. Nothing silently compressed; no week over {path.weeklyHours}h.
           </p>
         </div>
       )}
@@ -1166,9 +1166,9 @@ function PathView({
             Regenerate path
           </button>
         )}
-        {saved && <ProofCardShare card={proofCard} buttonClassName="mypath-secondary" />}
+        {saved && <ProofCardShare card={proofCard} buttonClassName="mypath-secondary mypath-action-quiet" />}
         {saved && onStartFresh && (
-          <button type="button" className="mypath-secondary" onClick={onStartFresh}>
+          <button type="button" className="mypath-secondary mypath-action-fresh" onClick={onStartFresh}>
             Start a fresh route
           </button>
         )}
@@ -1177,7 +1177,7 @@ function PathView({
         /* Offline fact only: the header already carries the one
            sync sign-in CTA for this screen (density pass). */
         <p className="mypath-signin">
-          Your path is saved on this device, so your plan and progress are available offline once the app has loaded; resources themselves need a connection.
+          Saved on this device — plan and progress work offline once loaded; resources need a connection.
         </p>
       )}
 
@@ -1379,11 +1379,16 @@ function PathView({
       {path.skipped.length > 0 && (
         <>
           <h2 className="mypath-section">Skipped — you already know these</h2>
-          <ul className="mypath-reasons">
+          <p className="mypath-section-note">
+            Treated as known from your answers, so your weeks go to new
+            material. Nothing here is deleted.
+          </p>
+          <ul className="mypath-reasons compact">
             {path.skipped.map((item) => (
               <li key={item.skillId}>
                 <Check size={14} />
-                <span><b>{skillById.get(item.skillId)?.title ?? item.skillId}</b> — {item.reason}</span>
+                <span><b>{skillById.get(item.skillId)?.title ?? item.skillId}</b></span>
+                <span className="mypath-reason-tag" title={item.reason}>{reasonTag(item.reason)}</span>
               </li>
             ))}
           </ul>
@@ -1404,7 +1409,11 @@ function PathView({
       {path.trimmed.length > 0 && (
         <>
           <h2 className="mypath-section">Deferred to keep your timeline</h2>
-          <ul className="mypath-reasons">
+          <p className="mypath-section-note">
+            Listed, never silently dropped — these return after the core
+            path or when your timeline allows.
+          </p>
+          <ul className="mypath-reasons compact">
             {path.trimmed.map((item) => (
               <li key={`${item.kind}-${item.id}`}>
                 <Clock3 size={14} />
@@ -1413,9 +1422,9 @@ function PathView({
                     {item.kind === "project"
                       ? projectById.get(item.id)?.title ?? item.id
                       : skillById.get(item.id)?.title ?? item.id}
-                  </b>{" "}
-                  — {item.reason}
+                  </b>
                 </span>
+                <span className="mypath-reason-tag" title={item.reason}>{reasonTag(item.reason)}</span>
               </li>
             ))}
           </ul>
@@ -1425,6 +1434,24 @@ function PathView({
     </section>
   );
 }
+
+/**
+ * Short per-item tag for skipped/deferred rows (density Phase 1):
+ * the full rationale is stated once at section level; the tag keeps
+ * the reason category visible per item, full text in title.
+ */
+const reasonTag = (reason: string): string => {
+  if (/experienced professional/i.test(reason)) return "known tooling";
+  const rated = /you rated (\S+) as (\S+)/i.exec(reason);
+  if (rated) return `rated ${rated[2].replace(/\.$/, "")}`;
+  if (/^Trimmed \(optional\)/i.test(reason)) return "optional";
+  if (/career phase/i.test(reason)) return "career phase";
+  if (/projects are proof/i.test(reason)) return "project";
+  if (/phase 2/i.test(reason)) return "phase 2";
+  if (/^Deferred/i.test(reason)) return "deferred";
+  if (/^Skipped/i.test(reason)) return "known";
+  return "listed";
+};
 
 function ProjectCard({
   projectId,
@@ -1717,6 +1744,7 @@ function SkillRow({
             {resources.map((resource, index) => (
               <li key={resource.url}>
                 <a
+                  className="resource-link"
                   href={resource.url}
                   target="_blank"
                   rel="noreferrer"
@@ -1724,14 +1752,15 @@ function SkillRow({
                 >
                   {resource.title} <ExternalLink size={12} />
                 </a>
-                <span>
-                  {resourceMetaLine(resource, {
+                <ResourceMeta
+                  resource={resource}
+                  options={{
                     recommended: index === 0,
                     levelLabel: levelLabel(resource, context),
                     speedTip: speedTipFor(resource, context),
                     includeHours: index === 0,
-                  })}
-                </span>
+                  }}
+                />
               </li>
             ))}
           </ul>

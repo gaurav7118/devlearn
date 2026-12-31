@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { approxHours } from "../lib/formatHours";
 import {
   ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, ExternalLink, Flame,
   FolderKanban, RefreshCw, Route, Sparkles,
@@ -33,7 +34,6 @@ import {
 } from "../lib/pathProgress";
 import type { LearnerProfile } from "../types";
 import { deriveGuidedSession, isFreshPlan } from "../lib/firstSession";
-import { resourceMetaLine } from "../lib/resourceLabels";
 import { todayStatVisibility } from "../lib/dashboardStats";
 import { buildCalendarIcs, CALENDAR_WEEKS, nextSession } from "../lib/returnLoop";
 import MicroCheckCard from "./MicroCheckCard";
@@ -44,6 +44,7 @@ import { loadMicroCheckResults } from "../lib/microCheck";
 import {
   PrerequisiteBadge,
   PrerequisiteNote,
+  ResourceMeta,
   UndoToast,
   useUndoToast,
   type ToastAction,
@@ -288,7 +289,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
           </h2>
         </div>
         <div className="today-head-actions">
-          <ProofCardShare card={proofCard} buttonClassName="mypath-secondary" />
+          <ProofCardShare card={proofCard} buttonClassName="text-btn share-quiet-btn" />
           <button className="text-btn" onClick={() => setPage("mypath")}>
             Full roadmap <ArrowUpRight size={14} />
           </button>
@@ -319,7 +320,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
             <span><FolderKanban size={13} /> {progress.projectsDone}/{progress.projectsTotal} projects</span>
           )}
           {statVisibility.showHours && (
-            <span><Clock3 size={13} /> {progress.hoursDone}h of {progress.hoursTotal}h</span>
+            <span><Clock3 size={13} /> {progress.hoursDone}h of {approxHours(progress.hoursTotal)}</span>
           )}
           {statVisibility.showStreak && (
             <span><Flame size={13} /> {streak}-week streak</span>
@@ -328,7 +329,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
             <CalendarDays size={13} />{" "}
             {progress.allDone
               ? "Finished"
-              : `${timeline.remainingHours}h left · ~${timeline.remainingWeeks} ${timeline.remainingWeeks === 1 ? "week" : "weeks"} · finish ~${formatDate(timeline.projectedFinishDate)}`}
+              : `${approxHours(timeline.remainingHours)} left · ~${timeline.remainingWeeks} ${timeline.remainingWeeks === 1 ? "week" : "weeks"} · finish ~${formatDate(timeline.projectedFinishDate)}`}
           </span>
         </div>
       ) : (
@@ -444,64 +445,19 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                     })()}
                   </small>
                   {item.resource && (
-                    <a href={item.resource.url} target="_blank" rel="noreferrer" onClick={() => markResourceOpened(item.skill.id)}>
-                      {item.resource.title} <ExternalLink size={12} />
-                      <span>
-                        {resourceMetaLine(item.resource, {
+                    <>
+                      <a className="resource-link" href={item.resource.url} target="_blank" rel="noreferrer" onClick={() => markResourceOpened(item.skill.id)}>
+                        {item.resource.title} <ExternalLink size={12} />
+                      </a>
+                      <ResourceMeta
+                        resource={item.resource}
+                        options={{
                           recommended: true,
                           levelLabel: item.resourceLevelLabel,
                           speedTip: item.speedTip,
                           includeHours: true,
-                        })}
-                      </span>
-                    </a>
-                  )}
-                  {item.alternatives.length > 0 && (
-                    <>
-                      <button
-                        type="button"
-                        className="today-more-options"
-                        aria-expanded={expandedOptions.has(item.skill.id)}
-                        aria-controls={`today-options-${item.skill.id}`}
-                        onClick={() =>
-                          setExpandedOptions((current) => {
-                            const next = new Set(current);
-                            if (next.has(item.skill.id)) next.delete(item.skill.id);
-                            else next.add(item.skill.id);
-                            return next;
-                          })
-                        }
-                      >
-                        More options ({item.alternatives.length})
-                        <ChevronDown
-                          size={13}
-                          className={expandedOptions.has(item.skill.id) ? "rotated" : ""}
-                        />
-                      </button>
-                      {expandedOptions.has(item.skill.id) && (
-                        <div id={`today-options-${item.skill.id}`}>
-                          <p className="mypath-pickone">
-                            Pick one — options, not a checklist. All free.
-                          </p>
-                          <ul className="mypath-resources today-alternatives">
-                            {item.alternatives.map(({ resource, levelLabel, speedTip }) => (
-                              <li key={resource.url}>
-                                <a
-                                  href={resource.url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  onClick={() => markResourceOpened(item.skill.id)}
-                                >
-                                  {resource.title} <ExternalLink size={12} />
-                                </a>
-                                <span>
-                                  {resourceMetaLine(resource, { levelLabel, speedTip })}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
+                        }}
+                      />
                     </>
                   )}
                   <PrerequisiteNote
@@ -519,15 +475,62 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                     }
                   />
                   <div className="today-skill-actions">
+                    {item.alternatives.length > 0 && (
+                      <button
+                        type="button"
+                        className="today-more-options"
+                        aria-label={`More (${item.alternatives.length}) options for ${item.skill.title}`}
+                        aria-expanded={expandedOptions.has(item.skill.id)}
+                        aria-controls={`today-options-${item.skill.id}`}
+                        onClick={() =>
+                          setExpandedOptions((current) => {
+                            const next = new Set(current);
+                            if (next.has(item.skill.id)) next.delete(item.skill.id);
+                            else next.add(item.skill.id);
+                            return next;
+                          })
+                        }
+                      >
+                        More ({item.alternatives.length})
+                        <ChevronDown
+                          size={13}
+                          className={expandedOptions.has(item.skill.id) ? "rotated" : ""}
+                        />
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="today-know"
+                      aria-label={`I know this — skip ${item.skill.title}`}
                       onClick={() => markSkill(item.skill.id, item.skill.title, "known")}
                     >
-                      I know this — skip
+                      I know this
                     </button>
                     <StuckStep skill={item.skill} resource={item.resource} />
                   </div>
+                  {item.alternatives.length > 0 && expandedOptions.has(item.skill.id) && (
+                    <div id={`today-options-${item.skill.id}`}>
+                      <p className="mypath-pickone">
+                        Pick one — options, not a checklist. All free.
+                      </p>
+                      <ul className="mypath-resources today-alternatives">
+                        {item.alternatives.map(({ resource, levelLabel, speedTip }) => (
+                          <li key={resource.url}>
+                            <a
+                              className="resource-link"
+                              href={resource.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              onClick={() => markResourceOpened(item.skill.id)}
+                            >
+                              {resource.title} <ExternalLink size={12} />
+                            </a>
+                            <ResourceMeta resource={resource} options={{ levelLabel, speedTip }} />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
               </li>
             ))}

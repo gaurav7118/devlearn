@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { CalendarClock, Check, Route, SkipForward, Zap } from "lucide-react";
 import { SKILL_GRAPH } from "../data/skillGraph";
 import { buildSamplePlan } from "../lib/samplePlan";
+import { approxHours } from "../lib/formatHours";
 
 /**
  * Landing difference demo (Week 1): the 30-second before/after.
@@ -29,7 +30,7 @@ const addDaysIso = (iso: string, days: number): string => {
   return date.toISOString().slice(0, 10);
 };
 
-export default function DifferenceDemo() {
+export default function DifferenceDemo({ hideReliability = false }: { hideReliability?: boolean } = {}) {
   const [view, setView] = useState<DemoView>("route");
   const [missedWeek, setMissedWeek] = useState(false);
   const sample = useMemo(
@@ -88,7 +89,7 @@ export default function DifferenceDemo() {
             as known, {sample.profile.weeklyHours} hrs/week
           </p>
           <ul className="difference-stats">
-            <li><Check size={14} /> {path.totalWeeks} weeks · {path.totalHours}h total</li>
+            <li><Check size={14} /> {path.totalWeeks} weeks · {approxHours(path.totalHours)} total</li>
             <li><SkipForward size={14} /> {path.skipped.length} skills skipped — already known</li>
             <li>
               <CalendarClock size={14} /> Finish ~{formatDate(finishDate)}
@@ -112,10 +113,10 @@ export default function DifferenceDemo() {
         </div>
       )}
 
-      <p className="difference-reliability">
+      {!hideReliability && <p className="difference-reliability">
         <Zap size={14} /> A route that knows where you're starting from —
         ready in seconds, re-plans when life happens.
-      </p>
+      </p>}
     </section>
   );
 }
