@@ -3,7 +3,7 @@ export type OAuthProvider = "google" | "github";
 export type AuthActionsClient = {
   signInWithOAuth: (options: {
     provider: OAuthProvider;
-    options: { redirectTo: string };
+    options: { redirectTo: string; queryParams?: Record<string, string> };
   }) => Promise<AuthResult>;
   signInWithOtp?: (options: {
     email: string;
@@ -50,7 +50,16 @@ async function signInWithOAuth(
   redirectTo: string,
 ): Promise<string | null> {
   try {
-    const { error } = await auth.signInWithOAuth({ provider, options: { redirectTo } });
+    // Google silently reuses the last signed-in account unless prompted,
+    // which traps learners who signed in with the wrong Gmail: after
+    // sign-out there is no way to pick a different account. Always show
+    // the account chooser. GitHub OAuth has no equivalent parameter
+    // (only a `login` hint for one specific account), so it is unchanged.
+    const queryParams = provider === "google" ? { prompt: "select_account" } : undefined;
+    const { error } = await auth.signInWithOAuth({
+      provider,
+      options: { redirectTo, ...(queryParams ? { queryParams } : {}) },
+    });
     return error ? friendlyAuthError(error.message, provider) : null;
   } catch (error) {
     return friendlyAuthError(
