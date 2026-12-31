@@ -236,7 +236,9 @@ const nextSkillIdFromCoreState = (core: {
       : {};
   for (const id of path.skillIds) {
     if (typeof id !== "string" || completed.has(id)) continue;
-    if (completions[id]) continue;
+    // Part-wise record (parts present) = skill not finished yet.
+    const record = completions[id] as { parts?: unknown } | undefined;
+    if (record && !(record.parts && typeof record.parts === "object" && Object.keys(record.parts).length > 0)) continue;
     return id;
   }
   return null;

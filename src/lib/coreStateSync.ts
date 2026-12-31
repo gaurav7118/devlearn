@@ -9,6 +9,7 @@ import {
   type InterviewPractice,
   type ProjectCompletion,
   type ProjectCompletions,
+  type SkillCompletion,
   type SkillCompletions,
 } from "./learnerPathStorage";
 
@@ -136,10 +137,51 @@ export const rowToCoreState = (row: unknown): CoreState | null => {
 const laterIso = (a: string, b: string): string => (a >= b ? a : b);
 
 /**
- * Skill completions union across devices. For the same skill, "done"
- * (learned it) beats "known" (skipped it); within the same state the
- * latest completedAt wins.
+ * Skill completions union across devices. Whole-skill "done"
+ * (learned it) beats "known" (skipped it); known beats a part-wise
+ * record (skipping the skill must not be undone by one ticked part
+ * from another device); two part-wise records union their parts,
+ * collapsing to whole done when every part is covered.
  */
+const mergeSkillCompletion = (
+  local: SkillCompletion,
+  cloud: SkillCompletion,
+): SkillCompletion => {
+  const localKnown = local.state === "known";
+  const cloudKnown = cloud.state === "known";
+  const localPartial = !localKnown && Boolean(local.parts && Object.keys(local.parts).length);
+  const cloudPartial = !cloudKnown && Boolean(cloud.parts && Object.keys(cloud.parts).length);
+  if (localKnown !== cloudKnown) {
+    const known = localKnown ? local : cloud;
+    const otherPartial = localKnown ? cloudPartial : localPartial;
+    return otherPartial ? known : localKnown ? cloud : local;
+  }
+  if (localKnown) return local.completedAt >= cloud.completedAt ? local : cloud;
+  if (!localPartial && !cloudPartial) {
+    return local.completedAt >= cloud.completedAt ? local : cloud;
+  }
+  if (localPartial !== cloudPartial) {
+    // Whole done covers every part; it wins over a partial record.
+    return localPartial ? cloud : local;
+  }
+  const parts: Record<string, string> = { ...(cloud.parts ?? {}) };
+  for (const [part, at] of Object.entries(local.parts ?? {})) {
+    parts[part] = parts[part] && parts[part] >= at ? parts[part] : at;
+  }
+  const partCount = Math.max(local.partCount ?? 0, cloud.partCount ?? 0) || undefined;
+  const completedAt = laterIso(local.completedAt, cloud.completedAt);
+  if (partCount && Object.keys(parts).length >= partCount) {
+    return { skillId: local.skillId, completedAt, state: "done" };
+  }
+  return {
+    skillId: local.skillId,
+    completedAt,
+    state: "done",
+    parts,
+    ...(partCount ? { partCount } : {}),
+  };
+};
+
 const mergeSkillCompletions = (
   local: SkillCompletions,
   cloud: SkillCompletions,
@@ -147,20 +189,9 @@ const mergeSkillCompletions = (
   const merged: SkillCompletions = { ...cloud };
   for (const [skillId, localRecord] of Object.entries(local)) {
     const cloudRecord = merged[skillId];
-    if (!cloudRecord) {
-      merged[skillId] = localRecord;
-      continue;
-    }
-    const localState = localRecord.state === "known" ? "known" : "done";
-    const cloudState = cloudRecord.state === "known" ? "known" : "done";
-    if (localState !== cloudState) {
-      merged[skillId] = localState === "done" ? localRecord : cloudRecord;
-    } else {
-      merged[skillId] =
-        localRecord.completedAt >= cloudRecord.completedAt
-          ? localRecord
-          : cloudRecord;
-    }
+    merged[skillId] = cloudRecord
+      ? mergeSkillCompletion(localRecord, cloudRecord)
+      : localRecord;
   }
   return merged;
 };

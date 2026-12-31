@@ -206,9 +206,11 @@ export const nextSkillIdFromCoreState = (core: {
       : {};
   for (const id of path.skillIds) {
     if (typeof id !== "string" || completed.has(id)) continue;
-    // A completion record means done or known (absent state = legacy
-    // "done"); no record = still to do. See skillStateOf.
-    if (completions[id]) continue;
+    // A whole-skill record means done or known (absent state =
+    // legacy "done"); a part-wise record (parts present) means the
+    // skill is still in progress. See skillStateOf.
+    const record = completions[id] as { parts?: unknown } | undefined;
+    if (record && !(record.parts && typeof record.parts === "object" && Object.keys(record.parts).length > 0)) continue;
     return id;
   }
   return null;
