@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { approxHours } from "../lib/formatHours";
 import {
   ArrowLeft, ArrowRight, CalendarDays, Check, ChevronDown, Clock3,
   ExternalLink, Flag, FolderKanban, Gauge, Route, Sparkles,
@@ -1087,7 +1088,7 @@ function PathView({
 
       <div className="mypath-headline" role="list" aria-label="Path summary">
         <div role="listitem"><CalendarDays size={16} /><b>{saved && !progress.allDone ? `~${timeline.remainingWeeks} weeks left` : `${progress.totalWeeks} weeks`}</b><span>{saved && !progress.allDone ? `finish ~${formatDate(timeline.projectedFinishDate)}${timeline.projectedFinishDate !== timeline.plannedFinishDate ? ` (planned ${formatDate(timeline.plannedFinishDate)})` : ""}` : `until ${formatDate(timeline.plannedFinishDate)}`}</span></div>
-        <div role="listitem"><Clock3 size={16} /><b>{path.weeklyHours} hrs/week</b><span>{saved ? `${timeline.remainingHours}h left of ${progress.hoursTotal}h` : `${path.totalHours} hours total`}</span></div>
+        <div role="listitem"><Clock3 size={16} /><b>{path.weeklyHours} hrs/week</b><span>{saved ? `${approxHours(timeline.remainingHours)} left of ${approxHours(progress.hoursTotal)}` : `${approxHours(path.totalHours)} total`}</span></div>
         <div role="listitem"><Route size={16} /><b>{progress.skillsTotal} skills</b><span>{saved ? `${progress.skillsDone} done${progress.skillsKnown > 0 ? ` · ${progress.skillsKnown} known` : ""} · ${progress.percent}% of path` : `${phases.length} phases`}</span></div>
         <div role="listitem"><FolderKanban size={16} /><b>{progress.projectsTotal} projects</b><span>{saved ? `${completedProjects} of ${progress.projectsTotal} complete` : "proof of skill"}</span></div>
       </div>

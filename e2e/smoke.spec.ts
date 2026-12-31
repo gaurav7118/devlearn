@@ -856,6 +856,27 @@ test("flattening: sample article unboxed, stat strip, about unboxed", async ({ p
   }
 });
 
+
+// Density Phase 2: knowledge zero-state has one Add note and no
+// search; footer targets >=44px; sample totals rounded (~167h).
+test("density phase 2: knowledge zero state, footer, rounded totals", async ({ page }) => {
+  await page.goto("/sample-route");
+  await expect(page.getByText(/~\d+h at 5 hrs\/week/)).toBeVisible();
+  const footerHeights = await page.locator(".footer-link").evaluateAll((els) =>
+    els.filter((el) => (el as HTMLElement).offsetParent !== null)
+      .map((el) => el.getBoundingClientRect().height));
+  expect(footerHeights.length).toBeGreaterThan(0);
+  for (const h of footerHeights) expect(h).toBeGreaterThanOrEqual(44);
+  await page.goto("/knowledge");
+  await expect(page.getByRole("button", { name: /Add note/i })).toHaveCount(1);
+  await expect(page.getByLabel(/Search notes/i)).toHaveCount(0);
+  await page.goto("/settings");
+  const card = page.locator(".settings-card").first();
+  await expect(card).toBeVisible();
+  const box = await card.boundingBox();
+  expect(box!.height).toBeLessThanOrEqual(320);
+});
+
 // Block the service worker for these two tests: once it controls the
 // page it fetches hashed assets itself, so page.route() never sees
 // the chunk request (chunkRequests stayed 0 in CI). Blocking it

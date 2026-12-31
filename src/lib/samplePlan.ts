@@ -1,6 +1,7 @@
 import type { LearnerProfile, SkillGraph } from "../types";
 import { generatePath, type GeneratedPath } from "./pathEngine";
 import { personalisationSummary, roadmapWeeks } from "./pathPresentation";
+import { approxHours } from "./formatHours";
 
 /**
  * Example routes (landing + SEO persona pages). Every route is
@@ -382,7 +383,7 @@ const paceVariantsFor = (
 const paceBullets = (variants: PaceVariant[]): string[] =>
   variants.map(
     (variant) =>
-      `${variant.weeklyHours} hrs/week: ${variant.totalWeeks} weeks, ${variant.totalHours} hours, ` +
+      `${variant.weeklyHours} hrs/week: ${variant.totalWeeks} weeks, ${approxHours(variant.totalHours)}, ` +
       `${variant.skillCount} skills, ${variant.projectCount} proof projects.`,
   );
 

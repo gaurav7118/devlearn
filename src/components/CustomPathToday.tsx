@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { approxHours } from "../lib/formatHours";
 import {
   ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, ExternalLink, Flame,
   FolderKanban, RefreshCw, Route, Sparkles,
@@ -319,7 +320,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
             <span><FolderKanban size={13} /> {progress.projectsDone}/{progress.projectsTotal} projects</span>
           )}
           {statVisibility.showHours && (
-            <span><Clock3 size={13} /> {progress.hoursDone}h of {progress.hoursTotal}h</span>
+            <span><Clock3 size={13} /> {progress.hoursDone}h of {approxHours(progress.hoursTotal)}</span>
           )}
           {statVisibility.showStreak && (
             <span><Flame size={13} /> {streak}-week streak</span>
@@ -328,7 +329,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
             <CalendarDays size={13} />{" "}
             {progress.allDone
               ? "Finished"
-              : `${timeline.remainingHours}h left · ~${timeline.remainingWeeks} ${timeline.remainingWeeks === 1 ? "week" : "weeks"} · finish ~${formatDate(timeline.projectedFinishDate)}`}
+              : `${approxHours(timeline.remainingHours)} left · ~${timeline.remainingWeeks} ${timeline.remainingWeeks === 1 ? "week" : "weeks"} · finish ~${formatDate(timeline.projectedFinishDate)}`}
           </span>
         </div>
       ) : (

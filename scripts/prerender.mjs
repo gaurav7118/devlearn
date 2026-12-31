@@ -124,7 +124,7 @@ const SAMPLE_START = "2027-01-04T00:00:00.000Z";
 const sample = buildSamplePlan(SKILL_GRAPH, SAMPLE_START);
 const summaryFor = (persona, plan) =>
   `<p>${esc(persona.personaLabel)}. This example route is ${plan.path.totalWeeks} weeks, ` +
-  `${plan.path.totalHours} hours at ${plan.profile.weeklyHours} hrs/week: ${plan.path.skillIds.length} skills across ` +
+  `~${Math.round(plan.path.totalHours)} hours at ${plan.profile.weeklyHours} hrs/week: ${plan.path.skillIds.length} skills across ` +
   `${plan.phaseTitles.length} phases (${esc(plan.phaseTitles.join(" → "))}), ` +
   `${plan.path.projectIds.length} proof projects (${esc(plan.projectTitles.join("; "))}), ` +
   `with ${plan.path.skipped.length} skills skipped as already known.</p>`;
@@ -275,7 +275,7 @@ for (const persona of PERSONA_ROUTES) {
     title: persona.title,
     description:
       `${persona.description} Example: ${plan.path.totalWeeks} weeks, ` +
-      `${plan.path.totalHours} hours at ${plan.profile.weeklyHours} hrs/week, ` +
+      `~${Math.round(plan.path.totalHours)} hours at ${plan.profile.weeklyHours} hrs/week, ` +
       `${plan.path.skillIds.length} skills, ${plan.path.projectIds.length} proof projects.`,
     body: personaBody(persona, plan),
   });
