@@ -777,24 +777,26 @@ test("density: Home/Roadmap strips and compact rows on desktop", async ({ page }
   });
   expect(quoteStyle.borderTopWidth).toBe("0px");
   expect(quoteStyle.height).toBeLessThanOrEqual(64);
-  // Skill card: skip + stuck share one actions row, targets >=44px.
+  // Skill card: More + stuck share one actions row; named skip is
+  // demoted below resources (clarity 2027-01-01), targets >=44px.
   const actions = page.locator(".today-skill-actions").first();
   await expect(actions).toBeVisible();
   const actionBoxes = await actions.evaluate((el) => {
-    const skip = el.querySelector(".today-know")?.getBoundingClientRect();
+    const card = el.closest(".today-focus > li");
+    const skip = card?.querySelector(".today-skip-skill")?.getBoundingClientRect();
     const stuck = el.querySelector(".stuck-toggle")?.getBoundingClientRect();
-    const card = el.closest(".today-focus > li")?.getBoundingClientRect();
-    return skip && stuck && card
-      ? { skipY: skip.y, stuckY: stuck.y, skipH: skip.height, stuckH: stuck.height, cardH: card.height }
+    const cardBox = card?.getBoundingClientRect();
+    return skip && stuck && cardBox
+      ? { skipY: skip.y, stuckY: stuck.y, skipH: skip.height, stuckH: stuck.height, cardH: cardBox.height }
       : null;
   });
   expect(actionBoxes).not.toBeNull();
-  expect(Math.abs(actionBoxes!.skipY - actionBoxes!.stuckY)).toBeLessThanOrEqual(2);
+  expect(actionBoxes!.skipY).toBeGreaterThan(actionBoxes!.stuckY);
   expect(actionBoxes!.skipH).toBeGreaterThanOrEqual(44);
   expect(actionBoxes!.stuckH).toBeGreaterThanOrEqual(44);
-  expect(actionBoxes!.cardH).toBeLessThanOrEqual(215);
+  expect(actionBoxes!.cardH).toBeLessThanOrEqual(275);
 
-  // Phone: More + skip + stuck on ONE row, targets >=44px, and the
+  // Phone: More + stuck on ONE row, targets >=44px, and the
   // skipped rationale is stated once, not repeated per item.
   await page.setViewportSize({ width: 390, height: 844 });
   const phoneRow = await page.evaluate(() => {
