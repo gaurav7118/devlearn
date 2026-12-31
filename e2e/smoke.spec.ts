@@ -208,7 +208,7 @@ test("sample-route page is reachable and labelled an example", async ({ page }) 
   await page.goto("/sample-route");
   await expect(page).toHaveURL(/\/sample-route$/);
   await expect(page.getByText("EXAMPLE ROUTE", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Build my route/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Build my route/i }).first()).toBeVisible();
 });
 
 test("unknown URL shows a real 404, not a silent redirect home", async ({ page }) => {
@@ -230,7 +230,7 @@ async function completeOnboarding(page: Page) {
   await page.getByRole("button", { name: /Start — 6 questions/i }).click();
   // Guest Roadmap preview first (lazy chunk — wait for it, isVisible()
   // does not); start the questionnaire from there.
-  const buildOwn = page.getByRole("button", { name: /Build my route — 6 questions/i });
+  const buildOwn = page.getByRole("button", { name: /Build my route — 6 questions/i }).first();
   await expect(buildOwn).toBeVisible();
   await buildOwn.click();
 
@@ -342,7 +342,7 @@ test("long-tail SEO pages show pace table and honest sections", async ({ page })
   await expect(page.getByText(/3 hrs\/week: \d+ weeks/).first()).toBeVisible();
   await expect(page.getByText(/8 hrs\/week: \d+ weeks/).first()).toBeVisible();
   await expect(page.getByText(/A route that knows where you're starting from/)).toBeVisible();
-  await expect(page.getByRole("button", { name: /Build my route/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Build my route/i }).first()).toBeVisible();
 
   await page.goto("/frontend-to-ai-engineer-roadmap-india");
   await expect(
@@ -676,4 +676,51 @@ test("mobile toolbar fits signed-in-like state at 360-430px", async ({ page }) =
   await page.getByRole("button", { name: /^More$/i }).click();
   await page.getByRole("button", { name: /^Settings$/i }).click();
   await expect(page.getByRole("button", { name: /Export backup/i }).first()).toBeVisible();
+});
+
+// UI/UX guidelines pass (31 Dec 2026): sample/SEO pages carry the
+// primary CTA + trust strip near the top (not only after phases
+// and FAQs), and footer / example-route links meet the 44px
+// touch-target floor (Apple HIG / WCAG 2.2 target size).
+test("guidelines: top CTA, trust strip and 44px targets on sample route", async ({ page }) => {
+  await page.goto("/sample-route");
+  const ctas = page.locator(".sample-plan .primary-btn.guest-cta");
+  await expect(ctas).toHaveCount(2);
+  const topCta = ctas.first();
+  await expect(topCta).toBeVisible();
+  await expect(page.getByText(/Free resources — no course to sell/i)).toBeVisible();
+  await expect(page.getByText(/No sign-up needed/i).first()).toBeVisible();
+  // Top CTA sits above the phase timeline and FAQ, not below them.
+  const positions = await page.evaluate(() => {
+    const cta = document.querySelector(".sample-plan-cta-top");
+    const timeline = document.querySelector(".sample-phase-timeline");
+    const faq = document.querySelector(".sample-plan-faq");
+    if (!cta || !timeline || !faq) return null;
+    return {
+      cta: cta.getBoundingClientRect().top + window.scrollY,
+      timeline: timeline.getBoundingClientRect().top + window.scrollY,
+      faq: faq.getBoundingClientRect().top + window.scrollY,
+    };
+  });
+  expect(positions).not.toBeNull();
+  expect(positions!.cta).toBeLessThan(positions!.timeline);
+  expect(positions!.cta).toBeLessThan(positions!.faq);
+  const ctaBox = await topCta.boundingBox();
+  expect(ctaBox!.height).toBeGreaterThanOrEqual(48);
+  // Footer links and example-route links: >=44px tall targets.
+  for (const selector of [".footer-link", ".sample-plan-routes a"]) {
+    const heights = await page.locator(selector).evaluateAll((els) =>
+      els
+        .filter((el) => (el as HTMLElement).offsetParent !== null)
+        .map((el) => el.getBoundingClientRect().height),
+    );
+    expect(heights.length, selector).toBeGreaterThan(0);
+    for (const height of heights) expect(height, selector).toBeGreaterThanOrEqual(44);
+  }
+  // No horizontal overflow introduced at phone width.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
 });

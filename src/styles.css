@@ -1407,3 +1407,161 @@ body, .app-shell{ background: var(--dl-bg); color:var(--dl-text); }
 @media(min-width:761px){
 .topbar{min-height:calc(68px + env(safe-area-inset-top,0px));padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:10px}
 }
+
+/* UI/UX guidelines pass (31 Dec 2026): WCAG 2.2 AA contrast +
+   target size, Apple HIG 44pt / Material 48dp touch targets,
+   NN/g one-primary-action, readability measure. Repeated in-flow
+   CTAs instead of a sticky bar: the mobile bottom nav already
+   owns the thumb zone, and a second fixed bar would obscure
+   content and keyboard focus (WCAG 2.4.11) and risk CLS. */
+/* Contrast: white text needs a darker accent than the text accent.
+   --dl-accent-strong: white on #256cae = 5.5:1 (dark),
+   white on #246fba = 5.2:1 (light). Was white on #62a8ff = 2.5:1
+   on mypath-primary / custom-path-cta / toast-action. */
+:root{--dl-accent-strong:#256cae}
+.app-shell[data-theme="light"],:root[data-theme="light"]{--dl-accent-strong:#246fba}
+.mypath-primary,.custom-path-cta,.toast-action{background:var(--dl-accent-strong)}
+/* Primary gradient light end #388fe5 gave white 3.4:1; the new
+   ends give 4.6:1 / 6.3:1, hover darkens instead of brightening. */
+.primary-btn{background:linear-gradient(120deg,#2b78c4,#1f639f)}
+.primary-btn:hover{filter:none;background:linear-gradient(120deg,#256cae,#1b578c)}
+/* Muted small text below 4.5:1 in dark theme -> --dl-muted
+   (#91a1b8: 7.1:1 on bg, 6.5:1 on surface). Footer was #5f6b85
+   3.5:1, stat small #66738e 3.6:1, note small #69758e 3.7:1,
+   time-split span #76839d 4.5:1 borderline. Light theme already
+   overrides these with AA values. */
+.footer{color:var(--dl-muted)}
+.stat-card small,.note-card>small,.time-split span{color:var(--dl-muted)}
+.app-shell[data-theme="light"] .stat-card small{color:#54687f}
+/* Done/known check glyph: white on dark teal/accent was ~2.1-2.5:1
+   (UI component needs 3:1); dark glyph gives 9.0:1 / 7.6:1.
+   Light theme teal/accent are dark enough for white (5.5:1+). */
+.today-check.done,.today-check.known{color:#0b1220}
+.app-shell[data-theme="light"] .today-check.done,
+.app-shell[data-theme="light"] .today-check.known{color:#fff}
+/* Sample/SEO pages: primary CTA + trust strip near the top. */
+.sample-plan-cta-top{margin:18px 0 20px}
+.guest-cta{min-height:52px;padding:14px 22px;font-size:14px}
+.sample-plan-trust{list-style:none;display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0 0;padding:0;font-size:12.5px;font-weight:600;color:var(--dl-muted)}
+.sample-plan-trust li{display:inline-flex;align-items:center;gap:6px}
+.sample-plan-trust svg{color:var(--dl-teal);flex:0 0 auto}
+@media(max-width:560px){.sample-plan-cta-top .guest-cta{width:100%;justify-content:center}}
+/* Density/readability: cap long-form measure ~68ch, larger
+   long-form text, clearer section + FAQ separation. */
+.sample-plan-head p,.sample-plan-intro,.sample-plan-seo p,
+.sample-plan-faq p,.sample-plan-phases{max-width:68ch}
+.sample-plan-intro{font-size:14px;line-height:1.7}
+.sample-plan-seo{padding-top:18px;margin-top:18px}
+.sample-plan-seo h3{font-size:15px;margin-bottom:8px}
+.sample-plan-seo p,.sample-plan-seo ul{font-size:13.5px;line-height:1.7}
+.sample-plan-faq>div{padding:12px 0;border-top:1px solid var(--dl-border)}
+.sample-plan-faq h4{margin:0 0 4px;font-size:13.5px}
+.sample-plan-faq p{font-size:13.5px;line-height:1.7;color:var(--dl-muted);margin:0}
+.sample-plan-weeks>li{padding-top:12px}
+.sample-phase-timeline li{padding:8px 0 8px 2px;font-size:13.5px}
+/* Tap targets >=44px (HIG) with >=8px gaps where adjacent. */
+.footer-links{gap:8px;flex-wrap:wrap}
+.footer-link{min-height:44px;padding:10px 8px}
+.sample-plan-routes-label{display:block;margin-bottom:6px;font-weight:600}
+.sample-plan-routes a{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;margin:0 8px 8px 0;border:1px solid var(--dl-border);border-radius:99px;background:var(--dl-surface-raised);line-height:1.35}
+.sample-plan-routes a:hover{border-color:var(--dl-accent)}
+.text-btn,.today-know,.mypath-link,.today-more-options,.stuck-toggle{min-height:44px}
+.stuck-toggle{padding:8px 4px}
+.icon-btn,.icon-btn.subtle{width:44px;height:44px;min-width:44px;min-height:44px}
+.sidebar-toggle{width:44px;height:44px;flex-basis:44px}
+.quote-refresh{flex-basis:44px;width:44px;height:44px}
+.theme-toggle,.auth-action{min-height:44px}
+@media(max-width:760px){.theme-toggle{width:44px}}
+.sync-pill.sync-indicator{width:44px;min-width:44px;height:44px;min-height:44px}
+.today-check{width:44px;height:44px}
+.difference-toggle button,.difference-missed,.micro-check-toggle,
+.mypath-chip,.mypath-skill-head,.mypath-project-head{min-height:44px}
+.mobile-more-link{min-height:48px}
+.sidebar-more>summary{display:flex;align-items:center;min-height:44px}
+.undo-toast-action,.undo-toast-close{min-height:44px;padding:8px}
+.date-chip{min-height:44px}
+/* Checkbox rows: the label is the target (>=44px), box 20px. */
+.mypath-check,.guided-checklist label{min-height:44px;align-items:center;padding:6px 0}
+.mypath-check input,.guided-checklist input{width:20px;height:20px;margin-top:0;accent-color:var(--dl-accent-strong)}
+/* Focus never hides under the sticky topbar / mobile bottom nav. */
+html,.main{scroll-padding-top:96px;scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+/* Returning dashboard: quote and share/view-roadmap step back so
+   today's session is the one primary thing on screen. */
+.daily-quote{padding:12px 16px}
+.quote-mark{font-size:32px}
+.quote-content blockquote{font-size:13px;margin:2px 0 3px}
+.today-share .mypath-secondary{font-size:12.5px;color:var(--dl-muted)}
+@media(max-width:700px){.daily-quote{padding:11px 13px}.quote-mark{font-size:28px}}
+
+/* Colour system + focus hierarchy (31 Dec 2026, Gaurav: "check
+   colours used and how to make it better and consistent to
+   increase user focus"). Audit found 355 unique colour values in
+   src (legacy purple era + token era); the effective palette is
+   the navy/blue token set below. Rules now enforced:
+   - ONE saturated primary fill per screen: --dl-accent-strong
+     gradient/solid is reserved for the primary action.
+   - Links use --dl-link (quieter, still AA); decoration and
+     informational labels use --dl-muted; selected/focus keep
+     --dl-accent so state stays recognisable.
+   - Teal = success/progress/positive only. Danger = --dl-danger
+     only, never primary treatment. Progress bars one colour. */
+:root{--dl-link:#7db4ea;--dl-danger:#ff9db0}
+.app-shell[data-theme="light"],:root[data-theme="light"]{--dl-link:#1d67a9;--dl-danger:#b4233a}
+/* Links: quieter than the CTA fill, AA in both themes
+   (#7db4ea on surface 7.8:1 dark; #1d67a9 on white 5.9:1 light). */
+.text-btn,.mypath-link,.mypath-resources a,.today-focus>li>div>a,
+.micro-check-revisit a,.stuck-options a,.guided-session a,
+.sample-plan-routes a,.undo-toast-action{color:var(--dl-link)}
+.sample-plan-routes a:hover{border-color:var(--dl-link)}
+/* Decoration / informational labels step back to muted so the
+   primary action is the only saturated blue focal point. */
+.eyebrow,.custom-path-icon,.mypath-headline svg,.mypath-project>svg,
+.today-project svg,.prereq-badge,.stuck-minutes,
+.mypath-phase-main em,.today-stats svg{color:var(--dl-muted)}
+.custom-path-icon{background:var(--dl-surface-raised)}
+.mypath-phases .mypath-phase-num,.sample-phase-node{
+  background:var(--dl-surface-raised);color:var(--dl-muted)}
+.micro-check-toggle,.difference-missed{color:var(--dl-link)}
+/* Legacy purple leftovers -> tokens (footer separator, guest
+   step number, local notice). */
+.footer i{color:var(--dl-muted)}
+.guest-step-num{background:var(--dl-surface-raised);color:var(--dl-muted)}
+.local-notice{background:var(--dl-surface-raised);border-color:var(--dl-border);color:var(--dl-muted)}
+.app-shell[data-theme="light"] .guest-step-num{background:#e8f2fc;color:#286da8}
+.app-shell[data-theme="light"] .local-notice{background:#eaf3fc;border-color:#c8dff3;color:#405772}
+/* One muted grey: legacy #a7b3c9 duplicates -> --dl-muted. */
+.brand-text small,.profile-text span,.profile>svg,.nav-label,
+.goal-card>span,.crumb-context,.guest-note,.guest-trust,
+.guest-legal,.signin-divider,.date-chip{color:var(--dl-muted)}
+/* Secondary actions visibly quieter than primary, token-based. */
+.secondary-btn,.mypath-secondary{
+  background:var(--dl-surface-raised);color:var(--dl-text);border:1px solid var(--dl-border)}
+.secondary-btn:hover,.mypath-secondary:hover{border-color:var(--dl-link)}
+/* Selected state is never colour alone: border + weight + tint. */
+.mypath-option.selected,.mypath-chip.selected{
+  border-color:var(--dl-accent);box-shadow:inset 0 0 0 1px var(--dl-accent);font-weight:700}
+.nav-item.active,.mobile-nav-item.active{font-weight:700}
+/* Difference-demo selected pill was a second saturated fill
+   competing with the landing CTA; now the primary-fill token
+   with white text (5.5:1 dark / 5.2:1 light), still clearly
+   selected via fill + weight. */
+.difference-toggle button.selected{background:var(--dl-accent-strong);color:#fff;font-weight:800}
+.app-shell[data-theme="light"] .difference-toggle button.selected{color:#fff}
+/* Known/skipped check: soft tint, not a primary-strength fill.
+   Done keeps teal fill (success) + check glyph shape. */
+.today-check.known{background:var(--dl-accent-soft);border-color:var(--dl-accent);color:var(--dl-accent)}
+.mypath-skill.known .mypath-skill-head b{color:var(--dl-muted)}
+/* Progress: one colour everywhere (was accent, accent->teal and
+   accent->pale gradients competing). */
+.progress-track span,.mypath-progress span,.mypath-phase-track>span{
+  background:var(--dl-accent-strong)}
+/* Success one green family: sync indicator joins teal success
+   (was #22c55e dot + teal done-check = two success greens). */
+.sync-pill.sync-indicator.synced{color:var(--dl-teal)}
+.sync-pill.sync-indicator.synced .sync-dot{background:var(--dl-teal)}
+/* Danger tokenised, distinct from primary in both themes
+   (#ff9db0 on surface 8.7:1 dark; #b4233a on white 6.5:1 light). */
+.danger-btn{color:var(--dl-danger)}
+.delete-confirm-input:focus-visible{outline:2px solid var(--dl-danger);outline-offset:2px}
+/* "Pick one" guidance is instruction, not success: muted. */
+.mypath-pickone{color:var(--dl-muted)}

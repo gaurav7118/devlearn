@@ -25,6 +25,9 @@ export default function SamplePlanCard({
     [persona],
   );
   const { path } = sample;
+  const ctaLabel = hasSavedRoute
+    ? "Start a fresh route — 6 questions"
+    : "Build my route — 6 questions";
   return (
     <section className="sample-plan" aria-label="Example DevLearner route">
       <div className="sample-plan-head">
@@ -44,6 +47,22 @@ export default function SamplePlanCard({
         <div role="listitem"><b>{path.skillIds.length} skills</b><span>{sample.phaseTitles.length} phases</span></div>
         <div role="listitem"><b>{path.projectIds.length} projects</b><span>proof, not just videos</span></div>
         <div role="listitem"><b>{path.skipped.length} skipped</b><span>already known</span></div>
+      </div>
+      {/* Primary action up top, not only after phases + FAQs:
+          most search visitors never scroll that far (NN/g: one
+          clear primary action, visible without hunting). The same
+          button repeats at the bottom for readers who finish.
+          Trust strip = only claims the product already makes. */}
+      <div className="sample-plan-cta-top">
+        <button type="button" className="primary-btn guest-cta" onClick={onBuildOwn}>
+          {ctaLabel} <ArrowRight size={15} />
+        </button>
+        <ul className="sample-plan-trust" aria-label="What building your route means">
+          <li><Check size={13} /> Free resources — no course to sell</li>
+          <li><Check size={13} /> Skips what you already know</li>
+          <li><Check size={13} /> Fits your weekly hours</li>
+          <li><Check size={13} /> No sign-up needed</li>
+        </ul>
       </div>
       {sample.whyLines.length > 0 && (
         <ul className="sample-plan-why">
@@ -108,8 +127,7 @@ export default function SamplePlanCard({
         </p>
       )}
       <button type="button" className="primary-btn guest-cta" onClick={onBuildOwn}>
-        {hasSavedRoute ? "Start a fresh route — 6 questions" : "Build my route — 6 questions"}{" "}
-        <ArrowRight size={15} />
+        {ctaLabel} <ArrowRight size={15} />
       </button>
       <p className="guest-note">
         {hasSavedRoute
@@ -117,12 +135,9 @@ export default function SamplePlanCard({
           : "Example only — nothing is saved until you build and start your own path."}
       </p>
       <nav className="sample-plan-routes" aria-label="More example routes">
-        <span>More example routes:</span>{" "}
-        {PERSONA_ROUTES.filter((route) => route.id !== persona.id).map((route, index) => (
-          <span key={route.id}>
-            {index > 0 ? " · " : ""}
-            <a href={`${route.path}/`}>{route.linkLabel}</a>
-          </span>
+        <span className="sample-plan-routes-label">More example routes:</span>
+        {PERSONA_ROUTES.filter((route) => route.id !== persona.id).map((route) => (
+          <a key={route.id} href={`${route.path}/`}>{route.linkLabel}</a>
         ))}
       </nav>
     </section>
