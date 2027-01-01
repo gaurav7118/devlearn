@@ -48,7 +48,9 @@ test("short skip label keeps full skill name in aria-label", () => {
 test("phases: one chevron, Phase check inside expanded, concise count", () => {
   const page = read("src/pages/MyPathPage.tsx");
   const phases = page.slice(page.indexOf('className="mypath-phases"'), page.indexOf("Proof projects"));
-  assert.equal((phases.match(/phase-chevron/g) ?? []).length, 2, "one chevron class pair (open/closed)");
+  // Option C: hero branch + compact-row branch, one chevron each
+  // (open/closed class pair per branch, never two on one row).
+  assert.equal((phases.match(/phase-chevron/g) ?? []).length, 4, "one chevron per phase row branch");
   assert.ok(phases.includes('className="phase-expanded"'));
   assert.ok(
     phases.indexOf("phase-expanded") < phases.indexOf("<MicroCheckCard"),
