@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
-const { formatPhaseMetaLabel, nextSkill, phaseScheduleMeta } =
+const { formatPhaseMetaLabel, nextSkill, phaseScheduleMeta, skillScheduleHours } =
   require("../node_modules/.cache/devlearn-tests/lib/roadmapSummary.js");
 const { setSkillPartDone } =
   require("../node_modules/.cache/devlearn-tests/lib/learnerPathStorage.js");
@@ -116,7 +116,14 @@ test("next skill follows soft-gate week order, parts and banked work", () => {
   assert.equal(nextSkill(path, all, graph), null);
 });
 
-test("summary strip + desktop default-expand + quiet tracks are wired", () => {
+test("skill hours sum scheduled slices (split skills reconcile with phase meta)", () => {
+  const hours = skillScheduleHours(path);
+  assert.equal(hours.get("a"), 6);
+  assert.equal(hours.get("b"), 10); // 2h + 8h parts
+  assert.equal(hours.get("c"), 4);
+});
+
+test("summary strip + Option C hero/compact rows are wired", () => {
   const page = readFileSync(new URL("../src/pages/MyPathPage.tsx", import.meta.url), "utf8");
   const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
   // Strip sits between the Phases heading and the list, all values derived.
@@ -128,12 +135,25 @@ test("summary strip + desktop default-expand + quiet tracks are wired", () => {
   assert.match(strip, /timeline\.projectedFinishDate/);
   assert.match(strip, /Route complete/);
   assert.match(strip, /finish your proof projects/);
-  // Current phase opens by default on desktop only; phones stay collapsed.
-  assert.match(page, /matchMedia\("\(min-width: 1024px\)"\)/);
+  // Option C: current phase is the hero and opens by default at
+  // every width (phones too); collapse stays the learner's.
   assert.match(page, /livePhases\.find\(\(phase\) => phase\.current\)/);
-  // Track only where it means something; meta beside the count.
-  assert.match(page, /\(phase\.current \|\| phase\.percent > 0\)/);
+  assert.doesNotMatch(page, /matchMedia\("\(min-width: 1024px\)"\)/);
+  assert.match(page, /phase-hero-eyebrow/);
+  assert.match(page, /Current phase\{meta \? ` · \$\{meta\.label\}` : ""\}/);
+  // Next skill highlighted in the hero, same derivation as strip.
+  assert.match(page, /upcomingSkill\?\.skillId === skillId/);
+  assert.match(page, /phase-skill-next-tag">Next</);
+  // Skill rows are actionable: tap scrolls to Week by week.
+  assert.match(page, /className="phase-skill-row"/);
+  assert.match(page, /onClick=\{\(\) => scrollToSkill\(skillId\)\}/);
+  // Compact rows: inline meta + progress dots; no empty track.
+  assert.match(page, /phase-dots/);
+  assert.match(page, /\{phase\.percent > 0 && \(/);
   assert.match(page, /mypath-phase-meta/);
+  assert.match(css, /\.phase-skill-row\{[^}]*min-height:44px/);
+  assert.match(css, /\.mypath-phases button\.mypath-phase-main\{[^}]*min-height:52px/);
+  assert.match(css, /@media\(max-width:640px\)\{[^}]*\.phase-dots\{display:none\}/s);
   // Mobile: strip wraps, long next-skill names break, 44px link target.
   assert.match(css, /\.mypath-next-strip\{[^}]*flex-wrap:wrap/);
   assert.match(css, /\.mypath-next-skill\{[^}]*overflow-wrap:anywhere/);

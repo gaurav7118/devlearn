@@ -104,6 +104,24 @@ export const phaseScheduleMeta = (
   );
 };
 
+/**
+ * Scheduled hours per skill from the learner's own slices (a split
+ * skill sums its parts), so phase skill rows can show "~4h" next to
+ * the week label and reconcile with the phase meta total. Skills
+ * absent here are pinned completed/known — callers fall back to the
+ * graph estimate.
+ */
+export const skillScheduleHours = (path: GeneratedPath): Map<string, number> => {
+  const hours = new Map<string, number>();
+  for (const week of roadmapWeeks(path)) {
+    for (const item of week.items) {
+      if (item.kind !== "skill") continue;
+      hours.set(item.id, round1((hours.get(item.id) ?? 0) + item.hours));
+    }
+  }
+  return hours;
+};
+
 export type NextSkill = {
   skillId: string;
   title: string;

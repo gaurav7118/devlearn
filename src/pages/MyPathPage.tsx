@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { approxHours } from "../lib/formatHours";
-import { nextSkill, phaseScheduleMeta } from "../lib/roadmapSummary";
+import { nextSkill, phaseScheduleMeta, skillScheduleHours } from "../lib/roadmapSummary";
 import {
   isContinuationPart,
   partialResourceGuidance,
@@ -966,6 +966,7 @@ function PathView({
   const progress = pathProgress(path, skillCompletions, completions, SKILL_GRAPH, today);
   const livePhases = phaseProgress(path, skillCompletions, SKILL_GRAPH);
   const phaseMeta = useMemo(() => phaseScheduleMeta(path, SKILL_GRAPH), [path]);
+  const skillHours = useMemo(() => skillScheduleHours(path), [path]);
   const upcomingSkill = nextSkill(path, skillCompletions, SKILL_GRAPH);
   const timeline = dynamicTimeline(path, progress, today, learner.studyDays);
   const weekDates = useMemo(
@@ -1032,16 +1033,14 @@ function PathView({
   };
   const [expandedOccurrence, setExpandedOccurrence] = useState<string | null>(null);
   // Phase rows: single-open; expanded holds skill list + Phase check.
-  // Desktop opens the current phase by default so the route answers
-  // "what now?" without a click; phones keep every phase collapsed
-  // for density (the summary strip carries the next step there).
-  // Initial state only — collapsing/expanding afterwards is the
-  // learner's, and ticking skills never re-opens a phase under them.
-  const [expandedPhaseId, setExpandedPhaseId] = useState<string | null>(() =>
-    typeof window !== "undefined" &&
-    window.matchMedia("(min-width: 1024px)").matches
-      ? (livePhases.find((phase) => phase.current)?.phaseId ?? null)
-      : null,
+  // Option C (1 Jan 2027): the current phase is the hero and opens
+  // by default at every width — on phones too, because one compact
+  // hero + one-line upcoming rows answers "what now?" without the
+  // old wall of identical tall boxes. Initial state only —
+  // collapsing/expanding afterwards is the learner's, and ticking
+  // skills never re-opens a phase under them.
+  const [expandedPhaseId, setExpandedPhaseId] = useState<string | null>(
+    () => livePhases.find((phase) => phase.current)?.phaseId ?? null,
   );
   const undoToast = useUndoToast<SkillCompletions>((previous) => {
     setSkillCompletions(previous);
@@ -1314,19 +1313,28 @@ function PathView({
         )}
       </div>
       <ol className="mypath-phases">
-        {livePhases.map((phase, index) => (
+        {livePhases.map((phase, index) => {
+          const meta = phaseMeta.get(phase.phaseId);
+          const expanded = expandedPhaseId === phase.phaseId;
+          const countLabel = saved
+            ? `${phase.resolved}/${phase.total}${phase.known > 0 ? ` · ${phase.known} known` : ""}`
+            : `${phase.total} skill${phase.total === 1 ? "" : "s"}`;
+          return (
           <li
             key={phase.phaseId}
-            className={phase.complete ? "complete" : phase.current ? "current" : undefined}
+            className={
+              phase.complete
+                ? "complete"
+                : phase.current
+                  ? "current phase-hero"
+                  : undefined
+            }
             aria-current={phase.current ? "step" : undefined}
           >
-            <span className="mypath-phase-num" aria-hidden="true">
-              {phase.complete ? <Check size={13} /> : index + 1}
-            </span>
             <button
               type="button"
               className="mypath-phase-main"
-              aria-expanded={expandedPhaseId === phase.phaseId}
+              aria-expanded={expanded}
               aria-controls={`phase-skills-${phase.phaseId}`}
               onClick={() =>
                 setExpandedPhaseId((current) =>
@@ -1334,32 +1342,55 @@ function PathView({
                 )
               }
             >
-              <b>{phase.title}</b>
-              {phase.current && <em>Current</em>}
-              <ChevronDown
-                size={14}
-                className={expandedPhaseId === phase.phaseId ? "rotated phase-chevron" : "phase-chevron"}
-                aria-hidden="true"
-              />
-            </button>
-            <span className="mypath-phase-side">
-              <span className="mypath-phase-count">
-                {saved
-                  ? `${phase.resolved}/${phase.total}${phase.known > 0 ? ` · ${phase.known} known` : ""}`
-                  : `${phase.total} skill${phase.total === 1 ? "" : "s"}`}
-              </span>
-              {phaseMeta.get(phase.phaseId) && (
-                <span className="mypath-phase-meta">
-                  {phaseMeta.get(phase.phaseId)!.label}
+              {phase.current ? (
+                <span className="phase-hero-head">
+                  <span className="phase-hero-eyebrow">
+                    Current phase{meta ? ` · ${meta.label}` : ""}
+                  </span>
+                  <span className="phase-hero-title">
+                    <b>{phase.title}</b>
+                    <span className="mypath-phase-count">{countLabel} done</span>
+                    <ChevronDown
+                      size={16}
+                      className={expanded ? "rotated phase-chevron" : "phase-chevron"}
+                      aria-hidden="true"
+                    />
+                  </span>
                 </span>
+              ) : (
+                <>
+                  <span className="mypath-phase-num" aria-hidden="true">
+                    {phase.complete ? <Check size={13} /> : index + 1}
+                  </span>
+                  <b>{phase.title}</b>
+                  {meta && <span className="mypath-phase-meta">{meta.label}</span>}
+                  <span className="mypath-phase-side">
+                    {phase.total <= 10 && (
+                      <span className="phase-dots" aria-hidden="true">
+                        {Array.from({ length: phase.total }, (_, dot) => (
+                          <span
+                            key={dot}
+                            className={dot < phase.resolved ? "phase-dot filled" : "phase-dot"}
+                          />
+                        ))}
+                      </span>
+                    )}
+                    <span className="mypath-phase-count">{countLabel}</span>
+                  </span>
+                  <ChevronDown
+                    size={14}
+                    className={expanded ? "rotated phase-chevron" : "phase-chevron"}
+                    aria-hidden="true"
+                  />
+                </>
               )}
-            </span>
-            {(phase.current || phase.percent > 0) && (
+            </button>
+            {phase.percent > 0 && (
               <span className="mypath-phase-track" aria-hidden="true">
                 <span style={{ width: `${phase.percent}%` }} />
               </span>
             )}
-            {expandedPhaseId === phase.phaseId && (
+            {expanded && (
               <div className="phase-expanded" id={`phase-skills-${phase.phaseId}`}>
               <ul className="phase-skill-list">
                 {phaseSkillWeeks(
@@ -1372,16 +1403,31 @@ function PathView({
                   if (!skill) return null;
                   const state = saved ? skillState(path, skillCompletions, skillId) : "todo";
                   const doneParts = saved ? completedSkillParts(skillCompletions, skillId) : [];
+                  const isNext = upcomingSkill?.skillId === skillId && state === "todo";
+                  const hours = skillHours.get(skillId) ?? skill.estimatedHours;
                   return (
-                    <li key={skillId} className={state}>
-                      <span className="phase-skill-state" aria-hidden="true">
-                        {state === "done" ? <Check size={13} /> : state === "known" ? "Known" : "·"}
-                      </span>
-                      <span className="phase-skill-title">
-                        {skill.title}
-                        {state === "done" ? " · Done" : state === "known" ? " · Known" : doneParts.length > 0 ? ` · Part ${doneParts.join(", ")} done` : ""}
-                      </span>
-                      <span className="phase-skill-week">{weekLabel || "—"}</span>
+                    <li key={skillId} className={isNext ? "next" : state}>
+                      <button
+                        type="button"
+                        className="phase-skill-row"
+                        onClick={() => scrollToSkill(skillId)}
+                      >
+                        <span className="phase-skill-state" aria-hidden="true">
+                          {state === "done" || state === "known" ? (
+                            <Check size={12} />
+                          ) : isNext ? (
+                            <span className="phase-skill-next-dot" />
+                          ) : null}
+                        </span>
+                        <span className="phase-skill-title">
+                          {skill.title}
+                          {isNext && <em className="phase-skill-next-tag">Next</em>}
+                          {state === "done" ? " · Done" : state === "known" ? " · Known" : doneParts.length > 0 ? ` · Part ${doneParts.join(", ")} done` : ""}
+                        </span>
+                        <span className="phase-skill-meta">
+                          {approxHours(hours)}{weekLabel ? ` · ${weekLabel}` : ""}
+                        </span>
+                      </button>
                     </li>
                   );
                 })}
@@ -1403,7 +1449,8 @@ function PathView({
               </div>
             )}
           </li>
-        ))}
+          );
+        })}
       </ol>
 
       {path.projectIds.length > 0 && (
