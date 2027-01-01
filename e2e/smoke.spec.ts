@@ -60,9 +60,9 @@ test("phase micro-check and I'm-stuck smaller step work without blocking progres
   // phase (declutter 2027-01-01), skill list with week labels.
   const phaseToggle = page.locator("button.mypath-phase-main").first();
   await expect(phaseToggle).toBeVisible();
-  // Desktop opens the current phase by default (1 Jan 2027 summary
-  // PR); phones start collapsed. Either way, end up expanded, and
-  // Phase check must live inside the expansion, never outside it.
+  // Option C: current phase hero opens by default at every width.
+  // Either way, end up expanded, and Phase check must live inside
+  // the expansion, never outside it.
   if ((await phaseToggle.getAttribute("aria-expanded")) !== "true") {
     await expect(
       page.getByRole("button", { name: /Phase check · Quick check/i }),
@@ -787,18 +787,27 @@ test("density: Home/Roadmap strips and compact rows on desktop", async ({ page }
   await expect(nextStrip).toContainText(/Next:/);
   await expect(nextStrip).toContainText(/0% done/);
   await expect(nextStrip).toContainText(/Finish ~/);
-  const currentPhase = page.locator(".mypath-phases > li.current");
+  const currentPhase = page.locator(".mypath-phases > li.phase-hero");
+  await expect(currentPhase.locator(".phase-hero-eyebrow")).toContainText(/Current phase · Weeks? \d+/);
   await expect(currentPhase.locator(".phase-expanded")).toBeVisible();
   await expect(currentPhase.locator("button.mypath-phase-main")).toHaveAttribute("aria-expanded", "true");
+  // Next skill highlighted inside the hero, rows actionable.
+  await expect(currentPhase.locator(".phase-skill-next-tag")).toHaveText("Next");
+  await expect(currentPhase.locator(".phase-skill-row").first()).toBeVisible();
   // Learner can still collapse it; reopening works too.
   await currentPhase.locator("button.mypath-phase-main").click();
   await expect(currentPhase.locator(".phase-expanded")).toHaveCount(0);
   const phaseRow = page.locator(".mypath-phases > li").nth(1);
   await expect(phaseRow).toBeVisible();
   const phaseBox = await phaseRow.boundingBox();
-  expect(phaseBox!.height).toBeLessThanOrEqual(72);
+  expect(phaseBox!.height).toBeLessThanOrEqual(60);
   await expect(phaseRow.locator(".mypath-phase-meta")).toContainText(/Weeks? \d+/);
+  await expect(phaseRow.locator(".phase-dots")).toBeVisible();
   await expect(phaseRow.locator(".mypath-phase-track")).toHaveCount(0);
+  // Expanding a non-current phase shows the same skill rows.
+  await phaseRow.locator("button.mypath-phase-main").click();
+  await expect(phaseRow.locator(".phase-skill-row").first()).toBeVisible();
+  await phaseRow.locator("button.mypath-phase-main").click();
   await expect(page.getByRole("button", { name: /Sign in to sync/i })).toHaveCount(1);
 
   // Home: weekly target lives in the sidebar goal row only; the
@@ -859,9 +868,11 @@ test("density: Home/Roadmap strips and compact rows on desktop", async ({ page }
     () => (document.body.innerText.match(/experienced professional/g) ?? []).length,
   );
   expect(rationaleCount).toBeLessThanOrEqual(1);
-  const phonePhase = page.locator(".mypath-phases > li").first();
+  // Phone: hero expanded with Next tag, upcoming row compact.
+  await expect(page.locator(".mypath-phases > li.phase-hero .phase-skill-next-tag")).toHaveText("Next");
+  const phonePhase = page.locator(".mypath-phases > li").nth(1);
   const phonePhaseBox = await phonePhase.boundingBox();
-  expect(phonePhaseBox!.height).toBeLessThanOrEqual(72);
+  expect(phonePhaseBox!.height).toBeLessThanOrEqual(60);
 });
 
 // Sample/SEO/About flattening (31 Dec 2026): no giant wrapping

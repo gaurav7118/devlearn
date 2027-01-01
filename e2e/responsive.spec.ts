@@ -87,19 +87,28 @@ for (const { width, theme } of [
     await page.getByRole("button", { name: /See my path/i }).click();
     await page.getByRole("button", { name: /Start this path/i }).first().click();
 
-    // Mobile gate (Gaurav, 1 Jan 2027): summary strip + phase meta
-    // fit collapsed, phases start collapsed on phones, tap targets
-    // stay >=44px, chevron/count stay inside the card.
+    // Mobile gate (Gaurav, 1 Jan 2027) + Option C: summary strip
+    // fits, current phase hero opens by default on phones too with
+    // the next skill highlighted, upcoming rows stay compact
+    // one-liners, tap targets >=44px, nothing leaves the card.
     const nextStrip = page.locator(".mypath-next-strip");
     await expect(nextStrip).toBeVisible();
     await expect(nextStrip).toContainText(/Week 1 of \d+/);
     await expect(nextStrip).toContainText(/Next:/);
     await expect(page.locator(".mypath-phase-meta").first()).toContainText(/Weeks? \d+/);
+    const hero = page.locator(".mypath-phases > li.phase-hero");
+    await expect(hero).toBeVisible();
+    await expect(hero.locator("button.mypath-phase-main")).toHaveAttribute("aria-expanded", "true");
+    await expect(hero.locator(".phase-skill-next-tag")).toHaveText("Next");
+    const compactRow = page.locator(".mypath-phases > li").nth(1);
+    const compactBox = await compactRow.boundingBox();
+    expect(compactBox!.height, `compact phase row @${width}px`).toBeLessThanOrEqual(60);
     const collapsed = await page.evaluate(() => {
-      const toggle = document.querySelector("button.mypath-phase-main");
+      const toggle = document.querySelector(".mypath-phases > li:nth-child(2) button.mypath-phase-main");
       const card = toggle?.closest(".mypath-phases > li");
       const count = card?.querySelector(".mypath-phase-side");
       const chevron = card?.querySelector(".phase-chevron");
+      const skillRow = document.querySelector(".phase-hero .phase-skill-row");
       const box = (el: Element | null | undefined) => {
         if (!el) return null;
         const r = el.getBoundingClientRect();
@@ -113,18 +122,23 @@ for (const { width, theme } of [
         card: box(card),
         count: box(count),
         chevron: box(chevron),
+        skillRow: box(skillRow),
       };
     });
-    expect(collapsed.scrollWidth, `Roadmap collapsed @${width}px ${theme}`)
+    expect(collapsed.scrollWidth, `Roadmap hero+compact @${width}px ${theme}`)
       .toBeLessThanOrEqual(collapsed.innerWidth + 1);
     expect(collapsed.expanded).toBe("false");
     expect(collapsed.toggle!.height).toBeGreaterThanOrEqual(44);
+    expect(collapsed.skillRow!.height).toBeGreaterThanOrEqual(44);
     expect(collapsed.count!.right).toBeLessThanOrEqual(collapsed.card!.right + 1);
     expect(collapsed.chevron!.right).toBeLessThanOrEqual(collapsed.card!.right + 1);
 
-    const phaseToggle = page.locator("button.mypath-phase-main").first();
+    // Collapse hero, expand a non-current phase: same skill-row
+    // style + Phase check inside, still no sideways shift.
+    const phaseToggle = page.locator(".mypath-phases > li").nth(1).locator("button.mypath-phase-main");
     await expect(phaseToggle).toBeVisible();
     await phaseToggle.click();
+    await expect(page.locator(".mypath-phases > li").nth(1).locator(".phase-skill-row").first()).toBeVisible();
     const phaseCheck = page
       .getByRole("button", { name: /Phase check · Quick check — 3 sample questions from this phase/i })
       .first();
