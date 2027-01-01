@@ -60,10 +60,16 @@ test("phase micro-check and I'm-stuck smaller step work without blocking progres
   // phase (declutter 2027-01-01), skill list with week labels.
   const phaseToggle = page.locator("button.mypath-phase-main").first();
   await expect(phaseToggle).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: /Phase check · Quick check/i }),
-  ).toHaveCount(0);
-  await phaseToggle.click();
+  // Desktop opens the current phase by default (1 Jan 2027 summary
+  // PR); phones start collapsed. Either way, end up expanded, and
+  // Phase check must live inside the expansion, never outside it.
+  if ((await phaseToggle.getAttribute("aria-expanded")) !== "true") {
+    await expect(
+      page.getByRole("button", { name: /Phase check · Quick check/i }),
+    ).toHaveCount(0);
+    await phaseToggle.click();
+  }
+  await expect(phaseToggle).toHaveAttribute("aria-expanded", "true");
   const phaseSkills = page.locator(".phase-skill-list").first();
   await expect(phaseSkills).toBeVisible();
   await expect(phaseSkills.getByText(/Week \d+/).first()).toBeVisible();
