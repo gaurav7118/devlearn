@@ -1411,7 +1411,6 @@ function PathView({
                         type="button"
                         className="phase-skill-row"
                         onClick={() => scrollToSkill(skillId)}
-                        aria-label={`${skill.title}${isNext ? ", next skill" : ""}${state === "done" ? ", done" : state === "known" ? ", known" : ""} — jump to it in Week by week`}
                       >
                         <span className="phase-skill-state" aria-hidden="true">
                           {state === "done" || state === "known" ? (
