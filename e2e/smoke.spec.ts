@@ -973,7 +973,13 @@ test("stale lazy chunk after a deploy recovers with one automatic reload", async
   // Recovered: onboarding renders instead of the crash screen.
   await expect(page.getByRole("heading", { name: /Build your roadmap|Your route/i }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: /Something went wrong/i })).toHaveCount(0);
-  expect(chunkRequests).toBeGreaterThanOrEqual(2);
+  // Poll, don't sample once: the heading assertions above can pass
+  // while the recovery reload is still in flight (shell re-render),
+  // so a one-shot count can read 1 before the refetch lands and
+  // flake (PR #162, mobile-chromium: heading visible, no error
+  // screen, count 1). The poll still proves the reload happened
+  // and the chunk was refetched.
+  await expect.poll(() => chunkRequests, { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
 });
 
 test("chunk failure inside the reload guard shows manual reload, no loop", async ({ page }) => {
