@@ -43,7 +43,7 @@ export const partialResourceGuidance = (
   if (resourceHours <= allocatedHours * 1.1) return "";
   const verb =
     kind === "video" || kind === "course"
-      ? "Use the selected chapters/sections you need"
-      : "Use the sections you need";
-  return `Planned ~${trimHours(allocatedHours)}h for this skill — ${verb.toLowerCase()} of this ~${trimHours(resourceHours)}h resource, not all of it.`;
+      ? "use selected chapters/sections"
+      : "use selected sections";
+  return `Planned ~${trimHours(allocatedHours)}h — ${verb} of this ~${trimHours(resourceHours)}h resource.`;
 };

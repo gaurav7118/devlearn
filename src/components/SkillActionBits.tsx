@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Undo2, X } from "lucide-react";
+import { ChevronDown, ExternalLink, Undo2, X } from "lucide-react";
 import { prerequisiteBadgeText, prerequisiteNoteText } from "../lib/pathProgress";
 import { goToPrerequisiteLabel, knowPrerequisiteLabel } from "../lib/clarityLabels";
 import type { Skill, SkillResource } from "../types";
-import { resourceMetaChips, type ResourceMetaOptions } from "../lib/resourceLabels";
+import { resourceMetaDeclutter, type ResourceMetaOptions } from "../lib/resourceLabels";
 
 /**
  * Upfront prerequisite heads-up, shown in the expanded skill before any
@@ -155,8 +155,37 @@ export function UndoToast({
 }
 
 /**
- * Resource meta as scannable chips + short why (density Phase 1).
- * Same facts as the old one-line grey wall; full why in title.
+ * External resource link whose icon can never orphan on its own
+ * line: the last word + icon are one nowrap unit (declutter
+ * 1 Jan 2027; long freeCodeCamp titles wrapped the icon alone).
+ */
+export function ResourceLink({
+  title,
+  url,
+  onClick,
+}: {
+  title: string;
+  url: string;
+  onClick?: () => void;
+}) {
+  const cut = title.lastIndexOf(" ");
+  const head = cut > 0 ? title.slice(0, cut + 1) : "";
+  const tail = cut > 0 ? title.slice(cut + 1) : title;
+  return (
+    <a className="resource-link" href={url} target="_blank" rel="noreferrer" onClick={onClick}>
+      {head}
+      <span className="resource-link-tail">
+        {tail} <ExternalLink size={12} aria-hidden="true" />
+      </span>
+    </a>
+  );
+}
+
+/**
+ * Resource meta, decluttered (1 Jan 2027): one decision line —
+ * Recommended · Video · source · ~hours · free — plus a Details
+ * toggle holding level/year/language/checked/speed chips and the
+ * why. Chips collapsed by default; nothing deleted.
  */
 export function ResourceMeta({
   resource,
@@ -165,15 +194,33 @@ export function ResourceMeta({
   resource: SkillResource;
   options?: ResourceMetaOptions;
 }) {
-  const { chips, why, whyFull } = resourceMetaChips(resource, options);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const { summary, detailChips, why, whyFull } = resourceMetaDeclutter(resource, options);
   return (
     <span className="resource-meta">
-      <span className="resource-chips">
-        {chips.map((chip) => (
-          <span className="resource-chip" key={chip}>{chip}</span>
-        ))}
+      <span className="resource-meta-line">
+        <span className="resource-meta-summary">{summary}</span>
+        <button
+          type="button"
+          className="resource-details-toggle"
+          aria-expanded={detailsOpen}
+          aria-label={`Details for ${resource.title}`}
+          onClick={() => setDetailsOpen((current) => !current)}
+        >
+          Details
+          <ChevronDown size={12} className={detailsOpen ? "rotated" : ""} aria-hidden="true" />
+        </button>
       </span>
-      <span className="resource-why" title={whyFull}>Why: {why}</span>
+      {detailsOpen && (
+        <span className="resource-details">
+          <span className="resource-chips">
+            {detailChips.map((chip) => (
+              <span className="resource-chip" key={chip}>{chip}</span>
+            ))}
+          </span>
+          <span className="resource-why" title={whyFull}>Why: {why}</span>
+        </span>
+      )}
     </span>
   );
 }

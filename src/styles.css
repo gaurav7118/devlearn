@@ -2034,3 +2034,45 @@ button.mypath-phase-main:focus-visible{outline:2px solid var(--dl-accent);outlin
   .review-field textarea,.search-box input,.goal-setting select,
   input,select,textarea{font-size:16px}
 }
+
+/* Declutter + phases 2027-01-01: one meta line, Details for chips/
+   why, short skip, one phase chevron. Move, don't delete. */
+.resource-link-tail{white-space:nowrap}
+.resource-meta{display:block;margin-top:3px}
+.resource-meta-line{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
+.resource-meta-summary{font-size:11.5px;color:var(--dl-muted);line-height:1.45}
+.resource-details-toggle{display:inline-flex;align-items:center;gap:2px;min-height:44px;margin:-10px 0;padding:4px 2px;border:0;background:none;color:var(--dl-link);font-size:11.5px;font-weight:700;cursor:pointer}
+.resource-details-toggle svg{transition:transform .15s}
+.resource-details-toggle svg.rotated{transform:rotate(180deg)}
+.resource-details-toggle:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px;border-radius:6px}
+.resource-details{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:2px}
+/* Alternatives share the recommended resource's left edge. */
+.today-focus .mypath-resources.today-alternatives{padding-left:0}
+.mypath-resources{padding-left:0}
+/* Expanded week content uses full card width below the header row
+   (checkbox gutter no longer runs the whole card); one left edge
+   for pick-one/resources/actions/continuation/prereq/brief. */
+.mypath-skill .mypath-resources,
+.mypath-skill .mypath-pickone,
+.mypath-skill .mypath-skill-actions,
+.mypath-skill .mypath-continuation,
+.mypath-skill .prereq-note,
+.mypath-skill .mypath-brief{margin-left:0}
+.mypath-skill .mypath-resources{margin-left:0;padding-left:0}
+.today-skill-actions{gap:0 16px}
+/* Phases: one chevron per row, concise count, track spans the
+   content columns at full width, expanded = skills + Phase check. */
+.mypath-phases>li{grid-template-columns:28px minmax(0,1fr) auto;gap:2px 10px;padding:6px 12px;min-height:52px}
+.mypath-phase-main{display:flex;align-items:center;gap:8px;min-width:0}
+.mypath-phase-main b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mypath-phase-main em{margin-left:0;flex:0 0 auto}
+.mypath-phase-main .phase-chevron{margin-left:auto;flex:0 0 auto}
+.mypath-phase-track{grid-column:2/-1;margin-top:0;width:100%}
+.phase-expanded{grid-column:1/-1;min-width:0;border-top:1px solid var(--dl-border);margin-top:4px;padding-top:4px}
+.phase-expanded .phase-skill-list{border-top:0;margin:0;padding:4px 0 2px}
+.phase-expanded .micro-check{border-top:1px solid var(--dl-border);margin-top:4px}
+.phase-expanded .micro-check-toggle{width:100%;min-height:44px;padding:6px 2px}
+@media(max-width:560px){
+  .mypath-phases>li{grid-template-columns:26px minmax(0,1fr) auto;padding:6px 10px}
+  .mypath-phase-main em{display:none}
+}
