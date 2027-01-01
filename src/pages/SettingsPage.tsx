@@ -190,6 +190,14 @@ export default function SettingsPage(props: SettingsPageProps) {
         {!hasExportableData && <div className="setting-note">Nothing to export yet — build a roadmap or add a note first.</div>}
         <div className="setting-note">Import merges with your current workspace — it deletes nothing. Keep a copy outside this device.</div>
       </section>
+      <section className="panel settings-card settings-order-7">
+        <div className="settings-card-head"><div className="settings-symbol"><Check size={20}/></div><h3>Privacy & terms</h3></div>
+        <p>DevLearner is local-first: your roadmap lives on this device unless you sign in to sync. Read exactly what is stored, synced, and linked.</p>
+        <div className="backup-actions">
+          <button className="secondary-btn" onClick={()=>setPage("privacy")}>Privacy Policy</button>
+          <button className="secondary-btn" onClick={()=>setPage("terms")}>Terms of Service</button>
+        </div>
+      </section>
       </div>
       <div className="settings-column">
       <section className="panel settings-card settings-order-2">
@@ -251,14 +259,6 @@ export default function SettingsPage(props: SettingsPageProps) {
             <a href={deletionRequestMailto(session.user.email)}>support@devlearner.co.in</a>
           </div>}
         </> : <p>You are not signed in, so there is no account to delete — clearing local data above removes everything on this device. If you previously synced an account, sign in first, then delete it here.</p>}
-      </section>
-      <section className="panel settings-card settings-order-7">
-        <div className="settings-card-head"><div className="settings-symbol"><Check size={20}/></div><h3>Privacy & terms</h3></div>
-        <p>DevLearner is local-first: your roadmap lives on this device unless you sign in to sync. Read exactly what is stored, synced, and linked.</p>
-        <div className="backup-actions">
-          <button className="secondary-btn" onClick={()=>setPage("privacy")}>Privacy Policy</button>
-          <button className="secondary-btn" onClick={()=>setPage("terms")}>Terms of Service</button>
-        </div>
       </section>
       </div>
     </div>
