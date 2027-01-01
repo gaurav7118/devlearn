@@ -36,6 +36,7 @@ const args = [
   "src/lib/microCheck.ts",
   "src/lib/localOwner.ts",
   "src/lib/sentryScrub.ts",
+  "src/lib/sentryConfig.ts",
   "src/lib/errorQueue.ts",
   "src/lib/chunkRecovery.ts",
   "src/data/skillGraph.ts",
