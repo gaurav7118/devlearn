@@ -41,7 +41,7 @@ test("onboarding options fit iPhone 15 width without overflow", async ({ page })
 });
 
 // Expanded-phase overflow guard (1 Jan 2027 screenshot): the
-// declutter moved the long "Phase check · Quick check — 3 sample
+// declutter moved the long phase-check label
 // questions from this phase" toggle inside the expanded phase, but
 // its old white-space:nowrap survived, so at iPhone width the line
 // could not wrap and pushed the whole Roadmap sideways. The matrix
@@ -140,7 +140,7 @@ for (const { width, theme } of [
     await phaseToggle.click();
     await expect(page.locator(".mypath-phases > li").nth(1).locator(".phase-skill-row").first()).toBeVisible();
     const phaseCheck = page
-      .getByRole("button", { name: /Phase check · Quick check — 3 sample questions from this phase/i })
+      .getByRole("button", { name: /Preview check · See what this phase expects.*Start · ~5 min/i })
       .first();
     await expect(phaseCheck).toBeVisible();
     await phaseCheck.scrollIntoViewIfNeeded();
