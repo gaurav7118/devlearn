@@ -10,11 +10,17 @@ test("settings: two column stacks, inline card heads, mobile order kept", () => 
   assert.equal((page.match(/settings-column/g) ?? []).length, 2);
   assert.equal((page.match(/settings-card-head/g) ?? []).length, 7);
   for (let i = 1; i <= 7; i++) assert.ok(page.includes(`settings-order-${i}`));
-  const left = page.indexOf("Appearance");
-  const weekly = page.indexOf("Weekly nudge");
-  const data = page.indexOf("Data & backup");
-  const profile = page.indexOf("Learning profile");
-  assert.ok(left < weekly && weekly < data && data < profile, "left stack first in DOM");
+  const left = page.indexOf("<h3>Appearance</h3>");
+  const weekly = page.indexOf("<h3>Weekly nudge</h3>");
+  const data = page.indexOf("<h3>Data & backup</h3>");
+  const privacy = page.indexOf("<h3>Privacy & terms</h3>");
+  const profile = page.indexOf("<h3>Learning profile</h3>");
+  const cloud = page.indexOf("<h3>Cloud sync</h3>");
+  const del = page.indexOf("Delete data &amp; account");
+  // Privacy sits in the left stack so column totals balance in both
+  // guest and signed-in states (right holds the tall account cards).
+  assert.ok(left < weekly && weekly < data && data < privacy && privacy < profile, "left stack: Appearance, Weekly, Data, Privacy");
+  assert.ok(profile < cloud && cloud < del, "right stack: Profile, Cloud, Delete");
   const css = read("src/styles.css");
   assert.match(css, /\.settings-column\{display:grid;gap:15px;align-content:start/);
   assert.match(css, /\.settings-card-head\{display:flex;align-items:center/);
