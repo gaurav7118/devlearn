@@ -1654,7 +1654,7 @@ html,.main{scroll-padding-top:96px;scroll-padding-bottom:calc(88px + env(safe-ar
 .mypath-phase-main{gap:3px}
 .mypath-phases .micro-check{grid-column:auto;width:auto;min-width:0}
 .mypath-phases .micro-check:has(.micro-check-body){grid-column:1/-1;width:100%}
-.mypath-phases .micro-check-toggle{width:auto;min-height:44px;padding:6px 2px;white-space:nowrap}
+.mypath-phases .micro-check-toggle{width:auto;min-height:44px;padding:6px 2px}
 @media(max-width:560px){
   .mypath-phases>li{grid-template-columns:28px minmax(0,1fr) auto}
   .mypath-phases .micro-check{grid-column:2/-1}
@@ -2070,8 +2070,13 @@ button.mypath-phase-main:focus-visible{outline:2px solid var(--dl-accent);outlin
 .mypath-phase-track{grid-column:2/-1;margin-top:0;width:100%}
 .phase-expanded{grid-column:1/-1;min-width:0;border-top:1px solid var(--dl-border);margin-top:4px;padding-top:4px}
 .phase-expanded .phase-skill-list{border-top:0;margin:0;padding:4px 0 2px}
-.phase-expanded .micro-check{border-top:1px solid var(--dl-border);margin-top:4px}
-.phase-expanded .micro-check-toggle{width:100%;min-height:44px;padding:6px 2px}
+.phase-expanded .micro-check{border-top:1px solid var(--dl-border);margin-top:4px;min-width:0;max-width:100%}
+/* Long label must wrap inside the card (1 Jan 2027 iPhone
+   screenshot): the old compact-row white-space:nowrap survived
+   the move into the expanded phase and pushed the whole page
+   sideways at 393px. */
+.phase-expanded .micro-check-toggle{width:100%;min-height:44px;padding:6px 2px;white-space:normal;min-width:0}
+.phase-expanded .micro-check-toggle>span{min-width:0;overflow-wrap:break-word}
 @media(max-width:560px){
   .mypath-phases>li{grid-template-columns:26px minmax(0,1fr) auto;padding:6px 10px}
   .mypath-phase-main em{display:none}
