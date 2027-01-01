@@ -43,7 +43,7 @@ test("prerequisite labels name their object (no this/that decoding)", () => {
     knowPrerequisiteLabel(missing),
     "I already know Probability & statistics essentials",
   );
-  assert.equal(skipSkillLabel("ML concepts: train/test, overfitting, metrics"), "Skip ML concepts — I know it");
+  assert.equal(skipSkillLabel("ML concepts: train/test, overfitting, metrics"), "Skip — I know it");
   // Multiple prerequisites stay explicit.
   assert.equal(prerequisiteWarningText(["A skill", "B skill"]), "Needs A skill and B skill first — not done yet.");
   assert.equal(goToPrerequisiteLabel(["A skill", "B skill"]), "Go to A skill +1 more");

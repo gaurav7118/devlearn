@@ -42,8 +42,8 @@ test("partial guidance fires only on material resource overrun", () => {
   // SQL basics: ~5h recommended inside 3.6h basic-scaled allocation.
   const note = partialResourceGuidance(5, 3.6, "video");
   assert.match(note, /Planned ~3\.6h/);
-  assert.match(note, /selected chapters\/sections/);
-  assert.match(note, /~5h resource, not all of it/);
+  assert.match(note, /use selected chapters\/sections/);
+  assert.match(note, /~5h resource\./);
   assert.equal(partialResourceGuidance(3, 3.6, "video"), "");
   assert.equal(partialResourceGuidance(3.8, 3.6, "video"), "");
   assert.equal(partialResourceGuidance(undefined, 3.6, "video"), "");

@@ -190,3 +190,38 @@ export const resourceMetaChips = (
   why: resourceWhyShort(resource),
   whyFull: resourceWhyChosen(resource),
 });
+
+export type ResourceMetaDeclutter = {
+  summary: string;
+  detailChips: string[];
+  why: string;
+  whyFull: string;
+};
+
+/**
+ * Declutter form (1 Jan 2027): one decision line up front —
+ * Recommended · Video · source · ~hours · free — with level, year,
+ * language, checked date, speed tip and the (usually generic) why
+ * behind a Details toggle. Same facts, less cognitive load.
+ */
+export const resourceMetaDeclutter = (
+  resource: SkillResource,
+  options: ResourceMetaOptions = {},
+): ResourceMetaDeclutter => ({
+  summary: [
+    options.recommended ? "Recommended" : "",
+    KIND_LABEL[resource.kind],
+    resourceSource(resource),
+    resource.hours ? `~${resource.hours}h` : "",
+    "free",
+  ].filter(Boolean).join(" · "),
+  detailChips: [
+    options.levelLabel || LEVEL_LABEL[resourceLevel(resource)],
+    resource.publishedYear ? String(resource.publishedYear) : "",
+    resource.language && resource.language !== "English" ? resource.language : "",
+    resourceCheckedLabel(resource),
+    options.speedTip ?? "",
+  ].filter(Boolean),
+  why: resourceWhyShort(resource),
+  whyFull: resourceWhyChosen(resource),
+});

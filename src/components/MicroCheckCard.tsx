@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, ChevronDown, ExternalLink, RefreshCw } from "lucide-react";
+import { Check, ChevronDown, RefreshCw } from "lucide-react";
 import type { Skill } from "../types";
 import { trackMicroCheckCompleted } from "../lib/analytics";
 import { markResourceOpened } from "../lib/learnerPathStorage";
@@ -14,7 +14,7 @@ import {
   type MicroCheckRating,
   type MicroCheckResult,
 } from "../lib/microCheck";
-import { ResourceMeta } from "./SkillActionBits";
+import { ResourceLink, ResourceMeta } from "./SkillActionBits";
 import { microCheckSampleLabel } from "../lib/clarityLabels";
 
 const RATING_OPTIONS: MicroCheckRating[] = ["got-it", "shaky", "revisit"];
@@ -33,6 +33,7 @@ export default function MicroCheckCard({
   nextPhaseTitle,
   defaultOpen = false,
   compact = false,
+  embedded = false,
 }: {
   phaseId: string;
   phaseTitle: string;
@@ -44,6 +45,9 @@ export default function MicroCheckCard({
   /** Phase-list rows: short visible label, full name in aria-label,
       so the toggle fits the compact row instead of its own line. */
   compact?: boolean;
+  /** Inside an expanded phase row (declutter): the phase row owns
+      the one chevron, so this toggle is text-only. */
+  embedded?: boolean;
 }) {
   const prompts = useMemo(() => deriveMicroCheckPrompts(phaseSkills), [phaseSkills]);
   const [open, setOpen] = useState(defaultOpen);
@@ -111,7 +115,7 @@ export default function MicroCheckCard({
               : ` · last time: ${MICRO_CHECK_RATING_LABELS[result.overall]}`
             : ""}
         </span>
-        <ChevronDown size={14} className={open ? "rotated" : ""} />
+        {!embedded && <ChevronDown size={14} className={open ? "rotated" : ""} />}
       </button>
       {open && (
         <div id={`micro-check-${phaseId}`} className="micro-check-body">
@@ -189,15 +193,7 @@ export default function MicroCheckCard({
                     <span>({MICRO_CHECK_RATING_LABELS[rating].toLowerCase()})</span>
                     {resource && (
                       <>
-                        <a
-                          className="resource-link"
-                          href={resource.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          onClick={() => markResourceOpened(skill.id)}
-                        >
-                          {resource.title} <ExternalLink size={12} />
-                        </a>
+                        <ResourceLink title={resource.title} url={resource.url} onClick={() => markResourceOpened(skill.id)} />
                         <ResourceMeta resource={resource} options={{ includeHours: true }} />
                       </>
                     )}

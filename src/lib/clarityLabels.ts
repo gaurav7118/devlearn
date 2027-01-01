@@ -46,9 +46,12 @@ export const knowPrerequisiteLabel = (missingTitles: string[]): string =>
     ? ""
     : `I already know ${joinNames(missingTitles.map((title) => shortSkillName(title)))}`;
 
-/** Skip-current-skill action, e.g. "Skip ML concepts — I know it". */
-export const skipSkillLabel = (title: string): string =>
-  `Skip ${shortSkillName(title)} — I know it`;
+/**
+ * Skip-current-skill visible label (declutter 1 Jan 2027): short,
+ * because it sits inside the named skill's own card; the full skill
+ * name stays in the button aria-label/title at both call sites.
+ */
+export const skipSkillLabel = (_title: string): string => "Skip — I know it";
 
 /** Phase-check sample disclosure, count dynamic (prompts are samples, not every skill). */
 export const microCheckSampleLabel = (count: number): string =>

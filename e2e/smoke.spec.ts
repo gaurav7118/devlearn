@@ -56,18 +56,19 @@ test("phase micro-check and I'm-stuck smaller step work without blocking progres
     }
   }
 
-  // Phase row expands to its skill list with week labels (clarity
-  // 2027-01-01), single-open, separate from Phase check.
+  // Phase row: one chevron, Phase check lives inside the expanded
+  // phase (declutter 2027-01-01), skill list with week labels.
   const phaseToggle = page.locator("button.mypath-phase-main").first();
   await expect(phaseToggle).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Phase check · Quick check/i }),
+  ).toHaveCount(0);
   await phaseToggle.click();
   const phaseSkills = page.locator(".phase-skill-list").first();
   await expect(phaseSkills).toBeVisible();
   await expect(phaseSkills.getByText(/Week \d+/).first()).toBeVisible();
-  await phaseToggle.click();
-  await expect(page.locator(".phase-skill-list")).toHaveCount(0);
 
-  // Micro-check from the phase list: rate all three prompts, see outcome.
+  // Micro-check inside the expanded phase: rate all three prompts.
   const toggle = page.getByRole("button", { name: /Phase check · Quick check — 3 sample questions from this phase/i }).first();
   await expect(toggle).toBeVisible();
   await toggle.click();
@@ -122,6 +123,10 @@ test("phase micro-check and I'm-stuck smaller step work without blocking progres
       .map((v) => `${v.id}: ${v.help} (${v.nodes.length} nodes)`)
       .join("\n"),
   ).toEqual([]);
+
+  // Collapse the phase again before leaving via bottom nav.
+  await phaseToggle.click();
+  await expect(page.locator(".phase-skill-list")).toHaveCount(0);
 
   // I'm stuck on Today: smaller steps appear, dismiss returns to plan.
   // Sidebar (desktop) and bottom nav (mobile) both carry "Home";
@@ -504,7 +509,7 @@ test("css consistency: nested components and shared button sizes", async ({ page
     const style = getComputedStyle(el);
     return { marginTop: style.marginTop, paddingLeft: style.paddingLeft };
   });
-  expect(resourceStyle).toEqual({ marginTop: "2px", paddingLeft: "4px" });
+  expect(resourceStyle).toEqual({ marginTop: "2px", paddingLeft: "0px" });
 
   // Project brief lists keep bullets and inline labels, exactly like
   // the interview-prep brief (project-head CSS used to leak in).
@@ -978,6 +983,14 @@ test("roadmap week list is a single-open accordion", async ({ page }) => {
   await expect(heads.first()).toBeVisible();
   await heads.nth(0).click();
   await expect(heads.nth(0)).toHaveAttribute("aria-expanded", "true");
+  // Declutter: one meta line, chips behind Details (collapsed first).
+  await expect(page.locator(".resource-meta-summary").first()).toBeVisible();
+  await expect(page.locator(".resource-chip")).toHaveCount(0);
+  await page.locator(".resource-details-toggle").first().click();
+  await expect(page.locator(".resource-chip").first()).toBeVisible();
+  // Short skip label, full name in aria-label.
+  const skip = page.getByRole("button", { name: /Skip — I know it:/ }).first();
+  await expect(skip).toHaveText("Skip — I know it");
   await heads.nth(1).click();
   await expect(heads.nth(1)).toHaveAttribute("aria-expanded", "true");
   await expect(heads.nth(0)).toHaveAttribute("aria-expanded", "false");
