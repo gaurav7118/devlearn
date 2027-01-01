@@ -52,3 +52,21 @@ test("roadmap action row clears the why-this-route text and breathes on mobile",
   assert.match(css, /@media\(max-width:560px\)\{\s*\.mypath-actions\.top\{display:grid;grid-template-columns:1fr 1fr;gap:10px\}/);
   assert.match(css, /\.mypath-actions\.top>:last-child:nth-child\(odd\)\{grid-column:1\/-1\}/);
 });
+
+// Regression (1 Jan 2027 iPhone screenshot, PR #154 declutter): the
+// long "Phase check · Quick check — 3 sample questions from this
+// phase" toggle moved inside the expanded phase at width:100%, but
+// its old compact-row white-space:nowrap survived, so the line
+// could not wrap and pushed the whole Roadmap sideways (heading
+// and phase numbers cut at the left edge). The toggle label must
+// wrap inside the card; e2e/responsive.spec.ts covers the
+// expanded-phase state at 320/360/393px in both themes.
+test("expanded phase-check toggle wraps instead of overflowing", () => {
+  assert.ok(
+    !/\.mypath-phases \.micro-check-toggle\{[^}]*white-space:nowrap/.test(css),
+    "phase micro-check toggle must not be nowrap",
+  );
+  assert.match(css, /\.phase-expanded \.micro-check\{[^}]*min-width:0;max-width:100%\}/);
+  assert.match(css, /\.phase-expanded \.micro-check-toggle\{[^}]*white-space:normal;min-width:0\}/);
+  assert.match(css, /\.phase-expanded \.micro-check-toggle>span\{min-width:0;overflow-wrap:break-word\}/);
+});
