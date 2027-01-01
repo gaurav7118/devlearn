@@ -56,11 +56,11 @@ test("phases: one chevron, Phase check inside expanded, concise count", () => {
     phases.indexOf("phase-expanded") < phases.indexOf("<MicroCheckCard"),
     "Phase check renders inside expanded phase",
   );
-  assert.ok(phases.includes("embedded"), "embedded check has no second chevron");
+  assert.ok(phases.includes("resolvedCount={phase.resolved}"), "soft state wired from phase progress");
   assert.ok(!phases.includes("compact"), "compact row check removed");
   assert.ok(phases.includes("`${phase.resolved}/${phase.total}"), "concise saved count");
   const micro = read("src/components/MicroCheckCard.tsx");
-  assert.ok(micro.includes("!embedded && <ChevronDown"), "embedded hides chevron");
+  assert.ok(micro.includes("micro-check-start-pill"), "check toggle has Start pill + chevron affordance");
   assert.ok(micro.includes("microCheckSampleLabel"), "sample label preserved");
 });
 

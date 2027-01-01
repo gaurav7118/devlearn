@@ -606,6 +606,8 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
               (skill): skill is NonNullable<typeof skill> => Boolean(skill),
             )}
             nextPhaseTitle={uncheckedNextPhaseTitle}
+            resolvedCount={uncheckedCompletePhase.resolved}
+            totalCount={uncheckedCompletePhase.total}
           />
         </div>
       )}

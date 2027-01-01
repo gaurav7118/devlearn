@@ -57,6 +57,41 @@ export const skipSkillLabel = (_title: string): string => "Skip — I know it";
 export const microCheckSampleLabel = (count: number): string =>
   `Quick check — ${count} sample question${count === 1 ? "" : "s"} from this phase`;
 
+export type PhaseCheckKind = "preview" | "quick" | "confirm";
+
+/**
+ * Phase-check soft state (1 Jan 2027): answering before completing
+ * skills stays allowed — preview/skip-known is a feature, never a
+ * hard gate — but the framing follows progress. Resolved counts
+ * done + known (part-wise complete) skills in the phase.
+ */
+export const phaseCheckState = (
+  resolved: number,
+  total: number,
+  promptCount: number,
+): { kind: PhaseCheckKind; label: string; intro: string } => {
+  if (total > 0 && resolved >= total) {
+    return {
+      kind: "confirm",
+      label: "Phase check · Confirm you've got this",
+      intro: "Every skill here is done or known — confirm it stuck.",
+    };
+  }
+  if (resolved > 0) {
+    return {
+      kind: "quick",
+      label: `Quick check · ${promptCount} sample question${promptCount === 1 ? "" : "s"} (~5 min)`,
+      intro: "A mid-phase mirror: see what has stuck so far.",
+    };
+  }
+  return {
+    kind: "preview",
+    label: "Preview check · See what this phase expects — or test if you can skip it",
+    intro:
+      "No skills done yet — that is fine. Preview what this phase expects, or test whether you can already skip it.",
+  };
+};
+
 export type PhaseSkillWeek = {
   skillId: string;
   /** First scheduled display week, null when not in the week plan (pinned done/known). */

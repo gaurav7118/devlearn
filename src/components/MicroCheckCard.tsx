@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, ChevronDown, RefreshCw } from "lucide-react";
+import { Check, ChevronDown, ClipboardCheck, RefreshCw } from "lucide-react";
 import type { Skill } from "../types";
 import { trackMicroCheckCompleted } from "../lib/analytics";
 import { markResourceOpened } from "../lib/learnerPathStorage";
@@ -15,7 +15,7 @@ import {
   type MicroCheckResult,
 } from "../lib/microCheck";
 import { ResourceLink, ResourceMeta } from "./SkillActionBits";
-import { microCheckSampleLabel } from "../lib/clarityLabels";
+import { microCheckSampleLabel, phaseCheckState } from "../lib/clarityLabels";
 
 const RATING_OPTIONS: MicroCheckRating[] = ["got-it", "shaky", "revisit"];
 
@@ -32,8 +32,8 @@ export default function MicroCheckCard({
   phaseSkills,
   nextPhaseTitle,
   defaultOpen = false,
-  compact = false,
-  embedded = false,
+  resolvedCount = 0,
+  totalCount,
 }: {
   phaseId: string;
   phaseTitle: string;
@@ -42,14 +42,17 @@ export default function MicroCheckCard({
   /** Phase after this one on the route, for the got-it pointer. */
   nextPhaseTitle?: string;
   defaultOpen?: boolean;
-  /** Phase-list rows: short visible label, full name in aria-label,
-      so the toggle fits the compact row instead of its own line. */
-  compact?: boolean;
-  /** Inside an expanded phase row (declutter): the phase row owns
-      the one chevron, so this toggle is text-only. */
-  embedded?: boolean;
+  /** Resolved (done + known) skills in this phase, for soft-state framing. */
+  resolvedCount?: number;
+  /** Total skills in this phase; defaults to phaseSkills length. */
+  totalCount?: number;
 }) {
   const prompts = useMemo(() => deriveMicroCheckPrompts(phaseSkills), [phaseSkills]);
+  const checkState = phaseCheckState(
+    resolvedCount,
+    totalCount ?? phaseSkills.length,
+    prompts.length,
+  );
   const [open, setOpen] = useState(defaultOpen);
   const [ratings, setRatings] = useState<(MicroCheckRating | undefined)[]>([]);
   const [result, setResult] = useState<MicroCheckResult | null>(
@@ -93,34 +96,30 @@ export default function MicroCheckCard({
     <div className="micro-check">
       <button
         type="button"
-        className="micro-check-toggle"
+        className={`micro-check-toggle micro-check-${checkState.kind}`}
         aria-expanded={open}
         aria-controls={`micro-check-${phaseId}`}
-        aria-label={
-          compact
-            ? `Phase check${
-                result && !justCompleted
-                  ? ` · ${MICRO_CHECK_RATING_LABELS[result.overall]}`
-                  : ""
-              } · ${microCheckSampleLabel(prompts.length)} (~5 min)`
-            : undefined
-        }
         onClick={() => setOpen((current) => !current)}
       >
-        <span>
-          {compact ? "Phase check" : `Phase check · ${microCheckSampleLabel(prompts.length)} (~5 min)`}
-          {result && !justCompleted
-            ? compact
-              ? ` · ${MICRO_CHECK_RATING_LABELS[result.overall]}`
-              : ` · last time: ${MICRO_CHECK_RATING_LABELS[result.overall]}`
-            : ""}
+        <span className="micro-check-toggle-label">
+          <ClipboardCheck size={16} aria-hidden="true" />
+          <span>
+            {checkState.label}
+            {result && !justCompleted
+              ? ` · last time: ${MICRO_CHECK_RATING_LABELS[result.overall]}`
+              : ""}
+          </span>
         </span>
-        {!embedded && <ChevronDown size={14} className={open ? "rotated" : ""} />}
+        <span className="micro-check-start-pill">
+          {open ? "Hide" : result && !justCompleted ? "Retake · ~5 min" : "Start · ~5 min"}
+          <ChevronDown size={14} className={open ? "rotated" : ""} aria-hidden="true" />
+        </span>
       </button>
       {open && (
         <div id={`micro-check-${phaseId}`} className="micro-check-body">
           <p className="micro-check-intro">
-            <b>{microCheckSampleLabel(prompts.length)}.</b> Say each answer out loud or in your head, then rate yourself honestly.
+            <b>{microCheckSampleLabel(prompts.length)}.</b> {checkState.intro}{" "}
+            Say each answer out loud or in your head, then rate yourself honestly.
             This never blocks your route — it just shows where a quick revisit
             would help. Results stay on this device.
           </p>

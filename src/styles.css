@@ -2163,3 +2163,25 @@ button.mypath-phase-main:focus-visible{outline:2px solid var(--dl-accent);outlin
   .mypath-phases button.mypath-phase-main{gap:6px}
   .phase-hero-eyebrow{white-space:normal}
 }
+
+/* Phase check affordance + soft state (1 Jan 2027): the toggle is a
+   full-width button row, not a caption — demoting it to muted footer
+   text (Option C) killed discoverability. Label framing follows
+   progress (preview/quick/confirm); never a hard gate. */
+.micro-check-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;margin-top:8px;padding:9px 12px;border:1px solid var(--dl-border);border-radius:11px;background:var(--dl-surface-raised);color:var(--dl-text);font:inherit;font-size:13px;font-weight:650;text-align:left;cursor:pointer}
+.micro-check-toggle:hover{background:var(--dl-accent-soft);border-color:var(--dl-accent)}
+.micro-check-toggle:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
+.micro-check-toggle-label{display:flex;align-items:center;gap:9px;min-width:0}
+.micro-check-toggle-label svg{flex:0 0 auto;color:var(--dl-accent)}
+.micro-check-toggle-label>span{min-width:0;overflow-wrap:anywhere}
+.micro-check-start-pill{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;padding:6px 11px;border:1px solid var(--dl-border);border-radius:99px;background:var(--dl-surface);color:var(--dl-accent);font-size:11.5px;font-weight:800;white-space:nowrap}
+.micro-check-start-pill svg{transition:transform .15s}
+.micro-check-start-pill svg.rotated{transform:rotate(180deg)}
+.micro-check-confirm{border-color:var(--dl-accent)}
+.micro-check-confirm .micro-check-start-pill{background:var(--dl-accent);border-color:var(--dl-accent);color:var(--dl-bg)}
+.phase-expanded .micro-check{border-top:1px solid var(--dl-border);margin-top:6px;padding-top:2px}
+.phase-expanded .micro-check-toggle{width:100%;min-height:48px;padding:9px 12px;color:var(--dl-text);font-weight:650}
+@media(max-width:430px){
+  .micro-check-toggle{gap:9px;padding:9px 10px;font-size:12.5px}
+  .micro-check-start-pill{padding:6px 9px;font-size:11px}
+}

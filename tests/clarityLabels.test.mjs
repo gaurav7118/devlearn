@@ -11,6 +11,7 @@ const {
   knowPrerequisiteLabel,
   skipSkillLabel,
   microCheckSampleLabel,
+  phaseCheckState,
   phaseSkillWeeks,
 } = require("../node_modules/.cache/devlearn-tests/lib/clarityLabels.js");
 
@@ -75,6 +76,26 @@ test("phase check discloses sample count dynamically", () => {
   const card = read("src/components/MicroCheckCard.tsx");
   assert.ok(card.includes("microCheckSampleLabel(prompts.length)"));
   assert.ok(!card.includes("3 explain-it-back prompts"));
+});
+
+test("phase check soft state: preview/quick/confirm, never a hard gate", () => {
+  const preview = phaseCheckState(0, 4, 3);
+  assert.equal(preview.kind, "preview");
+  assert.match(preview.label, /^Preview check · See what this phase expects/);
+  const quick = phaseCheckState(2, 4, 3);
+  assert.equal(quick.kind, "quick");
+  assert.equal(quick.label, "Quick check · 3 sample questions (~5 min)");
+  assert.equal(phaseCheckState(1, 4, 1).label, "Quick check · 1 sample question (~5 min)");
+  // Known counts as resolved: all known -> confirm, same as all done.
+  const confirm = phaseCheckState(4, 4, 3);
+  assert.equal(confirm.kind, "confirm");
+  assert.equal(confirm.label, "Phase check · Confirm you've got this");
+  assert.equal(phaseCheckState(0, 0, 0).kind, "preview");
+  const card = read("src/components/MicroCheckCard.tsx");
+  assert.ok(card.includes("phaseCheckState("), "card derives soft state");
+  assert.ok(card.includes("micro-check-start-pill"), "Start pill affordance");
+  assert.ok(card.includes("aria-expanded={open}"), "toggle announces state");
+  assert.ok(!/aria-label=\{[^}]*checkState/.test(card), "no aria-label paraphrasing visible label");
 });
 
 test("no this/that action labels remain on skill surfaces", () => {
