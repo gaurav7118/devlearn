@@ -77,11 +77,17 @@ test("phase micro-check and I'm-stuck smaller step work without blocking progres
   // Micro-check inside the expanded phase: rate all three prompts.
   // Soft state: 0 skills resolved -> Preview check, unmistakable
   // button row with Start pill (affordance fix 1 Jan 2027).
-  const toggle = page.getByRole("button", { name: /Preview check · See what this phase expects.*Start · ~5 min/i }).first();
+  // Stable locator: the pill text flips Start -> Hide on open, so a
+  // locator requiring "Start" in the name can never re-match after
+  // the click (PR #162 e2e failure). Assert the pill via accessible
+  // name instead, before and after.
+  const toggle = page.getByRole("button", { name: /Preview check · See what this phase expects/i }).first();
   await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAccessibleName(/Start · ~5 min/i);
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(toggle).toHaveAccessibleName(/Hide/i);
   await expect(page.getByText(/never blocks your route/i)).toBeVisible();
   // Layout regression (30 Dec 2026): phase-row CSS leaked into the
   // nested prompt <li>s, squeezing prompts into a 28px column with
