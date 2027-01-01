@@ -51,6 +51,9 @@ for (const { width, theme } of [
   { width: 360, theme: "dark" },
   { width: 393, theme: "dark" },
   { width: 393, theme: "light" },
+  { width: 412, theme: "dark" },
+  { width: 430, theme: "dark" },
+  { width: 430, theme: "light" },
 ] as const) {
   test(`expanded phase fits ${width}px (${theme}) without overflow`, async ({ page }) => {
     await page.setViewportSize({ width, height: 852 });
@@ -83,6 +86,41 @@ for (const { width, theme } of [
     await page.getByRole("button", { name: /Job-ready core/i }).click();
     await page.getByRole("button", { name: /See my path/i }).click();
     await page.getByRole("button", { name: /Start this path/i }).first().click();
+
+    // Mobile gate (Gaurav, 1 Jan 2027): summary strip + phase meta
+    // fit collapsed, phases start collapsed on phones, tap targets
+    // stay >=44px, chevron/count stay inside the card.
+    const nextStrip = page.locator(".mypath-next-strip");
+    await expect(nextStrip).toBeVisible();
+    await expect(nextStrip).toContainText(/Week 1 of \d+/);
+    await expect(nextStrip).toContainText(/Next:/);
+    await expect(page.locator(".mypath-phase-meta").first()).toContainText(/Weeks? \d+/);
+    const collapsed = await page.evaluate(() => {
+      const toggle = document.querySelector("button.mypath-phase-main");
+      const card = toggle?.closest(".mypath-phases > li");
+      const count = card?.querySelector(".mypath-phase-side");
+      const chevron = card?.querySelector(".phase-chevron");
+      const box = (el: Element | null | undefined) => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, height: r.height };
+      };
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        expanded: toggle?.getAttribute("aria-expanded"),
+        toggle: box(toggle),
+        card: box(card),
+        count: box(count),
+        chevron: box(chevron),
+      };
+    });
+    expect(collapsed.scrollWidth, `Roadmap collapsed @${width}px ${theme}`)
+      .toBeLessThanOrEqual(collapsed.innerWidth + 1);
+    expect(collapsed.expanded).toBe("false");
+    expect(collapsed.toggle!.height).toBeGreaterThanOrEqual(44);
+    expect(collapsed.count!.right).toBeLessThanOrEqual(collapsed.card!.right + 1);
+    expect(collapsed.chevron!.right).toBeLessThanOrEqual(collapsed.card!.right + 1);
 
     const phaseToggle = page.locator("button.mypath-phase-main").first();
     await expect(phaseToggle).toBeVisible();
