@@ -60,10 +60,16 @@ test("phase micro-check and I'm-stuck smaller step work without blocking progres
   // phase (declutter 2027-01-01), skill list with week labels.
   const phaseToggle = page.locator("button.mypath-phase-main").first();
   await expect(phaseToggle).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: /Phase check · Quick check/i }),
-  ).toHaveCount(0);
-  await phaseToggle.click();
+  // Desktop opens the current phase by default (1 Jan 2027 summary
+  // PR); phones start collapsed. Either way, end up expanded, and
+  // Phase check must live inside the expansion, never outside it.
+  if ((await phaseToggle.getAttribute("aria-expanded")) !== "true") {
+    await expect(
+      page.getByRole("button", { name: /Phase check · Quick check/i }),
+    ).toHaveCount(0);
+    await phaseToggle.click();
+  }
+  await expect(phaseToggle).toHaveAttribute("aria-expanded", "true");
   const phaseSkills = page.locator(".phase-skill-list").first();
   await expect(phaseSkills).toBeVisible();
   await expect(phaseSkills.getByText(/Week \d+/).first()).toBeVisible();
@@ -772,10 +778,27 @@ test("density: Home/Roadmap strips and compact rows on desktop", async ({ page }
   await expect(headline).toBeVisible();
   const headlineBox = await headline.boundingBox();
   expect(headlineBox!.height).toBeLessThanOrEqual(72);
-  const phaseRow = page.locator(".mypath-phases > li").first();
+  // Desktop Roadmap summary (1 Jan 2027): strip answers week/next/%/
+  // finish, current phase opens by default, closed rows stay compact
+  // with week-span + hours meta and no empty 0% track noise.
+  const nextStrip = page.locator(".mypath-next-strip");
+  await expect(nextStrip).toBeVisible();
+  await expect(nextStrip).toContainText(/Week 1 of \d+/);
+  await expect(nextStrip).toContainText(/Next:/);
+  await expect(nextStrip).toContainText(/0% done/);
+  await expect(nextStrip).toContainText(/Finish ~/);
+  const currentPhase = page.locator(".mypath-phases > li.current");
+  await expect(currentPhase.locator(".phase-expanded")).toBeVisible();
+  await expect(currentPhase.locator("button.mypath-phase-main")).toHaveAttribute("aria-expanded", "true");
+  // Learner can still collapse it; reopening works too.
+  await currentPhase.locator("button.mypath-phase-main").click();
+  await expect(currentPhase.locator(".phase-expanded")).toHaveCount(0);
+  const phaseRow = page.locator(".mypath-phases > li").nth(1);
   await expect(phaseRow).toBeVisible();
   const phaseBox = await phaseRow.boundingBox();
   expect(phaseBox!.height).toBeLessThanOrEqual(72);
+  await expect(phaseRow.locator(".mypath-phase-meta")).toContainText(/Weeks? \d+/);
+  await expect(phaseRow.locator(".mypath-phase-track")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Sign in to sync/i })).toHaveCount(1);
 
   // Home: weekly target lives in the sidebar goal row only; the
