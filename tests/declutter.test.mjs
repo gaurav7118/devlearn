@@ -41,7 +41,7 @@ test("short skip label keeps full skill name in aria-label", () => {
   for (const file of ["src/components/CustomPathToday.tsx", "src/pages/MyPathPage.tsx"]) {
     const src = read(file);
     assert.ok(src.includes("skipSkillLabel("), `${file} uses short skip`);
-    assert.match(src, /aria-label=\{`Skip \$\{[^}]+\} — I already know it`\}/);
+    assert.match(src, /aria-label=\{`Skip — I know it: \$\{[^}]+\}`\}/);
   }
 });
 

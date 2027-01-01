@@ -985,7 +985,7 @@ test("roadmap week list is a single-open accordion", async ({ page }) => {
   await page.locator(".resource-details-toggle").first().click();
   await expect(page.locator(".resource-chip").first()).toBeVisible();
   // Short skip label, full name in aria-label.
-  const skip = page.getByRole("button", { name: /Skip .* — I already know it/ }).first();
+  const skip = page.getByRole("button", { name: /Skip — I know it:/ }).first();
   await expect(skip).toHaveText("Skip — I know it");
   await heads.nth(1).click();
   await expect(heads.nth(1)).toHaveAttribute("aria-expanded", "true");

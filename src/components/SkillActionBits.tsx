@@ -204,7 +204,7 @@ export function ResourceMeta({
           type="button"
           className="resource-details-toggle"
           aria-expanded={detailsOpen}
-          aria-label={`${detailsOpen ? "Hide" : "Show"} details for ${resource.title}`}
+          aria-label={`Details for ${resource.title}`}
           onClick={() => setDetailsOpen((current) => !current)}
         >
           Details

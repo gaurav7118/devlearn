@@ -1945,7 +1945,7 @@ function SkillRow({
                   type="button"
                   className="today-know"
                   title={skill.title}
-                  aria-label={`Skip ${skill.title} — I already know it`}
+                  aria-label={`Skip — I know it: ${skill.title}`}
                   onClick={() => onChangeState("known")}
                 >
                   {skipSkillLabel(skill.title)}

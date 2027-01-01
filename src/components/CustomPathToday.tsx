@@ -561,7 +561,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                     type="button"
                     className="today-know today-skip-skill"
                     title={item.skill.title}
-                    aria-label={`Skip ${item.skill.title} — I already know it`}
+                    aria-label={`Skip — I know it: ${item.skill.title}`}
                     onClick={() => markSkill(item.skill.id, item.skill.title, "known")}
                   >
                     {skipSkillLabel(item.skill.title)}
