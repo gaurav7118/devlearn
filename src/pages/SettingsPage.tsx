@@ -130,31 +130,16 @@ export default function SettingsPage(props: SettingsPageProps) {
   return <>
     <PageIntro eyebrow="PREFERENCES & DATA" title="Settings" subtitle="Manage your account, cloud sync and local backup."/>
     <div className="settings-grid">
-      <section className="panel settings-card">
-        <div className="settings-symbol">{theme==="dark"?<Moon size={20}/>:<Sun size={20}/>}</div><h3>Appearance</h3><p>Choose a comfortable workspace theme. Your preference is saved on this device.</p>
+      <div className="settings-column">
+      <section className="panel settings-card settings-order-1">
+        <div className="settings-card-head"><div className="settings-symbol">{theme==="dark"?<Moon size={20}/>:<Sun size={20}/>}</div><h3>Appearance</h3></div><p>Choose a comfortable workspace theme. Your preference is saved on this device.</p>
         <div className="theme-choice-row">
           <button className={theme==="dark"?"theme-choice selected":"theme-choice"} onClick={()=>setTheme("dark")} aria-pressed={theme==="dark"}><Moon size={17}/><span><b>Dark</b><small>Deep navy · low glare</small></span>{theme==="dark"&&<Check size={16}/>}</button>
           <button className={theme==="light"?"theme-choice selected":"theme-choice"} onClick={()=>setTheme("light")} aria-pressed={theme==="light"}><Sun size={17}/><span><b>Light</b><small>Soft neutral · bright</small></span>{theme==="light"&&<Check size={16}/>}</button>
         </div>
       </section>
-      <section className="panel settings-card">
-        <div className="settings-symbol"><Target size={20}/></div><h3>Learning profile</h3>
-        {profile ? <>
-          <p>From your roadmap answers — adjust them anytime from the Roadmap page.</p>
-          <div className="setting-row"><span>Experience</span><b>{{student:"Student","0-2":"0–2 years","2-5":"2–5 years","5+":"5+ years"}[profile.experienceBand]}</b></div>
-          <div className="setting-row"><span>Current role</span><b>{ROLE_LABELS[profile.currentRole] ?? profile.currentRole}</b></div>
-          <div className="setting-row"><span>Stack</span><b>{profile.stack.length ? profile.stack.map((item) => STACK_LABELS[item] ?? item).join(" · ") : "Starting fresh"}</b></div>
-          <div className="setting-row"><span>Weekly time</span><b>{weeklyTargetLabel(profile.weeklyHours)}</b></div>
-          <div className="setting-row"><span>Timeline</span><b>{`${profile.timelineMonths} month${profile.timelineMonths === 1 ? "" : "s"}`}</b></div>
-          <div className="setting-row"><span>Depth</span><b>{profile.depthPreference === "depth" ? "Deep understanding" : "Job-ready core"}</b></div>
-          {profile.studyDays?.length ? <div className="setting-row"><span>Study days</span><b>{profile.studyDays.map((day) => DAY_LABELS[day]).join(" · ")}</b></div> : null}
-        </> : <>
-          <p>No learning profile yet — weekly time: Not set yet. Answer the 6 roadmap questions and your profile will appear here; nothing is preset for you.</p>
-          <button className="primary-btn" onClick={() => setPage("mypath")}>Build my roadmap</button>
-        </>}
-      </section>
-      <section className="panel settings-card">
-        <div className="settings-symbol"><Check size={20}/></div><h3>Weekly nudge</h3>
+      <section className="panel settings-card settings-order-3">
+        <div className="settings-card-head"><div className="settings-symbol"><Check size={20}/></div><h3>Weekly nudge</h3></div>
         <p>One calm email a week with your next session and a re-plan link — no streak guilt. It goes only to your signed-in account address, only if you opt in, and every email has a one-click unsubscribe.</p>
         {emailState === "signed-out" ? <>
           <label className="mypath-check">
@@ -189,18 +174,8 @@ export default function SettingsPage(props: SettingsPageProps) {
               : "Off. Calendar sessions from your dashboard work today."}</div>
         </>}
       </section>
-      <section className="panel settings-card">
-        <div className="settings-symbol"><Cloud size={20}/></div><h3>Cloud sync</h3>
-        <p>{session ? "Signed in as "+(session.user.email||"your account") : "Sign in with Google, GitHub, or an email magic link to sync progress across your devices."}</p>
-        {session ? <>
-          <div className={"sync-detail "+syncStatus}>{syncStatus==="synced"?"Your roadmap and progress are backed up in the cloud.":syncStatus==="syncing"?"Sync in progress…":syncStatus==="offline"?"Offline — changes remain saved on this device.":syncStatus==="setup-needed"?"Sync paused — table setup needed. Your roadmap is safe on this device; sync turns on once the learner_core_state table is created in Supabase.":syncStatus==="error"?"Sync needs attention.":"Using local storage."}</div>
-          {lastSyncedLabel&&<div className="setting-row"><span>Last roadmap sync</span><b>{lastSyncedLabel}</b></div>}
-          <button className="secondary-btn" onClick={signOut}><LogOut size={15}/> Sign out</button>
-        </> : <SignInOptions compact onGoogle={signInWithGoogle} onGitHub={signInWithGitHub} onEmailMagicLink={signInWithEmail}/>}
-        <div className="setting-note">{syncMessage||"Your browser keeps a local copy. Cloud sync adds a private backup tied to your account, including your roadmap profile, generated path and skill progress."}</div>
-      </section>
-      <section className="panel settings-card">
-        <div className="settings-symbol"><Download size={20}/></div><h3>Data & backup</h3>
+      <section className="panel settings-card settings-order-5">
+        <div className="settings-card-head"><div className="settings-symbol"><Download size={20}/></div><h3>Data & backup</h3></div>
         <p>Export your roadmap, progress, notes, projects and review as one JSON file.</p>
         <div className="backup-actions">
           <button className="primary-btn" onClick={exportData} disabled={!hasExportableData} title={hasExportableData ? "Export backup" : "Nothing to export yet"}><Download size={16}/> Export backup</button>
@@ -215,8 +190,36 @@ export default function SettingsPage(props: SettingsPageProps) {
         {!hasExportableData && <div className="setting-note">Nothing to export yet — build a roadmap or add a note first.</div>}
         <div className="setting-note">Import merges with your current workspace — it deletes nothing. Keep a copy outside this device.</div>
       </section>
-      <section className="panel settings-card danger-zone">
-        <div className="settings-symbol"><Trash2 size={20}/></div><h3>Delete data &amp; account</h3>
+      </div>
+      <div className="settings-column">
+      <section className="panel settings-card settings-order-2">
+        <div className="settings-card-head"><div className="settings-symbol"><Target size={20}/></div><h3>Learning profile</h3></div>
+        {profile ? <>
+          <p>From your roadmap answers — adjust them anytime from the Roadmap page.</p>
+          <div className="setting-row"><span>Experience</span><b>{{student:"Student","0-2":"0–2 years","2-5":"2–5 years","5+":"5+ years"}[profile.experienceBand]}</b></div>
+          <div className="setting-row"><span>Current role</span><b>{ROLE_LABELS[profile.currentRole] ?? profile.currentRole}</b></div>
+          <div className="setting-row"><span>Stack</span><b>{profile.stack.length ? profile.stack.map((item) => STACK_LABELS[item] ?? item).join(" · ") : "Starting fresh"}</b></div>
+          <div className="setting-row"><span>Weekly time</span><b>{weeklyTargetLabel(profile.weeklyHours)}</b></div>
+          <div className="setting-row"><span>Timeline</span><b>{`${profile.timelineMonths} month${profile.timelineMonths === 1 ? "" : "s"}`}</b></div>
+          <div className="setting-row"><span>Depth</span><b>{profile.depthPreference === "depth" ? "Deep understanding" : "Job-ready core"}</b></div>
+          {profile.studyDays?.length ? <div className="setting-row"><span>Study days</span><b>{profile.studyDays.map((day) => DAY_LABELS[day]).join(" · ")}</b></div> : null}
+        </> : <>
+          <p>No learning profile yet — weekly time: Not set yet. Answer the 6 roadmap questions and your profile will appear here; nothing is preset for you.</p>
+          <button className="primary-btn" onClick={() => setPage("mypath")}>Build my roadmap</button>
+        </>}
+      </section>
+      <section className="panel settings-card settings-order-4">
+        <div className="settings-card-head"><div className="settings-symbol"><Cloud size={20}/></div><h3>Cloud sync</h3></div>
+        <p>{session ? "Signed in as "+(session.user.email||"your account") : "Sign in with Google, GitHub, or an email magic link to sync progress across your devices."}</p>
+        {session ? <>
+          <div className={"sync-detail "+syncStatus}>{syncStatus==="synced"?"Your roadmap and progress are backed up in the cloud.":syncStatus==="syncing"?"Sync in progress…":syncStatus==="offline"?"Offline — changes remain saved on this device.":syncStatus==="setup-needed"?"Sync paused — table setup needed. Your roadmap is safe on this device; sync turns on once the learner_core_state table is created in Supabase.":syncStatus==="error"?"Sync needs attention.":"Using local storage."}</div>
+          {lastSyncedLabel&&<div className="setting-row"><span>Last roadmap sync</span><b>{lastSyncedLabel}</b></div>}
+          <button className="secondary-btn" onClick={signOut}><LogOut size={15}/> Sign out</button>
+        </> : <SignInOptions compact onGoogle={signInWithGoogle} onGitHub={signInWithGitHub} onEmailMagicLink={signInWithEmail}/>}
+        <div className="setting-note">{syncMessage||"Your browser keeps a local copy. Cloud sync adds a private backup tied to your account, including your roadmap profile, generated path and skill progress."}</div>
+      </section>
+      <section className="panel settings-card settings-order-6 danger-zone">
+        <div className="settings-card-head"><div className="settings-symbol"><Trash2 size={20}/></div><h3>Delete data &amp; account</h3></div>
         <p>Export a backup first if you may want your roadmap back — deletion cannot be undone.</p>
         <div className="backup-actions">
           <button className="text-btn settings-export-quiet" onClick={exportData} disabled={!hasExportableData}><Download size={15}/> Export backup first</button>
@@ -249,14 +252,15 @@ export default function SettingsPage(props: SettingsPageProps) {
           </div>}
         </> : <p>You are not signed in, so there is no account to delete — clearing local data above removes everything on this device. If you previously synced an account, sign in first, then delete it here.</p>}
       </section>
-      <section className="panel settings-card">
-        <div className="settings-symbol"><Check size={20}/></div><h3>Privacy & terms</h3>
+      <section className="panel settings-card settings-order-7">
+        <div className="settings-card-head"><div className="settings-symbol"><Check size={20}/></div><h3>Privacy & terms</h3></div>
         <p>DevLearner is local-first: your roadmap lives on this device unless you sign in to sync. Read exactly what is stored, synced, and linked.</p>
         <div className="backup-actions">
           <button className="secondary-btn" onClick={()=>setPage("privacy")}>Privacy Policy</button>
           <button className="secondary-btn" onClick={()=>setPage("terms")}>Terms of Service</button>
         </div>
       </section>
+      </div>
     </div>
   </>;
 }

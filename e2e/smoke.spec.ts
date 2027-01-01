@@ -836,13 +836,13 @@ test("density: Home/Roadmap strips and compact rows on desktop", async ({ page }
   });
   expect(quoteStyle.borderTopWidth).toBe("0px");
   expect(quoteStyle.height).toBeLessThanOrEqual(64);
-  // Skill card: More + stuck share one actions row; named skip is
-  // demoted below resources (clarity 2027-01-01), targets >=44px.
+  // Skill card: More + stuck + Skip share one actions row
+  // (UI consistency 2027-01-01), targets >=44px.
   const actions = page.locator(".today-skill-actions").first();
   await expect(actions).toBeVisible();
   const actionBoxes = await actions.evaluate((el) => {
     const card = el.closest(".today-focus > li");
-    const skip = card?.querySelector(".today-skip-skill")?.getBoundingClientRect();
+    const skip = el.querySelector(".today-know")?.getBoundingClientRect();
     const stuck = el.querySelector(".stuck-toggle")?.getBoundingClientRect();
     const cardBox = card?.getBoundingClientRect();
     return skip && stuck && cardBox
@@ -850,7 +850,7 @@ test("density: Home/Roadmap strips and compact rows on desktop", async ({ page }
       : null;
   });
   expect(actionBoxes).not.toBeNull();
-  expect(actionBoxes!.skipY).toBeGreaterThan(actionBoxes!.stuckY);
+  expect(Math.abs(actionBoxes!.skipY - actionBoxes!.stuckY)).toBeLessThanOrEqual(2);
   expect(actionBoxes!.skipH).toBeGreaterThanOrEqual(44);
   expect(actionBoxes!.stuckH).toBeGreaterThanOrEqual(44);
   expect(actionBoxes!.cardH).toBeLessThanOrEqual(275);

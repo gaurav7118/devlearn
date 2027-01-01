@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { approxHours } from "../lib/formatHours";
 import { goToPrerequisiteLabel, skipSkillLabel } from "../lib/clarityLabels";
 import {
-  ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, ExternalLink, Flame,
+  ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, ExternalLink, Flame, PlayCircle,
   FolderKanban, RefreshCw, Route, Sparkles,
 } from "lucide-react";
 import { SKILL_GRAPH } from "../data/skillGraph";
@@ -400,14 +400,14 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
             <div className="guided-session" aria-label="Your first session">
               <span className="eyebrow">YOUR FIRST SESSION · ~{guided.minutes} MIN</span>
               <h4>Start with {guided.skillTitle}</h4>
-              <p>
-                One sitting, one clear finish — not the whole skill.{" "}
-                {guided.resourceUrl && (
-                  <a href={guided.resourceUrl} target="_blank" rel="noreferrer" onClick={() => markResourceOpened(guided.skillId)}>
-                    {guided.resourceTitle} <ExternalLink size={12} />
-                  </a>
-                )}
-              </p>
+              <p>One sitting, one clear finish — not the whole skill.</p>
+              {guided.resourceUrl && (
+                <a className="guided-resource-row" href={guided.resourceUrl} target="_blank" rel="noreferrer" onClick={() => markResourceOpened(guided.skillId)}>
+                  <PlayCircle size={18} aria-hidden="true" />
+                  <span>{guided.resourceTitle}</span>
+                  <ExternalLink size={14} aria-hidden="true" />
+                </a>
+              )}
               <ol className="guided-checklist">
                 {guided.checklist.map((item, index) => (
                   <li key={item}>
@@ -541,6 +541,15 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                       </button>
                     )}
                     <StuckStep skill={item.skill} resource={item.resource} />
+                  <button
+                    type="button"
+                    className="today-know"
+                    title={item.skill.title}
+                    aria-label={`Skip — I know it: ${item.skill.title}`}
+                    onClick={() => markSkill(item.skill.id, item.skill.title, "known")}
+                  >
+                    {skipSkillLabel(item.skill.title)}
+                  </button>
                   </div>
                   {item.alternatives.length > 0 && expandedOptions === item.skill.id && (
                     <div id={`today-options-${item.skill.id}`}>
@@ -557,15 +566,6 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                       </ul>
                     </div>
                   )}
-                  <button
-                    type="button"
-                    className="today-know today-skip-skill"
-                    title={item.skill.title}
-                    aria-label={`Skip — I know it: ${item.skill.title}`}
-                    onClick={() => markSkill(item.skill.id, item.skill.title, "known")}
-                  >
-                    {skipSkillLabel(item.skill.title)}
-                  </button>
                 </div>
               </li>
             ))}

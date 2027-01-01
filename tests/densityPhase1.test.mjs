@@ -43,7 +43,7 @@ test("resource meta chips carry the same facts as the old grey wall", () => {
   assert.ok(!today.includes("resourceMetaLine"));
 });
 
-test("today: More + stuck share one actions row, named skip demoted below", () => {
+test("today: More + stuck + Skip share one actions row", () => {
   const today = read("src/components/CustomPathToday.tsx");
   const actions = today.indexOf("today-skill-actions");
   const more = today.indexOf("today-more-options");
