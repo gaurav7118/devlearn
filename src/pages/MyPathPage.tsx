@@ -1443,7 +1443,8 @@ function PathView({
                         Boolean(skill) && skill?.phase === phase.phaseId,
                     )}
                   nextPhaseTitle={livePhases[index + 1]?.title}
-                  embedded
+                  resolvedCount={phase.resolved}
+                  totalCount={phase.total}
                 />
               )}
               </div>

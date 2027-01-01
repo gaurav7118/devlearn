@@ -65,7 +65,7 @@ test("phase micro-check and I'm-stuck smaller step work without blocking progres
   // the expansion, never outside it.
   if ((await phaseToggle.getAttribute("aria-expanded")) !== "true") {
     await expect(
-      page.getByRole("button", { name: /Phase check · Quick check/i }),
+      page.getByRole("button", { name: /Preview check · See what this phase expects/i }),
     ).toHaveCount(0);
     await phaseToggle.click();
   }
@@ -75,9 +75,19 @@ test("phase micro-check and I'm-stuck smaller step work without blocking progres
   await expect(phaseSkills.getByText(/Week \d+/).first()).toBeVisible();
 
   // Micro-check inside the expanded phase: rate all three prompts.
-  const toggle = page.getByRole("button", { name: /Phase check · Quick check — 3 sample questions from this phase/i }).first();
+  // Soft state: 0 skills resolved -> Preview check, unmistakable
+  // button row with Start pill (affordance fix 1 Jan 2027).
+  // Stable locator: the pill text flips Start -> Hide on open, so a
+  // locator requiring "Start" in the name can never re-match after
+  // the click (PR #162 e2e failure). Assert the pill via accessible
+  // name instead, before and after.
+  const toggle = page.getByRole("button", { name: /Preview check · See what this phase expects/i }).first();
   await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAccessibleName(/Start · ~5 min/i);
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(toggle).toHaveAccessibleName(/Hide/i);
   await expect(page.getByText(/never blocks your route/i)).toBeVisible();
   // Layout regression (30 Dec 2026): phase-row CSS leaked into the
   // nested prompt <li>s, squeezing prompts into a 28px column with
@@ -963,7 +973,13 @@ test("stale lazy chunk after a deploy recovers with one automatic reload", async
   // Recovered: onboarding renders instead of the crash screen.
   await expect(page.getByRole("heading", { name: /Build your roadmap|Your route/i }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: /Something went wrong/i })).toHaveCount(0);
-  expect(chunkRequests).toBeGreaterThanOrEqual(2);
+  // Poll, don't sample once: the heading assertions above can pass
+  // while the recovery reload is still in flight (shell re-render),
+  // so a one-shot count can read 1 before the refetch lands and
+  // flake (PR #162, mobile-chromium: heading visible, no error
+  // screen, count 1). The poll still proves the reload happened
+  // and the chunk was refetched.
+  await expect.poll(() => chunkRequests, { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
 });
 
 test("chunk failure inside the reload guard shows manual reload, no loop", async ({ page }) => {
