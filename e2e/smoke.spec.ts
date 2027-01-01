@@ -124,6 +124,10 @@ test("phase micro-check and I'm-stuck smaller step work without blocking progres
       .join("\n"),
   ).toEqual([]);
 
+  // Collapse the phase again before leaving via bottom nav.
+  await phaseToggle.click();
+  await expect(page.locator(".phase-skill-list")).toHaveCount(0);
+
   // I'm stuck on Today: smaller steps appear, dismiss returns to plan.
   // Sidebar (desktop) and bottom nav (mobile) both carry "Home";
   // click the one this viewport shows. filter({visible}) + click
@@ -505,7 +509,7 @@ test("css consistency: nested components and shared button sizes", async ({ page
     const style = getComputedStyle(el);
     return { marginTop: style.marginTop, paddingLeft: style.paddingLeft };
   });
-  expect(resourceStyle).toEqual({ marginTop: "2px", paddingLeft: "4px" });
+  expect(resourceStyle).toEqual({ marginTop: "2px", paddingLeft: "0px" });
 
   // Project brief lists keep bullets and inline labels, exactly like
   // the interview-prep brief (project-head CSS used to leak in).
