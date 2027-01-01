@@ -18,6 +18,7 @@ import {
   markResourceOpened,
   saveProfileAndPath,
   saveSkillCompletions,
+  setSkillPartDone,
   setSkillState,
   type ProjectCompletions,
   type SkillCompletions,
@@ -28,6 +29,7 @@ import {
   incompletePrerequisites,
   pathProgress,
   phaseProgress,
+  resolvedSkillIds,
   scheduleStatus,
   skillUndoMessage,
   todayFocus,
@@ -234,25 +236,54 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
     saveSkillCompletions(next);
   };
 
-  const markSkill = (skillId: string, title: string, state: "done" | "known") => {
+  const markSkill = (
+    skillId: string,
+    title: string,
+    state: "done" | "known",
+    part?: { partIndex: number; partCount: number },
+  ) => {
     // Ticking despite incomplete prerequisites still marks the skill —
     // no block, no confirmation — but the undo toast becomes a warning
-    // naming what it builds on, with a jump to the roadmap.
+    // naming what it builds on, with a jump to the roadmap. "Done"
+    // ticks only the next open part of a split skill; "known" is
+    // whole-skill.
     const missing = incompletePrerequisites(path, skillCompletions, SKILL_GRAPH, skillId);
+    const label =
+      state === "done" && part && part.partCount > 1
+        ? `${title} · Part ${part.partIndex} of ${part.partCount}`
+        : title;
+    const toastOptions = missing.length > 0
+      ? {
+          warning: true,
+          action: { label: goToPrerequisiteLabel(missing.map((skill) => skill.title)), onClick: () => setPage("mypath") },
+        }
+      : undefined;
+    if (state === "done" && part) {
+      const next = setSkillPartDone(
+        skillCompletions, skillId, part.partIndex, part.partCount, true,
+        new Date().toISOString(),
+      );
+      if (!Object.values(skillCompletions).some((item) => item.state === "done")) {
+        trackFunnelEventOnce("first_skill_completed");
+      }
+      undoToast.show(
+        skillUndoMessage(label, state, missing.map((skill) => skill.title)),
+        skillCompletions,
+        toastOptions,
+      );
+      setSkillCompletions(next);
+      saveSkillCompletions(next);
+      return;
+    }
     applySkillStates(
       [[skillId, state]],
-      skillUndoMessage(title, state, missing.map((skill) => skill.title)),
-      missing.length > 0
-        ? {
-            warning: true,
-            action: { label: goToPrerequisiteLabel(missing.map((skill) => skill.title)), onClick: () => setPage("mypath") },
-          }
-        : undefined,
+      skillUndoMessage(label, state, missing.map((skill) => skill.title)),
+      toastOptions,
     );
   };
 
   const previewReplan = () => {
-    const completedSkillIds = Object.keys(skillCompletions);
+    const completedSkillIds = resolvedSkillIds(path, skillCompletions);
     const completedProjectIds = Object.values(projectCompletions)
       .filter((item) => item.completedAt)
       .map((item) => item.projectId);
@@ -432,8 +463,17 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                 <button
                   type="button"
                   className="today-check"
-                  aria-label={`Mark ${item.skill.title} done`}
-                  onClick={() => markSkill(item.skill.id, item.skill.title, "done")}
+                  aria-label={
+                    item.partCount > 1
+                      ? `Mark ${item.skill.title} Part ${item.partIndex} of ${item.partCount} done`
+                      : `Mark ${item.skill.title} done`
+                  }
+                  onClick={() =>
+                    markSkill(item.skill.id, item.skill.title, "done", {
+                      partIndex: item.partIndex,
+                      partCount: item.partCount,
+                    })
+                  }
                 >
                   <span className="empty-check" />
                 </button>
@@ -441,6 +481,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                   <b>{item.skill.title}</b>
                   <small>
                     {phaseTitle.get(item.skill.phase) ?? item.skill.phase} · {item.hours}h
+                    {item.partCount > 1 ? ` · Part ${item.partIndex} of ${item.partCount}` : ""}
                     {(() => {
                       const missing = incompletePrerequisites(
                         path, skillCompletions, SKILL_GRAPH, item.skill.id,

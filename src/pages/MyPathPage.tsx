@@ -33,6 +33,8 @@ import {
   matchesSkillFilter,
   pathProgress,
   phaseProgress,
+  resolvedSkillIds,
+  skillPartState,
   skillState,
   skillUndoMessage,
   weeklyStreak,
@@ -64,12 +66,14 @@ import {
   type InterviewPractice,
   markResourceOpened,
   saveSkillCompletions,
+  setSkillPartDone,
   setSkillState,
   relevantRatingKeys,
   reconcileAnswers,
   saveProjectCompletions,
   buildProfile,
   clearOnboardingAnswers,
+  completedSkillParts,
   emptyAnswers,
   isOnboardingComplete,
   isStepComplete,
@@ -315,7 +319,7 @@ export default function MyPathPage({ signedIn, onPathSaved }: Props) {
           .map((item) => item.projectId);
         const path = replanPath(
           savedPath,
-          Object.keys(loadSkillCompletions()),
+          resolvedSkillIds(savedPath, loadSkillCompletions()),
           profile,
           SKILL_GRAPH,
           todayKey(),
@@ -400,7 +404,7 @@ export default function MyPathPage({ signedIn, onPathSaved }: Props) {
       .map((item) => item.projectId);
     const path = replanPath(
       savedPath,
-      Object.keys(loadSkillCompletions()),
+      resolvedSkillIds(savedPath, loadSkillCompletions()),
       profile,
       SKILL_GRAPH,
       todayKey(),
@@ -1080,6 +1084,46 @@ function PathView({
     );
   };
 
+  /** Tick/untick one weekly part; other parts keep their own state. */
+  const changePartDone = (
+    skillId: string,
+    partIndex: number,
+    partCount: number,
+    done: boolean,
+  ) => {
+    const title = skillById.get(skillId)?.title ?? skillId;
+    const missing = done
+      ? incompletePrerequisites(path, skillCompletions, SKILL_GRAPH, skillId)
+      : [];
+    const next = setSkillPartDone(
+      skillCompletions, skillId, partIndex, partCount, done, new Date().toISOString(),
+    );
+    if (
+      done &&
+      !Object.values(skillCompletions).some((item) => item.state === "done")
+    ) {
+      trackFunnelEventOnce("first_skill_completed");
+    }
+    if (done) {
+      const label = partCount > 1 ? `${title} · Part ${partIndex} of ${partCount}` : title;
+      undoToast.show(
+        skillUndoMessage(label, "done", missing.map((skill) => skill.title)),
+        skillCompletions,
+        missing.length > 0
+          ? {
+              warning: true,
+              action: {
+                label: goToPrerequisiteLabel(missing.map((skill) => skill.title)),
+                onClick: () => scrollToSkill(missing[0].id),
+              },
+            }
+          : undefined,
+      );
+    }
+    setSkillCompletions(next);
+    saveSkillCompletions(next);
+  };
+
   const scrollToSkill = (skillId: string) => {
     setSkillFilter("all");
     // Open the first occurrence of the skill (Part 1 when split).
@@ -1285,6 +1329,7 @@ function PathView({
                   const skill = skillById.get(skillId);
                   if (!skill) return null;
                   const state = saved ? skillState(path, skillCompletions, skillId) : "todo";
+                  const doneParts = saved ? completedSkillParts(skillCompletions, skillId) : [];
                   return (
                     <li key={skillId} className={state}>
                       <span className="phase-skill-state" aria-hidden="true">
@@ -1292,7 +1337,7 @@ function PathView({
                       </span>
                       <span className="phase-skill-title">
                         {skill.title}
-                        {state === "done" ? " · Done" : state === "known" ? " · Known" : ""}
+                        {state === "done" ? " · Done" : state === "known" ? " · Known" : doneParts.length > 0 ? ` · Part ${doneParts.join(", ")} done` : ""}
                       </span>
                       <span className="phase-skill-week">{weekLabel || "—"}</span>
                     </li>
@@ -1363,7 +1408,7 @@ function PathView({
             items: week.items.filter((item) =>
               item.kind === "project"
                 ? skillFilter === "all" || skillFilter === "remaining"
-                : matchesSkillFilter(skillState(path, skillCompletions, item.id), skillFilter),
+                : matchesSkillFilter(skillPartState(path, skillCompletions, item.id, item.partIndex), skillFilter),
             ),
           }))
           .filter(({ items }) => items.length > 0)
@@ -1413,7 +1458,8 @@ function PathView({
                       paceText={sliceLabel(item, path.weeklyHours)}
                       learningStyle={learningStyle}
                       learner={learner}
-                      state={saved ? skillState(path, skillCompletions, item.id) : "todo"}
+                      state={saved ? skillPartState(path, skillCompletions, item.id, item.partIndex) : "todo"}
+                      wholeState={saved ? skillState(path, skillCompletions, item.id) : "todo"}
                       expanded={
                         expandedOccurrence ===
                         skillOccurrenceKey(week.weekIndex, item.id, item.partIndex)
@@ -1433,6 +1479,7 @@ function PathView({
                           : []
                       }
                       onChangeState={saved ? (state) => changeSkillState(item.id, state) : undefined}
+                      onTogglePart={saved ? (done) => changePartDone(item.id, item.partIndex, item.partCount, done) : undefined}
                       onKnowPrerequisitesToo={() =>
                         applySkillStates(
                           incompletePrerequisites(
@@ -1463,7 +1510,12 @@ function PathView({
       </div>
 
       {saved && skillFilter !== "all" &&
-        !path.skillIds.some((id) => matchesSkillFilter(skillState(path, skillCompletions, id), skillFilter)) && (
+        !groupedWeeks.some((week) =>
+          week.items.some((item) =>
+            item.kind === "skill" &&
+            matchesSkillFilter(skillPartState(path, skillCompletions, item.id, item.partIndex), skillFilter),
+          ),
+        ) && (
           <p className="mypath-notice" role="status">
             Nothing here yet — {skillFilter === "known"
               ? "skip a skill you already know from its row in the week list."
@@ -1690,11 +1742,13 @@ function SkillRow({
   learningStyle,
   learner,
   state = "todo",
+  wholeState = "todo",
   expanded,
   onToggleExpanded,
   onShowPartOne,
   incompletePrerequisites: missingPrerequisites = [],
   onChangeState,
+  onTogglePart,
   onKnowPrerequisitesToo,
   onDoPrerequisitesFirst,
   onResourceOpened,
@@ -1711,11 +1765,14 @@ function SkillRow({
   learningStyle: LearningStyle;
   learner: { experienceBand: ExperienceBand; ratings: Record<string, SkillRating> };
   state?: SkillState;
+  /** Whole-skill state; differs from state while only some parts are done. */
+  wholeState?: SkillState;
   expanded?: boolean;
   onToggleExpanded?: () => void;
   onShowPartOne?: () => void;
   incompletePrerequisites?: Skill[];
   onChangeState?: (state: SkillState) => void;
+  onTogglePart?: (done: boolean) => void;
   onKnowPrerequisitesToo?: () => void;
   onDoPrerequisitesFirst?: () => void;
   onResourceOpened?: () => void;
@@ -1738,7 +1795,7 @@ function SkillRow({
     rating: skill.ratingKey ? learner.ratings[skill.ratingKey] : undefined,
   };
   const resources = orderResources(skill.resources, learningStyle, context);
-  const badge = state === "done" ? " · ✓ Done" : state === "known" ? " · Known ✓" : "";
+  const badge = state === "done" ? (partCount > 1 && wholeState !== "done" ? ` · ✓ Part ${partIndex} done` : " · ✓ Done") : state === "known" ? " · Known ✓" : "";
   return (
     <div className={`mypath-skill ${state}`}>
       <div className="mypath-skill-row">
@@ -1750,10 +1807,22 @@ function SkillRow({
             aria-pressed={state !== "todo"}
             aria-label={
               state === "todo"
-                ? `Mark ${skill.title} done`
-                : `Move ${skill.title} back to my path`
+                ? partCount > 1
+                  ? `Mark ${skill.title} Part ${partIndex} of ${partCount} done`
+                  : `Mark ${skill.title} done`
+                : state === "known"
+                  ? `Move ${skill.title} back to my path`
+                  : partCount > 1
+                    ? `Move ${skill.title} Part ${partIndex} back to my path`
+                    : `Move ${skill.title} back to my path`
             }
-            onClick={() => onChangeState(state === "todo" ? "done" : "todo")}
+            onClick={() =>
+              state === "known"
+                ? onChangeState("todo")
+                : onTogglePart
+                  ? onTogglePart(state === "todo")
+                  : onChangeState(state === "todo" ? "done" : "todo")
+            }
           >
             {state === "todo" ? <span className="empty-check" /> : <Check size={14} />}
           </button>
@@ -1895,10 +1964,18 @@ function SkillRow({
                   {skipSkillLabel(skill.title)}
                 </button>
               )}
-              {state === "done" && (
+              {state === "done" && wholeState !== "done" && (
+                <>
+                  <span>Part {partIndex} of {partCount} done — the other part{partCount > 2 ? "s" : ""} still count{partCount > 2 ? "" : "s"} as remaining.</span>
+                  <button type="button" className="today-know" onClick={() => onTogglePart?.(false)}>
+                    Move this part back
+                  </button>
+                </>
+              )}
+              {state === "done" && wholeState === "done" && (
                 <>
                   <span>Done — resources stay here to revisit anytime.</span>
-                  <button type="button" className="today-know" onClick={() => onChangeState("todo")}>
+                  <button type="button" className="today-know" onClick={() => (partCount > 1 && onTogglePart ? onTogglePart(false) : onChangeState("todo"))}>
                     Move back to my path
                   </button>
                 </>
