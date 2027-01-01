@@ -39,3 +39,88 @@ test("onboarding options fit iPhone 15 width without overflow", async ({ page })
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+// Expanded-phase overflow guard (1 Jan 2027 screenshot): the
+// declutter moved the long "Phase check · Quick check — 3 sample
+// questions from this phase" toggle inside the expanded phase, but
+// its old white-space:nowrap survived, so at iPhone width the line
+// could not wrap and pushed the whole Roadmap sideways. The matrix
+// above only loads guest pages, so it never saw an expanded phase.
+for (const { width, theme } of [
+  { width: 320, theme: "dark" },
+  { width: 360, theme: "dark" },
+  { width: 393, theme: "dark" },
+  { width: 393, theme: "light" },
+] as const) {
+  test(`expanded phase fits ${width}px (${theme}) without overflow`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 852 });
+    await page.addInitScript((t) => {
+      localStorage.clear();
+      localStorage.setItem("devlearn-theme", t);
+    }, theme);
+    await page.goto("/");
+    await page.getByRole("button", { name: /Start — 6 questions/i }).click();
+    const buildOwn = page.getByRole("button", { name: /Build my route — 6 questions/i }).first();
+    await expect(buildOwn).toBeVisible();
+    await buildOwn.click();
+    const continueButton = page.getByRole("button", { name: /^Continue$/i });
+    await page.getByRole("button", { name: /AI Engineer job/i }).click();
+    await continueButton.click();
+    await page.getByRole("button", { name: /5\+ years/i }).click();
+    await page.getByRole("button", { name: /^Backend$/i }).click();
+    await continueButton.click();
+    await page.getByRole("button", { name: /^Python$/i }).first().click();
+    await continueButton.click();
+    const basicButtons = page.getByRole("button", { name: /^Basic$/i });
+    await expect(basicButtons.first()).toBeVisible();
+    for (let i = 0, n = await basicButtons.count(); i < n; i += 1) {
+      await basicButtons.nth(i).click();
+    }
+    await continueButton.click();
+    await page.getByRole("button", { name: /^6 months$/i }).click();
+    await page.getByRole("button", { name: /^5 hrs\/week$/i }).click();
+    await continueButton.click();
+    await page.getByRole("button", { name: /Job-ready core/i }).click();
+    await page.getByRole("button", { name: /See my path/i }).click();
+    await page.getByRole("button", { name: /Start this path/i }).first().click();
+
+    const phaseToggle = page.locator("button.mypath-phase-main").first();
+    await expect(phaseToggle).toBeVisible();
+    await phaseToggle.click();
+    const phaseCheck = page
+      .getByRole("button", { name: /Phase check · Quick check — 3 sample questions from this phase/i })
+      .first();
+    await expect(phaseCheck).toBeVisible();
+    await phaseCheck.scrollIntoViewIfNeeded();
+
+    const fit = await page.evaluate(() => {
+      const toggle = document.querySelector(".phase-expanded .micro-check-toggle");
+      const card = toggle?.closest(".mypath-phases > li");
+      const box = (el: Element | null | undefined) => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, width: r.width };
+      };
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        toggle: box(toggle),
+        card: box(card),
+      };
+    });
+    expect(fit.scrollWidth, `Roadmap expanded phase @${width}px ${theme}`)
+      .toBeLessThanOrEqual(fit.innerWidth + 1);
+    expect(fit.toggle).not.toBeNull();
+    expect(fit.toggle!.left).toBeGreaterThanOrEqual(-1);
+    expect(fit.toggle!.right).toBeLessThanOrEqual(fit.innerWidth + 1);
+    expect(fit.toggle!.right).toBeLessThanOrEqual(fit.card!.right + 1);
+
+    // Home with a saved route must not overflow either.
+    await page.goto("/");
+    await page.waitForLoadState("networkidle").catch(() => {});
+    const homeOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(homeOverflow, `Home @${width}px ${theme}`).toBeLessThanOrEqual(1);
+  });
+}
