@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { approxHours } from "../lib/formatHours";
+import { nextSkill, phaseScheduleMeta } from "../lib/roadmapSummary";
 import {
   isContinuationPart,
   partialResourceGuidance,
@@ -964,6 +965,8 @@ function PathView({
   const today = todayKey();
   const progress = pathProgress(path, skillCompletions, completions, SKILL_GRAPH, today);
   const livePhases = phaseProgress(path, skillCompletions, SKILL_GRAPH);
+  const phaseMeta = useMemo(() => phaseScheduleMeta(path, SKILL_GRAPH), [path]);
+  const upcomingSkill = nextSkill(path, skillCompletions, SKILL_GRAPH);
   const timeline = dynamicTimeline(path, progress, today, learner.studyDays);
   const weekDates = useMemo(
     () => new Map(
@@ -1029,7 +1032,17 @@ function PathView({
   };
   const [expandedOccurrence, setExpandedOccurrence] = useState<string | null>(null);
   // Phase rows: single-open; expanded holds skill list + Phase check.
-  const [expandedPhaseId, setExpandedPhaseId] = useState<string | null>(null);
+  // Desktop opens the current phase by default so the route answers
+  // "what now?" without a click; phones keep every phase collapsed
+  // for density (the summary strip carries the next step there).
+  // Initial state only — collapsing/expanding afterwards is the
+  // learner's, and ticking skills never re-opens a phase under them.
+  const [expandedPhaseId, setExpandedPhaseId] = useState<string | null>(() =>
+    typeof window !== "undefined" &&
+    window.matchMedia("(min-width: 1024px)").matches
+      ? (livePhases.find((phase) => phase.current)?.phaseId ?? null)
+      : null,
+  );
   const undoToast = useUndoToast<SkillCompletions>((previous) => {
     setSkillCompletions(previous);
     saveSkillCompletions(previous);
@@ -1268,6 +1281,38 @@ function PathView({
       )}
 
       <h2 className="mypath-section">Phases</h2>
+      <div className="mypath-next-strip" role="status" aria-label="Where you are in this route">
+        {progress.allDone ? (
+          <span><b>Route complete</b> · {progress.percent}% done</span>
+        ) : (
+          <>
+            <span>
+              <b>Week {progress.currentWeek} of {progress.totalWeeks}</b>
+            </span>
+            {upcomingSkill ? (
+              <span className="mypath-next-skill">
+                {saved ? "Next: " : "Starts with: "}
+                <button
+                  type="button"
+                  className="mypath-next-link"
+                  onClick={() => scrollToSkill(upcomingSkill.skillId)}
+                >
+                  {upcomingSkill.title}
+                  {upcomingSkill.partCount > 1
+                    ? ` · Part ${upcomingSkill.partIndex} of ${upcomingSkill.partCount}`
+                    : ""}
+                </button>
+              </span>
+            ) : (
+              <span>Next: finish your proof projects</span>
+            )}
+            <span>{progress.percent}% done</span>
+            <span>
+              Finish ~{formatDate(saved ? timeline.projectedFinishDate : timeline.plannedFinishDate)}
+            </span>
+          </>
+        )}
+      </div>
       <ol className="mypath-phases">
         {livePhases.map((phase, index) => (
           <li
@@ -1297,14 +1342,23 @@ function PathView({
                 aria-hidden="true"
               />
             </button>
-            <span className="mypath-phase-count">
-              {saved
-                ? `${phase.resolved}/${phase.total}${phase.known > 0 ? ` · ${phase.known} known` : ""}`
-                : `${phase.total} skill${phase.total === 1 ? "" : "s"}`}
+            <span className="mypath-phase-side">
+              <span className="mypath-phase-count">
+                {saved
+                  ? `${phase.resolved}/${phase.total}${phase.known > 0 ? ` · ${phase.known} known` : ""}`
+                  : `${phase.total} skill${phase.total === 1 ? "" : "s"}`}
+              </span>
+              {phaseMeta.get(phase.phaseId) && (
+                <span className="mypath-phase-meta">
+                  {phaseMeta.get(phase.phaseId)!.label}
+                </span>
+              )}
             </span>
-            <span className="mypath-phase-track" aria-hidden="true">
-              <span style={{ width: `${phase.percent}%` }} />
-            </span>
+            {(phase.current || phase.percent > 0) && (
+              <span className="mypath-phase-track" aria-hidden="true">
+                <span style={{ width: `${phase.percent}%` }} />
+              </span>
+            )}
             {expandedPhaseId === phase.phaseId && (
               <div className="phase-expanded" id={`phase-skills-${phase.phaseId}`}>
               <ul className="phase-skill-list">
