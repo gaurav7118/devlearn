@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Clock3, ExternalLink, LifeBuoy, X } from "lucide-react";
+import { Clock3, LifeBuoy, X } from "lucide-react";
 import type { Skill, SkillResource } from "../types";
 import { trackStuckUsed } from "../lib/analytics";
 import { markResourceOpened } from "../lib/learnerPathStorage";
 import { deriveStuckOptions } from "../lib/microCheck";
-import { ResourceMeta } from "./SkillActionBits";
+import { ResourceLink, ResourceMeta } from "./SkillActionBits";
 
 /**
  * "I'm stuck" smaller step (Week 2) for one Today focus skill: a
@@ -59,15 +59,7 @@ export default function StuckStep({
                 <p>{option.detail}</p>
                 {option.resource && option.kind !== "slice" && (
                   <>
-                    <a
-                      className="resource-link"
-                      href={option.resource.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => markResourceOpened(skill.id)}
-                    >
-                      {option.resource.title} <ExternalLink size={12} />
-                    </a>
+                    <ResourceLink title={option.resource.title} url={option.resource.url} onClick={() => markResourceOpened(skill.id)} />
                     <ResourceMeta resource={option.resource} options={{ includeHours: true }} />
                   </>
                 )}

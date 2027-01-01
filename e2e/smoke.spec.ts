@@ -56,18 +56,19 @@ test("phase micro-check and I'm-stuck smaller step work without blocking progres
     }
   }
 
-  // Phase row expands to its skill list with week labels (clarity
-  // 2027-01-01), single-open, separate from Phase check.
+  // Phase row: one chevron, Phase check lives inside the expanded
+  // phase (declutter 2027-01-01), skill list with week labels.
   const phaseToggle = page.locator("button.mypath-phase-main").first();
   await expect(phaseToggle).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Phase check · Quick check/i }),
+  ).toHaveCount(0);
   await phaseToggle.click();
   const phaseSkills = page.locator(".phase-skill-list").first();
   await expect(phaseSkills).toBeVisible();
   await expect(phaseSkills.getByText(/Week \d+/).first()).toBeVisible();
-  await phaseToggle.click();
-  await expect(page.locator(".phase-skill-list")).toHaveCount(0);
 
-  // Micro-check from the phase list: rate all three prompts, see outcome.
+  // Micro-check inside the expanded phase: rate all three prompts.
   const toggle = page.getByRole("button", { name: /Phase check · Quick check — 3 sample questions from this phase/i }).first();
   await expect(toggle).toBeVisible();
   await toggle.click();
@@ -978,6 +979,14 @@ test("roadmap week list is a single-open accordion", async ({ page }) => {
   await expect(heads.first()).toBeVisible();
   await heads.nth(0).click();
   await expect(heads.nth(0)).toHaveAttribute("aria-expanded", "true");
+  // Declutter: one meta line, chips behind Details (collapsed first).
+  await expect(page.locator(".resource-meta-summary").first()).toBeVisible();
+  await expect(page.locator(".resource-chip")).toHaveCount(0);
+  await page.locator(".resource-details-toggle").first().click();
+  await expect(page.locator(".resource-chip").first()).toBeVisible();
+  // Short skip label, full name in aria-label.
+  const skip = page.getByRole("button", { name: /Skip .* — I already know it/ }).first();
+  await expect(skip).toHaveText("Skip — I know it");
   await heads.nth(1).click();
   await expect(heads.nth(1)).toHaveAttribute("aria-expanded", "true");
   await expect(heads.nth(0)).toHaveAttribute("aria-expanded", "false");

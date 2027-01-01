@@ -47,6 +47,7 @@ import { loadMicroCheckResults } from "../lib/microCheck";
 import {
   PrerequisiteBadge,
   PrerequisiteNote,
+  ResourceLink,
   ResourceMeta,
   UndoToast,
   useUndoToast,
@@ -496,9 +497,7 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                   </small>
                   {item.resource && (
                     <>
-                      <a className="resource-link" href={item.resource.url} target="_blank" rel="noreferrer" onClick={() => markResourceOpened(item.skill.id)}>
-                        {item.resource.title} <ExternalLink size={12} />
-                      </a>
+                      <ResourceLink title={item.resource.title} url={item.resource.url} onClick={() => markResourceOpened(item.skill.id)} />
                       <ResourceMeta
                         resource={item.resource}
                         options={{
@@ -546,20 +545,12 @@ export default function CustomPathToday({ setPage }: { setPage: (page: string) =
                   {item.alternatives.length > 0 && expandedOptions === item.skill.id && (
                     <div id={`today-options-${item.skill.id}`}>
                       <p className="mypath-pickone">
-                        Pick one — options, not a checklist. All free.
+                        Pick one — all free.
                       </p>
                       <ul className="mypath-resources today-alternatives">
                         {item.alternatives.map(({ resource, levelLabel, speedTip }) => (
                           <li key={resource.url}>
-                            <a
-                              className="resource-link"
-                              href={resource.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              onClick={() => markResourceOpened(item.skill.id)}
-                            >
-                              {resource.title} <ExternalLink size={12} />
-                            </a>
+                            <ResourceLink title={resource.title} url={resource.url} onClick={() => markResourceOpened(item.skill.id)} />
                             <ResourceMeta resource={resource} options={{ levelLabel, speedTip }} />
                           </li>
                         ))}

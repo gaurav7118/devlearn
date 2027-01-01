@@ -13,7 +13,7 @@ import {
 } from "../lib/clarityLabels";
 import {
   ArrowLeft, ArrowRight, CalendarDays, Check, ChevronDown, Clock3,
-  ExternalLink, Flag, FolderKanban, Gauge, Route, Sparkles,
+  Flag, FolderKanban, Gauge, Route, Sparkles,
 } from "lucide-react";
 import { SKILL_GRAPH } from "../data/skillGraph";
 import { todayKey } from "../lib/date";
@@ -43,6 +43,7 @@ import {
 import {
   PrerequisiteBadge,
   PrerequisiteNote,
+  ResourceLink,
   ResourceMeta,
   UndoToast,
   useUndoToast,
@@ -1027,7 +1028,7 @@ function PathView({
     saveInterviewPractice(next);
   };
   const [expandedOccurrence, setExpandedOccurrence] = useState<string | null>(null);
-  // Phase rows: single-open skill list, separate from Phase check.
+  // Phase rows: single-open; expanded holds skill list + Phase check.
   const [expandedPhaseId, setExpandedPhaseId] = useState<string | null>(null);
   const undoToast = useUndoToast<SkillCompletions>((previous) => {
     setSkillCompletions(previous);
@@ -1289,37 +1290,24 @@ function PathView({
               }
             >
               <b>{phase.title}</b>
-              {phase.current && <em>Current phase</em>}
+              {phase.current && <em>Current</em>}
               <ChevronDown
                 size={14}
                 className={expandedPhaseId === phase.phaseId ? "rotated phase-chevron" : "phase-chevron"}
                 aria-hidden="true"
               />
-              <span className="mypath-phase-track" aria-hidden="true">
-                <span style={{ width: `${phase.percent}%` }} />
-              </span>
             </button>
             <span className="mypath-phase-count">
               {saved
-                ? `${phase.resolved}/${phase.total} skill${phase.total === 1 ? "" : "s"}${phase.known > 0 ? ` · ${phase.known} known` : ""}`
+                ? `${phase.resolved}/${phase.total}${phase.known > 0 ? ` · ${phase.known} known` : ""}`
                 : `${phase.total} skill${phase.total === 1 ? "" : "s"}`}
             </span>
-            {saved && (
-              <MicroCheckCard
-                phaseId={phase.phaseId}
-                phaseTitle={phase.title}
-                phaseSkills={[...path.completedSkillIds, ...path.skillIds]
-                  .map((id) => skillById.get(id))
-                  .filter(
-                    (skill): skill is Skill =>
-                      Boolean(skill) && skill?.phase === phase.phaseId,
-                  )}
-                nextPhaseTitle={livePhases[index + 1]?.title}
-                compact
-              />
-            )}
+            <span className="mypath-phase-track" aria-hidden="true">
+              <span style={{ width: `${phase.percent}%` }} />
+            </span>
             {expandedPhaseId === phase.phaseId && (
-              <ul className="phase-skill-list" id={`phase-skills-${phase.phaseId}`}>
+              <div className="phase-expanded" id={`phase-skills-${phase.phaseId}`}>
+              <ul className="phase-skill-list">
                 {phaseSkillWeeks(
                   groupedWeeks,
                   [...path.completedSkillIds, ...path.skillIds].filter(
@@ -1344,6 +1332,21 @@ function PathView({
                   );
                 })}
               </ul>
+              {saved && (
+                <MicroCheckCard
+                  phaseId={phase.phaseId}
+                  phaseTitle={phase.title}
+                  phaseSkills={[...path.completedSkillIds, ...path.skillIds]
+                    .map((id) => skillById.get(id))
+                    .filter(
+                      (skill): skill is Skill =>
+                        Boolean(skill) && skill?.phase === phase.phaseId,
+                    )}
+                  nextPhaseTitle={livePhases[index + 1]?.title}
+                  embedded
+                />
+              )}
+              </div>
             )}
           </li>
         ))}
@@ -1892,15 +1895,7 @@ function SkillRow({
                 need to restart or re-pick.
               </p>
               {resources[0] && (
-                <a
-                  className="resource-link"
-                  href={resources[0].url}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={onResourceOpened}
-                >
-                  {resources[0].title} <ExternalLink size={12} />
-                </a>
+                <ResourceLink title={resources[0].title} url={resources[0].url} onClick={onResourceOpened} />
               )}
               {onShowPartOne && (
                 <button type="button" className="today-know" onClick={onShowPartOne}>
@@ -1910,19 +1905,11 @@ function SkillRow({
             </div>
           ) : (
             <>
-              <p className="mypath-pickone">Pick one — options, not a checklist. All free.</p>
+              <p className="mypath-pickone">Pick one — all free.</p>
               <ul className="mypath-resources">
                 {resources.map((resource, index) => (
                   <li key={resource.url}>
-                    <a
-                      className="resource-link"
-                      href={resource.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={onResourceOpened}
-                    >
-                      {resource.title} <ExternalLink size={12} />
-                    </a>
+                    <ResourceLink title={resource.title} url={resource.url} onClick={onResourceOpened} />
                     <ResourceMeta
                       resource={resource}
                       options={{
