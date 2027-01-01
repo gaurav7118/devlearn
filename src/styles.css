@@ -2185,3 +2185,31 @@ button.mypath-phase-main:focus-visible{outline:2px solid var(--dl-accent);outlin
   .micro-check-toggle{gap:9px;padding:9px 10px;font-size:12.5px}
   .micro-check-start-pill{padding:6px 9px;font-size:11px}
 }
+
+/* UI consistency (1 Jan 2027): Settings column stacks, Home skip
+   in actions row, guided resource row. Grid rows equalised to the
+   tallest card, leaving dead space under short Settings cards;
+   independent stacks size every card to its content. */
+.settings-grid{align-items:start}
+.settings-column{display:grid;gap:15px;align-content:start;min-width:0}
+.settings-card-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.settings-card .settings-symbol{float:none;flex:0 0 auto;margin:0}
+.settings-card h3{line-height:1.3;margin:0}
+.settings-card>p{margin:0 0 12px;clear:none}
+.settings-card .theme-choice-row{margin:0}
+.settings-card>.primary-btn,.settings-card>.secondary-btn{margin-top:2px}
+@media(min-width:761px){.settings-grid>.settings-card:last-child{grid-column:auto}}
+@media(max-width:760px){
+  .settings-column{display:contents}
+  .settings-order-1{order:1}.settings-order-2{order:2}.settings-order-3{order:3}
+  .settings-order-4{order:4}.settings-order-5{order:5}.settings-order-6{order:6}
+  .settings-order-7{order:7}
+}
+/* Guided first-session resource: own tappable row, not inline prose. */
+.guided-resource-row{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--dl-border);border-radius:11px;background:var(--dl-surface);color:var(--dl-link);font-size:13px;font-weight:650;line-height:1.45;text-decoration:none;box-sizing:border-box}
+.guided-resource-row:hover{border-color:var(--dl-accent);background:var(--dl-accent-soft);text-decoration:none}
+.guided-resource-row:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
+.guided-resource-row svg{flex:0 0 auto;color:var(--dl-accent)}
+.guided-resource-row>span{flex:1;min-width:0;overflow-wrap:anywhere}
+/* Focus outlines follow button corner language. */
+.today-more-options,.today-know{border-radius:6px}
