@@ -18,7 +18,7 @@ const workspace = readFileSync(
 const EXPECTED = [
   ["Instagram", "https://www.instagram.com/devlearnerin/"],
   ["X", "https://x.com/devlearnerin"],
-  ["LinkedIn", "https://www.linkedin.com/company/devlearnerin"],
+  ["LinkedIn", "https://www.linkedin.com/company/devlearner"],
 ];
 
 test("footer social: exactly Instagram, X, LinkedIn in order", () => {

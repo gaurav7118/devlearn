@@ -54,7 +54,7 @@ const BRAND_SAME_AS = [
   "https://www.youtube.com/@devlearnerin",
   "https://www.instagram.com/devlearnerin/",
   "https://x.com/devlearnerin",
-  "https://www.linkedin.com/company/devlearnerin",
+  "https://www.linkedin.com/company/devlearner",
   "https://www.facebook.com/devlearnerin",
   "https://dev.to/devlearnerin",
   "https://devlearnerin.hashnode.dev",
