@@ -15,11 +15,13 @@ import type { ReactNode } from "react";
  * Facebook, GitHub, dev.to, Hashnode) stays in the hidden JSON-LD
  * sameAs in scripts/prerender.mjs for Google. URLs here must match
  * that list exactly — tests/footerSocialLinks.test.mjs guards it.
+ * Note the LinkedIn slug is "devlearner", not "devlearnerin" like
+ * the other profiles (verified live 2027-01-02).
  */
 const SOCIAL_LINKS = [
   { label: "Instagram", href: "https://www.instagram.com/devlearnerin/" },
   { label: "X", href: "https://x.com/devlearnerin" },
-  { label: "LinkedIn", href: "https://www.linkedin.com/company/devlearnerin" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/company/devlearner" },
 ] as const;
 
 type SocialLabel = (typeof SOCIAL_LINKS)[number]["label"];
