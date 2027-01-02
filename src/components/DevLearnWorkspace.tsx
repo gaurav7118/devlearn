@@ -10,6 +10,7 @@ const UnsubscribedPage = lazy(() => import("../pages/UnsubscribedPage"));
 const SamplePlanCard = lazy(() => import("./SamplePlanCard"));
 const AboutPage = lazy(() => import("../pages/AboutPage"));
 import WorkspaceNavigation from "../components/WorkspaceNavigation";
+import FooterSocialLinks from "./FooterSocialLinks";
 import WorkspaceModal from "../components/WorkspaceModal";
 import { useWorkspaceNavigation } from "../hooks/useWorkspaceNavigation";
 import { useLearningProgress } from "../hooks/useLearningProgress";
@@ -193,7 +194,7 @@ export default function DevLearnWorkspace() {
       {page==="settings"&&<SettingsPage profile={learnerProfile} theme={theme} setTheme={setTheme} session={session} syncStatus={combinedSyncStatus} syncMessage={combinedSyncMessage} lastSyncedAt={coreSync.lastSyncedAt} signOut={signOut} signInWithGoogle={signInWithGoogle} signInWithGitHub={signInWithGitHub} signInWithEmail={signInWithEmail} exportData={exportData} importBackup={importBackup} setPage={setPage} hasExportableData={hasExportableData} onClearLocalData={clearLocalData} onDeleteAccount={deleteAccount} />}
 
       </Suspense>
-      </div><footer className="footer"><span className="footer-brand">© {new Date().getFullYear()} DevLearner <i>·</i> YOUR ROUTE, NOT EVERYONE'S ROADMAP</span><span className="footer-links"><button className="footer-link" onClick={()=>setPage("about")}>About</button><button className="footer-link" onClick={()=>setPage("privacy")}>Privacy</button><button className="footer-link" onClick={()=>setPage("terms")}>Terms</button><a className="footer-link" href="mailto:support@devlearner.co.in?subject=DevLearner%20feedback">Feedback</a></span></footer>
+      </div><footer className="footer"><span className="footer-brand">© {new Date().getFullYear()} DevLearner <i>·</i> YOUR ROUTE, NOT EVERYONE'S ROADMAP</span><span className="footer-end"><FooterSocialLinks/><span className="footer-links"><button className="footer-link" onClick={()=>setPage("about")}>About</button><button className="footer-link" onClick={()=>setPage("privacy")}>Privacy</button><button className="footer-link" onClick={()=>setPage("terms")}>Terms</button><a className="footer-link" href="mailto:support@devlearner.co.in?subject=DevLearner%20feedback">Feedback</a></span></span></footer>
     </main>
     {toast&&<div className="toast" role="status" aria-live="polite"><Check size={16}/>{toast}</div>}
     {swUpdateReady&&<div className="toast sw-update" role="status" aria-live="polite"><span>A new version of DevLearner is ready.</span><button type="button" className="toast-action" onClick={applySwUpdate}>Reload</button><button type="button" className="toast-action subtle" onClick={()=>setSwUpdateReady(false)}>Later</button></div>}
